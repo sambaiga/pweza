@@ -4,6 +4,7 @@ from matplotlib.axes import Axes
 
 from pweza.engines.pyplot import installed_families
 from pweza.style import Style
+from pweza.typefaces import EMPHASIS_WEIGHT
 
 TONES = ("ink", "muted", "subject", "highlight")
 
@@ -72,7 +73,7 @@ def draw_label(
         text,
         fontsize=style.base_size + size,
         fontfamily=installed_families(style),
-        fontweight="bold" if bold else "normal",
+        fontweight=EMPHASIS_WEIGHT if bold else "normal",
         color=tone_colour(style, tone),
         ha=align,
         va=valign,

@@ -171,7 +171,7 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> A
             axes.plot(
                 part[spec.horizontal], part[spec.vertical], color=colour, label=capitalised([name])[0] if name else None
             )
-        pyplot.apply_titles(axes, setup.titles)
+        pyplot.apply_titles(axes, setup.titles, setup.style)
         if spec.by:
             pyplot.legend_below(axes, len(spec.names))
     return figure

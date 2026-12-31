@@ -7,6 +7,7 @@ from pweza.diagrams.icons import draw_icon
 from pweza.diagrams.shapes import FILL_TINT, ROUNDING, role_colour, role_tint
 from pweza.engines.pyplot import installed_families
 from pweza.style import Style
+from pweza.typefaces import EMPHASIS_WEIGHT
 
 BADGE_RADIUS = 0.17  # inches
 BADGE_ICON_SCALE = 1.5  # icon size as a multiple of the style's base size
@@ -182,7 +183,7 @@ def draw_group(
             name,
             fontsize=style.base_size - 3,
             fontfamily=installed_families(style),
-            fontweight="bold",
+            fontweight=EMPHASIS_WEIGHT,
             color=palette.subject,
             ha="left",
             va="center",

@@ -110,13 +110,15 @@ class Grammar:
             panel_grid_minor=blank,
             panel_grid_major_x=blank,
             panel_grid_major_y=major_y,
-            axis_text=self.element_text(color=palette.grey_dark, size=style.base_size * unit),
-            axis_title=self.element_text(color=palette.ink, size=(style.base_size + 1) * unit),
+            axis_text=self.element_text(color=palette.grey_dark, size=style.base_size * unit, family=style.font),
+            axis_title=self.element_text(color=palette.ink, size=(style.base_size + 1) * unit, family=style.font),
             axis_line=self.element_line(color=palette.grey, size=0.5),
             legend_position="bottom" if legend else "none",
             legend_title=blank,
-            legend_text=self.element_text(color=palette.ink, size=style.base_size * unit),
-            plot_title=self.element_text(color=palette.ink, size=style.title_size * unit, **bold),
+            legend_text=self.element_text(color=palette.ink, size=style.base_size * unit, family=style.font),
+            plot_title=self.element_text(
+                color=palette.ink, size=style.title_size * unit, family=style.heading_font, **bold
+            ),
             plot_background=self.element_rect(fill=palette.background, color=palette.background),
             **{f"axis_title_{name}": blank for name in hidden},
         )

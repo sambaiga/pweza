@@ -6,6 +6,7 @@ from matplotlib.textpath import TextPath
 from pweza.diagrams.layout import POINTS_PER_INCH
 from pweza.engines.pyplot import installed_families
 from pweza.style import Style
+from pweza.typefaces import EMPHASIS_WEIGHT
 
 REFERENCE_SIZE = 100.0  # points at which the text is measured, then scaled
 
@@ -38,7 +39,7 @@ def fit_size(text: str, width: float, style: Style, *, bold: bool = False, scale
         raise ValueError("cannot fit an empty text")
     if width <= 0:
         raise ValueError("the width must be positive")
-    font = FontProperties(family=installed_families(style), weight="bold" if bold else "normal")
+    font = FontProperties(family=installed_families(style), weight=EMPHASIS_WEIGHT if bold else "normal")
     extent = TextPath((0, 0), text, size=REFERENCE_SIZE, prop=font).get_extents().width
     inches = width / scale
     return REFERENCE_SIZE * inches / (extent / POINTS_PER_INCH)

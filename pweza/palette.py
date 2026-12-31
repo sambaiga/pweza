@@ -1,9 +1,13 @@
 """The colours of a figure by role: what each colour means, not what it looks like."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from pweza.brand.tokens import TOKENS
-from pweza.colour import check_hex, diverging, sequential, tint
+from pweza.colour import check_hex, darken_to_contrast, diverging, sequential, shade, tint
+
+DEEP_SHADE = 0.3  # share of black in the deep shade of the subject colour
+TEXT_CONTRAST = 4.5  # WCAG ratio that a label reaches on the background
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,7 +62,7 @@ class Palette:
 
         They stay at least 10 apart in OKLab under normal vision and under each colour-vision deficiency.
         """
-        return (self.subject, self.highlight, self.support, self.highlight_dark)
+        return (self.subject, self.highlight, self.ink, self.support)
 
     def categories(self, count: int) -> tuple[str, ...]:
         """The first ``count`` categorical colours.
@@ -79,6 +83,72 @@ class Palette:
         if not 1 <= count <= len(self.series):
             raise ValueError(f"a figure shows between 1 and {len(self.series)} categories, got {count}; group the rest")
         return self.series[:count]
+
+    @property
+    def clusters(self) -> tuple[str, str, str, str, str, str]:
+        """The six colours for groups that must be told apart: the four categorical ones, rust and a deep blue.
+
+        The sixth needs a direct label. A figure never colours more than six unordered groups.
+        """
+        return (*self.series, self.highlight_dark, self.deep_subject)
+
+    @property
+    def deep_subject(self) -> str:
+        """A deep shade of the subject colour, the darkest blue of a sequence and the sixth group."""
+        return shade(self.subject, DEEP_SHADE)
+
+    def colouring(self, names: Sequence[str], *, focus: str | None = None, ordered: bool = False) -> dict[str, str]:
+        """Assign a colour to each name of a figure, or refuse when colour cannot carry the identity.
+
+        Args:
+            names: The groups, in drawing order.
+            focus: One name drawn in the subject colour with all others in grey, for many groups.
+            ordered: Whether the groups have an order, which a light-to-dark ramp of the subject colour shows.
+
+        Returns:
+            The colour of each name.
+
+        Raises:
+            ValueError: If more than six unordered groups are given without a focus, or ``focus`` is not a name.
+
+        Examples:
+            >>> BOOK.colouring(["a", "b"])["b"] == BOOK.highlight
+            True
+            >>> BOOK.colouring(list("abcdefgh"), focus="c")["c"] == BOOK.subject
+            True
+        """
+        names = list(names)
+        if focus is not None:
+            if focus not in names:
+                raise ValueError(f"focus {focus!r} is not one of the names {names}")
+            return {name: self.subject if name == focus else self.grey for name in names}
+        if ordered:
+            ramp = self.sequential(max(len(names), 2))
+            return dict(zip(names, ramp, strict=False))
+        if len(names) > len(self.clusters):
+            raise ValueError(
+                f"colour cannot identify {len(names)} unordered groups; use a labelled axis, small multiples, "
+                "a focus group with the rest grey, or an ordered ramp"
+            )
+        return dict(zip(names, self.clusters, strict=False))
+
+    def readable(self, colour: str, minimum: float = TEXT_CONTRAST) -> str:
+        """A colour made dark enough to be text on the background: blue and slate stay, orange and greys darken.
+
+        Args:
+            colour: The mark colour a label belongs to.
+            minimum: The WCAG contrast ratio to reach on the background.
+
+        Returns:
+            The colour itself when it already reads, otherwise a darker shade of the same hue.
+
+        Examples:
+            >>> BOOK.readable(BOOK.subject) == BOOK.subject
+            True
+            >>> BOOK.readable(BOOK.highlight) != BOOK.highlight
+            True
+        """
+        return darken_to_contrast(colour, self.background, minimum)
 
     def sequential(self, steps: int = 7) -> list[str]:
         """A light-to-dark ramp of the subject colour, for ordered values.

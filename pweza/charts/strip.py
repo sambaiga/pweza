@@ -167,5 +167,5 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: StripSpec) -> 
             linewidth=2.5,
         )
         axes.set_xticks(range(1, len(spec.categories) + 1), capitalised(spec.categories))
-        pyplot.apply_titles(axes, setup.titles)
+        pyplot.apply_titles(axes, setup.titles, setup.style)
     return figure
