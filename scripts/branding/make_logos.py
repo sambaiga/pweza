@@ -31,11 +31,12 @@ def svg_bytes(figure: Figure) -> bytes:
         figure: The figure to write.
 
     Returns:
-        The SVG document.
+        The SVG document, with trailing whitespace removed so the repository hooks leave it unchanged.
     """
     buffer = io.BytesIO()
     figure.savefig(buffer, format="svg", transparent=True, metadata={"Date": None})
-    return buffer.getvalue()
+    lines = buffer.getvalue().decode("utf-8").splitlines()
+    return ("\n".join(line.rstrip() for line in lines) + "\n").encode("utf-8")
 
 
 def png_image(figure: Figure, transparent: bool = True) -> Image.Image:
