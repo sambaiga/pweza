@@ -15,7 +15,7 @@ def test_a_missing_engine_names_the_install_command():
 
 def test_an_unknown_choice_lists_the_valid_names():
     error = UnknownChoiceError("backend", "bokeh", ("letsplot", "plotnine"))
-    assert "unknown backend 'bokeh'; choose one of letsplot, plotnine" == str(error)
+    assert str(error) == "unknown backend 'bokeh'; choose one of letsplot, plotnine"
 
 
 @pytest.mark.parametrize(
