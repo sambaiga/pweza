@@ -29,7 +29,8 @@ all = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/sambaiga/pweza"
+Homepage = "https://sambaiga.github.io/pweza-docs/"
+Documentation = "https://sambaiga.github.io/pweza-docs/"
 Repository = "https://github.com/sambaiga/pweza"
 
 [build-system]
