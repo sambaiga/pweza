@@ -17,16 +17,19 @@ __all__ = [
     "Style",
     "__version__",
     "bar",
+    "canvas",
     "current_backend",
     "current_style",
     "dumbbell",
     "figure_size",
+    "flow",
     "heatmap",
     "line",
     "metrics",
     "preset",
     "reset",
     "save",
+    "stack",
     "strip",
     "table",
     "use",
@@ -40,13 +43,13 @@ except PackageNotFoundError:  # running from a source tree that is not installed
 
 
 def __getattr__(name: str) -> Any:
-    """Load the table functions on first use, so that importing pweza never needs Great Tables.
+    """Load the table and diagram functions on first use, so importing pweza needs neither Great Tables nor matplotlib.
 
     Args:
         name: The attribute asked for.
 
     Returns:
-        ``pweza.tables.table`` or ``pweza.tables.metrics``.
+        the table function, or the diagram function, of that name.
 
     Raises:
         AttributeError: For any other name.
@@ -55,4 +58,8 @@ def __getattr__(name: str) -> Any:
         from pweza import tables
 
         return getattr(tables, name)
+    if name in ("canvas", "flow", "stack"):
+        from pweza import diagrams
+
+        return getattr(diagrams, name)
     raise AttributeError(f"module 'pweza' has no attribute {name!r}")

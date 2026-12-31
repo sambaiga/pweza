@@ -34,3 +34,14 @@ documentation is built, so they always match the code.
       .. image:: _static/gallery/heatmap-matplotlib.svg
       .. image:: _static/gallery/dumbbell-matplotlib.svg
       .. image:: _static/gallery/strip-matplotlib.svg
+
+Diagrams
+--------
+
+Block diagrams are drawn with matplotlib at their final size, so a label of 8 pt is 8 pt on the page.
+
+.. image:: _static/gallery/flow.svg
+   :class: pw-gallery-figure
+.. image:: _static/gallery/stack.svg
+   :class: pw-gallery-figure
+   :width: 45%

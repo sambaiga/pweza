@@ -8,6 +8,7 @@ bottom, then palette and style, the engines, and the charts on top. Imports poin
 
 charts
 tables
+diagrams
 settings
 style
 colour
