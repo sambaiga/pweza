@@ -1,0 +1,53 @@
+# -----------------------------------------------------------------------------
+# Build pweza's Sphinx docs and publish them to sambaiga/pweza-docs.
+#
+#   pull request        : build only, so a broken page fails the PR.
+#   push to main, manual: build and deploy to the gh-pages branch of the public docs repository.
+#
+# Deploying needs DOCS_DEPLOY_TOKEN: a fine-grained personal access token with Contents read/write on
+# sambaiga/pweza-docs only, stored as a secret of this repository.
+# -----------------------------------------------------------------------------
+
+name: docs
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v4
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+        with:
+          enable-cache: true
+
+      - name: Install
+        run: uv sync --all-extras --group docs
+
+      - name: Build (warnings are errors; the gallery is drawn here)
+        run: uv run sphinx-build -b html docs docs/_build/html -W --keep-going
+
+      - name: Deploy to sambaiga/pweza-docs
+        if: github.event_name != 'pull_request'
+        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453  # v4
+        with:
+          personal_token: ${{ secrets.DOCS_DEPLOY_TOKEN }}
+          external_repository: sambaiga/pweza-docs
+          publish_branch: gh-pages
+          publish_dir: docs/_build/html
+          commit_message: "docs: update from pweza@${{ github.sha }}"

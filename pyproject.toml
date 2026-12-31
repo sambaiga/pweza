@@ -60,6 +60,16 @@ dev = [
     "pillow>=13.0.0",
     "cairosvg>=2.9.1",
 ]
+docs = [
+    "myst-nb>=1.2.0",
+    "pydata-sphinx-theme>=0.16.1",
+    "sphinx>=8.2.0",
+    "sphinx-autobuild>=2024.10.3",
+    "sphinx-autodoc-typehints>=3.0.0",
+    "sphinx-copybutton>=0.5.2",
+    "sphinx-design>=0.6.1",
+    "sphinx-togglebutton>=0.3.2",
+]
 
 [tool.uv]
 required-version = ">=0.9"
@@ -67,7 +77,7 @@ default-groups = ["dev"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "pweza"]
-pythonpath = ["scripts"]
+pythonpath = ["scripts", "docs"]
 addopts = "-ra --doctest-modules --strict-markers --strict-config --cov=pweza --cov-report=term-missing --cov-report=xml --cov-fail-under=80"
 filterwarnings = [
     "error",
@@ -104,6 +114,10 @@ max-branches = 15
 max-statements = 60
 
 [tool.ruff.lint.per-file-ignores]
+"docs/conf.py" = ["D", "E501", "A001"]
+"docs/_pygments/**" = ["RUF012", "E501"]
+"docs/_gallery.py" = ["E501"]
+"scripts/branding/**" = ["E501"]
 "tests/**" = ["S101", "D", "T201", "C901", "PLR0912", "PLR0915"]
 "scripts/**" = ["T201", "S603", "S607"]
 
@@ -120,13 +134,14 @@ docstring-code-format = true
 
 [tool.ty.environment]
 python-version = "3.12"
-extra-paths = ["scripts"]
+extra-paths = ["scripts", "docs"]
 
 [tool.ty.src]
 include = ["pweza", "tests", "scripts"]
 
 [tool.deptry]
-known_first_party = ["pweza"]
+known_first_party = ["pweza", "branding"]
+extend_exclude = ["docs"]
 
 [tool.deptry.per_rule_ignores]
 DEP002 = ["pweza", "lets-plot", "plotnine", "matplotlib", "great-tables", "pandas", "pillow", "cairosvg", "scienceplots", "adjustText"]  # the optional extras, imported lazily by the engines

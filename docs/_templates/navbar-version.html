@@ -1,0 +1,17 @@
+{# Navbar version dropdown: the version, an alpha pill while below 1.0, and a link to the changelog #}
+<div class="dropdown pw-version-wrapper">
+  <button
+    class="btn dropdown-toggle pw-version-button"
+    type="button"
+    data-bs-toggle="dropdown"
+    aria-expanded="false"
+    aria-label="pweza version {{ version }}"
+  >
+    <span>v{{ version }}</span>
+    <span class="pw-alpha-pill">alpha</span>
+  </button>
+  <div class="dropdown-menu dropdown-menu-end pw-version-menu">
+    <p><strong>pweza {{ version }}</strong> is in alpha. The API may change before 1.0.</p>
+    <a href="{{ pathto('changelog') }}">View the changelog</a>
+  </div>
+</div>

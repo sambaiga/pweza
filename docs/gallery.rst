@@ -1,0 +1,36 @@
+Gallery
+=======
+
+Every chart on every engine, drawn from small synthetic data of a feeder. The figures are written when the
+documentation is built, so they always match the code.
+
+.. raw:: html
+
+   <style>.pw-gallery img { width: 100%; background: #fff; border: 1px solid var(--pw-border); border-radius: 6px; padding: .5rem; }</style>
+
+.. tab-set::
+   :class: pw-gallery
+
+   .. tab-item:: lets-plot
+
+      .. image:: _static/gallery/line-letsplot.svg
+      .. image:: _static/gallery/bar-letsplot.svg
+      .. image:: _static/gallery/heatmap-letsplot.svg
+      .. image:: _static/gallery/dumbbell-letsplot.svg
+      .. image:: _static/gallery/strip-letsplot.svg
+
+   .. tab-item:: plotnine
+
+      .. image:: _static/gallery/line-plotnine.svg
+      .. image:: _static/gallery/bar-plotnine.svg
+      .. image:: _static/gallery/heatmap-plotnine.svg
+      .. image:: _static/gallery/dumbbell-plotnine.svg
+      .. image:: _static/gallery/strip-plotnine.svg
+
+   .. tab-item:: matplotlib
+
+      .. image:: _static/gallery/line-matplotlib.svg
+      .. image:: _static/gallery/bar-matplotlib.svg
+      .. image:: _static/gallery/heatmap-matplotlib.svg
+      .. image:: _static/gallery/dumbbell-matplotlib.svg
+      .. image:: _static/gallery/strip-matplotlib.svg
