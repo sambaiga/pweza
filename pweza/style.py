@@ -94,6 +94,26 @@ class Style:
         """
         return replace(self, **changes)  # type: ignore[arg-type]
 
+    def aspect_of(self, kind: str) -> float:
+        """The width over height of the plotting area of a kind of chart: this style's, else the family's.
+
+        Args:
+            kind: ``"line"``, ``"bar"``, ``"strip"`` or ``"cloud"``.
+
+        Returns:
+            The aspect.
+
+        Raises:
+            UnknownChoiceError: If ``kind`` is not a kind of chart.
+
+        Examples:
+            >>> BOOK_STYLE.aspect_of("line")
+            2.0
+        """
+        if kind not in DEFAULT_ASPECTS:
+            raise UnknownChoiceError("chart kind", kind, tuple(DEFAULT_ASPECTS))
+        return self.aspects.get(kind, DEFAULT_ASPECTS[kind])
+
     def scaled(self, factor: float) -> "Style":
         """A copy whose type is ``factor`` times as large, for a figure printed larger or smaller than a page.
 
