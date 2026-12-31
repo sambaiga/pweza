@@ -9,7 +9,7 @@ from pweza.labels import capital, hyphenated
 pytestmark = pytest.mark.unit
 
 
-@pytest.mark.parametrize("name", ["column", "half", "slide", "phone"])
+@pytest.mark.parametrize("name", ["column", "two_thirds", "half", "third", "slide", "phone"])
 def test_every_size_is_wider_than_tall_and_positive(name):
     width, height = figure_size(name)
     assert 0 < height < width
@@ -20,7 +20,7 @@ def test_a_phone_figure_fits_a_390_pixel_screen_at_100_pixels_per_inch():
 
 
 def test_an_unknown_size_lists_the_valid_ones():
-    with pytest.raises(UnknownChoiceError, match="choose one of column, half, slide, phone"):
+    with pytest.raises(UnknownChoiceError, match="choose one of column, two_thirds, half, third, slide, phone"):
         figure_size("poster")
 
 

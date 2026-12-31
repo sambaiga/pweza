@@ -10,7 +10,7 @@ from pweza.engines.grammar import Titles
 from pweza.errors import MissingColumnError
 from pweza.labels import AXIS_SHARE, capital, title_fits
 from pweza.settings import resolve
-from pweza.sizes import figure_size
+from pweza.sizes import Panel, panel, type_scale
 from pweza.style import Style
 
 
@@ -24,6 +24,7 @@ class ChartSetup:
         width: Figure width in inches.
         height: Figure height in inches.
         titles: The figure and axis titles.
+        panel: The figure size with the margins that keep the plotting area at its aspect.
     """
 
     style: Style
@@ -31,6 +32,7 @@ class ChartSetup:
     width: float
     height: float
     titles: Titles
+    panel: Panel
 
 
 def column_title(name: str) -> str:
@@ -58,9 +60,13 @@ def prepare(
     ylabel: str | None,
     default_horizontal: str,
     default_vertical: str,
-    size: str,
+    size: str | float,
     backend: str | None,
     style: str | Style | None,
+    kind: str = "line",
+    aspect: float | None = None,
+    legend: bool = False,
+    plot_height: float | None = None,
 ) -> ChartSetup:
     """Check the columns and gather the style, engine, size and titles of a chart.
 
@@ -72,9 +78,13 @@ def prepare(
         ylabel: The vertical axis title; ``None`` for the default, ``""`` to hide it.
         default_horizontal: The default horizontal axis title, before capitalisation of a column name.
         default_vertical: The default vertical axis title.
-        size: A named figure size.
+        size: A named figure size, or a fraction of the text width.
         backend: An engine name, or ``None`` for the current one.
         style: A preset name or ``Style``, or ``None`` for the current one.
+        kind: The kind of chart, which picks the default aspect from the style.
+        aspect: Width over height of the plotting area; ``None`` for the style's aspect of ``kind``.
+        legend: Whether a legend row sits under the axis.
+        plot_height: Height of the plotting area in inches, for a chart whose height follows its rows.
 
     Returns:
         The setup.
@@ -82,6 +92,7 @@ def prepare(
     Raises:
         MissingColumnError: If a named column is not in the frame.
         UnknownChoiceError: If the size, style or engine is not valid.
+        ValueError: If a fraction, the aspect or the plot height is not positive.
 
     Warns:
         UserWarning: If an axis title is longer than its axis.
@@ -90,14 +101,23 @@ def prepare(
     for role, column in columns.items():
         if column is not None and column not in available:
             raise MissingColumnError(role, column, available)
-    chosen_style, chosen_backend = resolve(style, backend)
-    width, height = figure_size(size)
+    resolved_style, chosen_backend = resolve(style, backend)
+    chosen_style = resolved_style.scaled(type_scale(size) if isinstance(size, str) else 1.0)
+    shape = panel(
+        size,
+        resolved_style,
+        aspect=aspect or chosen_style.aspects.get(kind, chosen_style.aspects["line"]),
+        legend=legend,
+        title=bool(title),
+        plot_height=plot_height,
+    )
+    width, height = shape.width, shape.height
     titles = Titles(
         title=title,
         horizontal=default_horizontal if xlabel is None else xlabel,
         vertical=default_vertical if ylabel is None else ylabel,
     )
-    points = chosen_style.base_size + 1
+    points = chosen_style.label_size
     for role, text, length in (
         ("horizontal", titles.horizontal, width * AXIS_SHARE),
         ("vertical", titles.vertical, height * AXIS_SHARE),
@@ -109,7 +129,7 @@ def prepare(
                 UserWarning,
                 stacklevel=3,
             )
-    return ChartSetup(chosen_style, chosen_backend, width, height, titles)
+    return ChartSetup(chosen_style, chosen_backend, width, height, titles, shape)
 
 
 def first_seen(values: Sequence[object] | pd.Series) -> list[str]:

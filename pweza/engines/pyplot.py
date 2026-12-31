@@ -6,11 +6,12 @@ from typing import Any
 
 from pweza.engines.grammar import Titles
 from pweza.errors import EngineNotInstalledError
+from pweza.sizes import Panel
 from pweza.style import Style
 from pweza.typefaces import EMPHASIS_WEIGHT, register_typefaces
 
 try:
-    from matplotlib import font_manager
+    from matplotlib import font_manager, rcParams
     from matplotlib.axes import Axes
     from matplotlib.figure import Figure
 except ImportError as error:
@@ -96,7 +97,7 @@ def rc_parameters(style: Style) -> dict[str, Any]:
         "ytick.direction": "out",
         "xtick.major.width": style.context_width,
         "ytick.major.width": style.context_width,
-        "axes.labelsize": style.base_size + 1,
+        "axes.labelsize": style.label_size,
         "axes.spines.top": False,
         "axes.spines.right": False,
         "axes.grid": style.grid,
@@ -105,10 +106,10 @@ def rc_parameters(style: Style) -> dict[str, Any]:
         "grid.linewidth": 0.6,
         "xtick.color": palette.grey_dark,
         "ytick.color": palette.grey_dark,
-        "xtick.labelsize": style.base_size,
-        "ytick.labelsize": style.base_size,
+        "xtick.labelsize": style.label_size,
+        "ytick.labelsize": style.label_size,
         "legend.frameon": False,
-        "legend.fontsize": style.base_size,
+        "legend.fontsize": style.note_size,
         "text.color": palette.ink,
         "lines.linewidth": style.line_width * LINE_WIDTH_SCALE,
         "font.family": installed_families(style),
@@ -130,13 +131,16 @@ def new_figure(width: float, height: float) -> tuple[Figure, Axes]:
 
 
 @contextmanager
-def styled_figure(style: Style, width: float, height: float) -> Generator[tuple[Figure, Axes]]:
+def styled_figure(
+    style: Style, width: float, height: float, shape: Panel | None = None
+) -> Generator[tuple[Figure, Axes]]:
     """A new figure and axes drawn under the style's rc parameters, which are restored on exit.
 
     Args:
         style: The style to draw.
         width: Width in inches.
         height: Height in inches.
+        shape: The margins of the plotting area; matplotlib places the axes there, so the plot keeps its aspect.
 
     Yields:
         The figure and its axes; the figure stays valid after the block.
@@ -144,17 +148,24 @@ def styled_figure(style: Style, width: float, height: float) -> Generator[tuple[
     from matplotlib import rc_context
 
     with rc_context(rc_parameters(style)):  # ty: ignore[invalid-argument-type] - the stubs type rc keys as a literal union
-        yield new_figure(width, height)
+        figure, axes = new_figure(width, height)
+        if shape is not None:
+            figure.subplots_adjust(left=shape.left, right=1 - shape.right, bottom=shape.bottom, top=1 - shape.top)
+        yield figure, axes
 
 
-def legend_below(axes: Axes, columns: int) -> None:
+def legend_below(axes: Axes, columns: int, drop: float = 3.9) -> None:
     """Put the legend under the axes in a single row, as the other engines do.
 
     Args:
         axes: The axes whose labelled artists are listed.
         columns: Number of legend columns, normally the number of entries.
+        drop: Distance in points under the axes, which clears the tick labels and the axis title.
     """
-    axes.legend(loc="upper center", bbox_to_anchor=(0.5, -0.18), ncol=columns)
+    from matplotlib.transforms import ScaledTranslation
+
+    below = axes.transAxes + ScaledTranslation(0, -drop * rcParams["axes.labelsize"] / 72, axes.figure.dpi_scale_trans)
+    axes.legend(loc="upper center", bbox_to_anchor=(0.5, 0), bbox_transform=below, ncol=columns)
 
 
 def apply_titles(axes: Axes, titles: Titles, style: Style) -> None:

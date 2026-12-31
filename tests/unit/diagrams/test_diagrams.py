@@ -89,7 +89,7 @@ def test_arrows_must_be_straight():
 
 def test_canvas_uses_size_and_style():
     sheet = pw.canvas(size="half", style="pweza")
-    assert (sheet.width, sheet.height) == (3.05, 1.88) and sheet.style.name == "pweza"
+    assert (sheet.width, sheet.height) == (3.09, 1.91) and sheet.style.name == "pweza"
     assert pw.canvas(5, 1).width == 5
 
 
