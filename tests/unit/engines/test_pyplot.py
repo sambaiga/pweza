@@ -1,0 +1,75 @@
+"""Tests of the matplotlib engine: rc parameters, figures that stay out of pyplot, legend and titles."""
+
+import matplotlib.pyplot as plt
+import pytest
+
+from pweza.engines import pyplot
+from pweza.engines.grammar import Titles
+from pweza.sizes import panel
+from pweza.style import BOOK_STYLE, PWEZA_STYLE
+
+pytestmark = pytest.mark.unit
+
+
+def test_the_rc_parameters_set_the_book_type_scale_and_no_grid():
+    rc = pyplot.rc_parameters(BOOK_STYLE)
+    assert rc["axes.labelsize"] == rc["xtick.labelsize"] == BOOK_STYLE.label_size
+    assert rc["legend.fontsize"] == BOOK_STYLE.note_size
+    assert rc["axes.titlesize"] == BOOK_STYLE.title_size
+    assert rc["axes.grid"] is False and rc["axes.spines.top"] is False
+
+
+def test_the_axes_and_ticks_use_the_context_weight_and_point_outwards():
+    rc = pyplot.rc_parameters(BOOK_STYLE)
+    assert rc["axes.linewidth"] == rc["xtick.major.width"] == BOOK_STYLE.context_width
+    assert rc["xtick.direction"] == rc["ytick.direction"] == "out"
+
+
+def test_only_one_installed_family_is_named_so_no_missing_weight_warning_appears():
+    assert len(pyplot.installed_families(BOOK_STYLE)) == 1
+    assert pyplot.installed_families(PWEZA_STYLE) == ["Inter"]
+    assert pyplot.heading_families(PWEZA_STYLE) == ["Poppins"]
+
+
+def test_a_font_that_is_not_installed_falls_back_to_the_generic_family():
+    assert pyplot.available_families("No Such Font", BOOK_STYLE.modified(fallback=("Also Missing",))) == ["sans-serif"]
+
+
+def test_a_figure_is_not_registered_with_pyplot():
+    before = plt.get_fignums()
+    figure, axes = pyplot.new_figure(3.0, 2.0)
+    assert plt.get_fignums() == before
+    assert figure.get_size_inches().tolist() == [3.0, 2.0] and axes.figure is figure
+
+
+def test_a_styled_figure_places_the_axes_in_the_margins_of_its_panel():
+    shape = panel("half", BOOK_STYLE, aspect=2.0)
+    with pyplot.styled_figure(BOOK_STYLE, shape.width, shape.height, shape) as (figure, axes):
+        box = axes.get_position()
+        assert box.x0 == pytest.approx(shape.left) and box.y0 == pytest.approx(shape.bottom)
+        assert box.width * shape.width / (box.height * shape.height) == pytest.approx(2.0)
+        assert figure is not None
+
+
+def test_a_styled_figure_without_a_panel_keeps_the_default_margins():
+    with pyplot.styled_figure(BOOK_STYLE, 3.0, 2.0) as (_, axes):
+        assert axes.get_position().x0 == pytest.approx(0.125)
+
+
+def test_the_legend_sits_below_the_axis_in_one_row_without_a_frame():
+    with pyplot.styled_figure(BOOK_STYLE, 3.0, 2.0) as (figure, axes):
+        axes.plot([0, 1], [0, 1], label="one")
+        axes.plot([0, 1], [1, 0], label="two")
+        pyplot.legend_below(axes, 2)
+        figure.canvas.draw()
+        legend = axes.get_legend()
+        assert legend is not None
+        assert not legend.get_frame_on()
+        assert legend.get_window_extent().y1 < axes.get_window_extent().y0
+
+
+def test_the_titles_are_written_and_an_empty_axis_title_is_left_out():
+    with pyplot.styled_figure(BOOK_STYLE, 3.0, 2.0) as (_, axes):
+        pyplot.apply_titles(axes, Titles(title="Load", horizontal="Hour", vertical=""), BOOK_STYLE)
+        assert axes.get_title(loc="left") == "Load"
+        assert axes.get_xlabel() == "Hour" and axes.get_ylabel() == ""

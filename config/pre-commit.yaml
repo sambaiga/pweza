@@ -39,6 +39,13 @@ repos:
         types: [python]
         files: ^(pweza|scripts)/
         stages: [pre-push]
+      - id: import-linter
+        name: import-linter (imports point one way)
+        entry: uv run lint-imports
+        language: system
+        pass_filenames: false
+        types: [python]
+        stages: [pre-push]
       - id: deptry
         name: deptry (unused and missing dependencies)
         entry: uv run deptry .
