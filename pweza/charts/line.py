@@ -116,7 +116,13 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> Any:
         edges = {"x": spec.x, "ymin": spec.lower, "ymax": spec.upper}
         if spec.by:
             edges["group"] = spec.by
-        band = grammar.geom_ribbon(grammar.aes(**edges), data=frame, fill=setup.style.palette.band, alpha=0.8, size=0)
+        band = grammar.geom_ribbon(
+            grammar.aes(**edges),
+            data=frame.dropna(subset=[spec.lower, spec.upper]),
+            fill=setup.style.palette.band,
+            alpha=0.8,
+            size=0,
+        )
         plot = plot + band
     width = setup.style.line_width
     if spec.by:

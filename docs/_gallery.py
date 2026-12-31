@@ -1,0 +1,161 @@
+"""The gallery of the documentation: every chart on every engine, drawn from small synthetic data of a feeder."""
+
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+import pweza as pw
+
+BACKENDS = ("letsplot", "plotnine", "matplotlib")
+
+
+def feeder_day() -> pd.DataFrame:
+    """Observed and forecast net load of one synthetic feeder day, with a 90 % interval around the forecast.
+
+    Returns:
+        One row per hour and series, with ``hour``, ``load``, ``lower``, ``upper`` and ``series``.
+    """
+    hours = np.arange(24)
+    observed = 52 + 18 * np.sin((hours - 6) / 24 * 2 * np.pi) + 4 * np.sin(hours / 3)
+    forecast = 52 + 18 * np.sin((hours - 6) / 24 * 2 * np.pi)
+    frame = pd.DataFrame({"hour": hours, "load": observed, "series": "observed"})
+    predicted = pd.DataFrame(
+        {"hour": hours, "load": forecast, "series": "forecast", "lower": forecast - 7, "upper": forecast + 7}
+    )
+    return pd.concat([frame, predicted], ignore_index=True)
+
+
+def model_scores() -> pd.DataFrame:
+    """NRMSE of three models on two synthetic feeders.
+
+    Returns:
+        One row per model and feeder.
+    """
+    return pd.DataFrame(
+        {
+            "model": ["persistence", "linear", "neural"] * 2,
+            "feeder": ["feeder a"] * 3 + ["feeder b"] * 3,
+            "nrmse": [0.31, 0.22, 0.18, 0.36, 0.27, 0.21],
+        }
+    )
+
+
+def skill_matrix() -> pd.DataFrame:
+    """Skill over persistence by model and forecast horizon.
+
+    Returns:
+        One row per tile.
+    """
+    horizons = ["1 h", "6 h", "12 h", "24 h"]
+    values = {
+        "linear": [0.05, 0.10, 0.14, 0.20],
+        "neural": [0.09, 0.18, 0.25, 0.31],
+        "ensemble": [0.11, 0.21, 0.28, 0.34],
+    }
+    rows = [
+        (model, horizon, value)
+        for model, scores in values.items()
+        for horizon, value in zip(horizons, scores, strict=True)
+    ]
+    return pd.DataFrame(rows, columns=["model", "horizon", "skill"])
+
+
+def feeder_crps() -> pd.DataFrame:
+    """CRPS of a baseline and a method on four feeders.
+
+    Returns:
+        One row per feeder.
+    """
+    return pd.DataFrame(
+        {
+            "feeder": ["feeder a", "feeder b", "feeder c", "feeder d"],
+            "persistence": [3.4, 4.1, 2.6, 3.9],
+            "method": [2.2, 3.2, 2.5, 2.8],
+        }
+    )
+
+
+def fold_errors() -> pd.DataFrame:
+    """NRMSE of three models in each of eight validation folds.
+
+    Returns:
+        One row per model and fold.
+    """
+    generator = np.random.default_rng(7)
+    centres = {"persistence": 0.32, "linear": 0.24, "neural": 0.19}
+    rows = [(model, error) for model, centre in centres.items() for error in generator.normal(centre, 0.025, 8)]
+    return pd.DataFrame(rows, columns=["model", "nrmse"])
+
+
+def charts(backend: str) -> dict[str, object]:
+    """Every chart of the gallery on one engine.
+
+    Args:
+        backend: The engine name.
+
+    Returns:
+        Chart name to figure.
+    """
+    return {
+        "line": pw.line(
+            feeder_day(),
+            "hour",
+            "load",
+            by="series",
+            lower="lower",
+            upper="upper",
+            title="Forecast and 90 % interval",
+            ylabel="Net load (kW)",
+            backend=backend,
+        ),
+        "bar": pw.bar(
+            model_scores(),
+            "model",
+            "nrmse",
+            by="feeder",
+            title="Error falls from persistence to the neural model",
+            ylabel="NRMSE",
+            backend=backend,
+        ),
+        "heatmap": pw.heatmap(
+            skill_matrix(),
+            "horizon",
+            "model",
+            "skill",
+            title="Skill over persistence grows with the horizon",
+            xlabel="Forecast horizon",
+            ylabel="",
+            backend=backend,
+        ),
+        "dumbbell": pw.dumbbell(
+            feeder_crps(),
+            "feeder",
+            "persistence",
+            "method",
+            title="The method lowers CRPS on three of four feeders",
+            xlabel="CRPS (kW)",
+            backend=backend,
+        ),
+        "strip": pw.strip(
+            fold_errors(),
+            "model",
+            "nrmse",
+            title="Fold errors shrink and tighten with the model",
+            ylabel="NRMSE per fold",
+            xlabel="",
+            backend=backend,
+        ),
+    }
+
+
+def write_gallery(target: Path) -> None:
+    """Write one SVG for each chart and engine.
+
+    Args:
+        target: The folder to write into, created when missing.
+    """
+    target.mkdir(parents=True, exist_ok=True)
+    for backend in BACKENDS:
+        for name, figure in charts(backend).items():
+            pw.save(figure, target / f"{name}-{backend}.svg")

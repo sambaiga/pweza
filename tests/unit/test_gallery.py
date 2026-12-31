@@ -1,0 +1,22 @@
+"""Tests of the documentation gallery: every chart is drawn on every engine from the synthetic data."""
+
+import _gallery
+import pytest
+
+pytestmark = pytest.mark.integration
+
+
+def test_the_gallery_data_has_the_columns_the_charts_use():
+    day = _gallery.feeder_day()
+    assert {"hour", "load", "lower", "upper", "series"} <= set(day.columns)
+    assert day.loc[day["series"] == "observed", "lower"].isna().all()
+    assert len(_gallery.fold_errors()) == 24
+
+
+def test_a_figure_is_written_for_every_chart_and_engine(tmp_path):
+    _gallery.write_gallery(tmp_path / "gallery")
+    written = sorted(path.name for path in (tmp_path / "gallery").iterdir())
+    assert len(written) == 15
+    assert "line-letsplot.svg" in written
+    assert "strip-matplotlib.svg" in written
+    assert all((tmp_path / "gallery" / name).stat().st_size > 2000 for name in written)

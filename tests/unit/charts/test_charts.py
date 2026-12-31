@@ -103,3 +103,12 @@ def test_the_dumbbell_lists_the_first_row_on_top(feeders):
     labels = [text.get_text() for text in axes.get_yticklabels()]
     positions = list(axes.get_yticks())
     assert labels[positions.index(max(positions))] == "A"
+
+
+def test_the_band_is_drawn_only_from_rows_that_have_an_interval(day):
+    partial = day.assign(
+        lower=day["lower"].where(day["series"] == "forecast"), upper=day["upper"].where(day["series"] == "forecast")
+    )
+    spec = pw.line(partial, "hour", "load", by="series", lower="lower", upper="upper", backend="letsplot").as_dict()
+    ribbon = next(layer for layer in spec["layers"] if layer["geom"] == "ribbon")
+    assert len(ribbon["data"]["lower"]) == 24
