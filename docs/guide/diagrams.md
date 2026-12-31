@@ -48,6 +48,13 @@ pw.flow(["Data", "Model"], width=3.0, axes=axes, origin=(4.5, 0.5))
 A library with its own look passes its own `Style` (a `Palette` of its colours and a font) and gets pweza's
 diagrams in its branding, so one set of components serves every project.
 
+## Units
+
+A canvas is measured in inches by default. Books and slides author their diagrams in millimetres, so
+`pw.canvas(158, 62, unit="mm")` makes an axes whose data units are millimetres and draws the same shapes, sized by
+the same rules. `pweza.diagrams.millimetres_to_inches` and `inches_to_millimetres` convert lengths. The builders take
+`scale=25.4` when you give them a millimetre axes of your own.
+
 ## Drawing your own
 
 `pw.canvas` returns a `Canvas` whose `block`, `arrow`, `chip`, `header` and `place` methods draw shapes by inch
@@ -62,6 +69,31 @@ sheet.arrow([(2.2, 0.85), (3.0, 0.85)], label="quantiles")
 sheet.chip((5.1, 1.35), 1)
 ```
 
+The canvas has one method for each shape:
+
+| Method | Draws |
+|---|---|
+| `block` | a pale block with an accent bar, a wrapped label and an optional icon |
+| `card`, `pill` | a plain panel behind other shapes; a rounded outline with a short label |
+| `badge` | a Bootstrap icon in a round badge, solid or ringed |
+| `arrow`, `curved_arrow` | a straight arrow that bends at right angles; a single curved arrow |
+| `bracket`, `leader`, `line` | a dimension line with two heads; a line from a label to a mark; a solid or dashed line |
+| `chip` | a numbered disc that ties a mark to a key |
+| `gradient` | a vertical or horizontal gradient made of thin vector bands |
+| `plot_area` | a small plot with its own data coordinates, for the sketch inside a card |
+| `crop` | one panel of the figure, at the scale it was authored at |
+
+## Sketches and panels
+
+`plot_area` returns a `PlotArea`: `frame` draws the two axis lines and their titles, `line` and `points` draw in
+data coordinates, and `title` writes a panel tag with a grey note. A figure of several panels is drawn once, and
+`crop((left, right, bottom, top))` keeps one panel at its authored scale and removes the labels of the others and
+the `(a)` tags, so the document can lay the panels out as subfigures with their own captions. `zoom` enlarges the
+drawing while the text keeps its size. The canvas is changed in place, so draw it again for the next panel.
+
+`pweza.diagrams.fit_size(text, width, style)` returns the font size at which a text fills a given width, for
+titles on a cover or a slide.
+
 ## Rules the diagrams keep
 
 - **Colour by meaning.** Blocks are subject blue, the one step to notice is highlight orange, support and grey
@@ -71,4 +103,6 @@ sheet.chip((5.1, 1.35), 1)
 - **Text stays in its block.** Labels wrap to the block's width, and a test measures the drawn text against the
   block's edges.
 - **At most six steps.** More raise an error that says to group the rest.
+- **Vector gradients.** A gradient is a stack of thin bands, so SVG and PDF stay vector and the axes limits are
+  never changed.
 - **Not registered with pyplot.** Each function returns a `Figure` that you pass to `pw.save`.

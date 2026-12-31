@@ -1,7 +1,8 @@
 """Drawing primitives of a block diagram: pale blocks with one accent bar, thin straight arrows and number chips.
 
-Every shape is drawn in inches on an axes that spans the figure, so a label of 8 pt is 8 pt on the page.
-Colours come from the style's palette by role.
+Every shape is drawn on an axes that spans the figure, so a label of 8 pt is 8 pt on the page. Sizes are written in
+inches; ``scale`` is the number of axes units in one inch (1 for an inch axes, 25.4 for a millimetre axes), by which
+every fixed size is multiplied. Colours come from the style's palette by role.
 """
 
 from collections.abc import Sequence
@@ -20,7 +21,14 @@ ROLES = ("subject", "highlight", "support", "grey")
 FILL_TINT = 0.88  # share of white in a block's fill, so areas stay pale
 EDGE_TINT = 0.45  # share of white in a block's edge
 ACCENT_WIDTH = 0.05
+ACCENT_INSET = 0.06  # space above and below the accent bar, inches
 ROUNDING = 0.05
+LABEL_OFFSET = 0.06  # distance of an arrow's label from the line, inches
+SIDE_LABEL_OFFSET = 0.08
+CHIP_RADIUS = 0.09
+SUBTITLE_DROP = 0.17  # distance from a title's baseline to its subtitle, inches
+HEADER_INSET = 0.05
+HEADER_RISE = 0.2  # distance from the top of a diagram down to its title's baseline, inches
 ARROW_HEAD = 7
 ICON_COLUMN = 0.38  # width kept free on the left of a wide block for its icon, inches
 ICON_STRIP = 0.45  # height kept free at the top of a narrow block for its icon, inches
@@ -60,18 +68,20 @@ def draw_block(
     role: str = "subject",
     fontsize: float | None = None,
     icon: str | None = None,
+    scale: float = 1.0,
 ) -> FancyBboxPatch:
     """A pale rounded block with a thin edge, one accent bar on the left and its text centred.
 
     Args:
-        axes: The canvas axes, in inches.
+        axes: The canvas axes.
         style: The style to draw.
-        box: Left, bottom, width and height, inches.
+        box: Left, bottom, width and height, in axes units.
         text: The label; it is wrapped to fit the width.
         role: Colour role of the block.
         fontsize: Font size in points; the style's base size less two by default.
         icon: Name of a Bootstrap icon drawn in the role colour, above the label of a narrow block and at the left
             of a wide one.
+        scale: Axes units in one inch.
 
     Returns:
         The block's patch.
@@ -87,31 +97,33 @@ def draw_block(
         (left, bottom),
         width,
         height,
-        boxstyle=f"round,pad=0,rounding_size={ROUNDING}",
+        boxstyle=f"round,pad=0,rounding_size={ROUNDING * scale}",
         linewidth=0.7,
         edgecolor=palette.role_tint(role, EDGE_TINT),
         facecolor=palette.role_tint(role, FILL_TINT),
         zorder=2,
     )
     axes.add_patch(patch)
+    inset = ACCENT_INSET * scale
+    accent = ACCENT_WIDTH * scale
     axes.add_patch(
-        Rectangle((left, bottom + 0.06), ACCENT_WIDTH, height - 0.12, facecolor=colour, edgecolor="none", zorder=3)
+        Rectangle((left, bottom + inset), accent, height - 2 * inset, facecolor=colour, edgecolor="none", zorder=3)
     )
     beside = bool(icon) and width >= WIDE_BLOCK * height
     above = bool(icon) and not beside
-    reserved = ICON_COLUMN if beside else 0.0
-    strip = ICON_STRIP if above else 0.0
+    reserved = ICON_COLUMN * scale if beside else 0.0
+    strip = ICON_STRIP * scale if above else 0.0
     if icon:
         centre = (
-            (left + ACCENT_WIDTH + reserved / 2, bottom + height / 2)
+            (left + accent + reserved / 2, bottom + height / 2)
             if beside
-            else (left + width / 2 + ACCENT_WIDTH / 2, bottom + height - strip / 2 - 0.05)
+            else (left + width / 2 + accent / 2, bottom + height - strip / 2 - 0.05 * scale)
         )
         draw_icon(axes, centre, icon, size * ICON_SCALE, colour)
     axes.text(
-        left + reserved + (width - reserved) / 2 + ACCENT_WIDTH / 2,
+        left + reserved + (width - reserved) / 2 + accent / 2,
         bottom + (height - strip) / 2,
-        wrap_text(text, width - reserved, size),
+        wrap_text(text, (width - reserved) / scale, size),
         fontsize=size,
         fontfamily=installed_families(style),
         color=palette.ink,
@@ -130,15 +142,17 @@ def draw_arrow(
     *,
     label: str | None = None,
     fontsize: float | None = None,
+    scale: float = 1.0,
 ) -> None:
     """A thin arrow through the points with straight segments and its head on the last one.
 
     Args:
-        axes: The canvas axes, in inches.
+        axes: The canvas axes.
         style: The style to draw.
         points: Two or more ``(x, y)`` points; consecutive points differ in one coordinate only.
         label: Text above the first segment, in muted text.
         fontsize: Font size of the label; the style's base size less three by default.
+        scale: Axes units in one inch.
 
     Raises:
         ValueError: If fewer than two points are given, or a segment is neither horizontal nor vertical.
@@ -168,8 +182,8 @@ def draw_arrow(
         (x0, y0), (x1, y1) = points[0], points[1]
         vertical = x0 == x1
         axes.text(
-            x0 + 0.08 if vertical else (x0 + x1) / 2,
-            (y0 + y1) / 2 if vertical else y0 + 0.06,
+            x0 + SIDE_LABEL_OFFSET * scale if vertical else (x0 + x1) / 2,
+            (y0 + y1) / 2 if vertical else y0 + LABEL_OFFSET * scale,
             label,
             fontsize=fontsize or style.base_size - 3,
             fontfamily=installed_families(style),
@@ -180,23 +194,33 @@ def draw_arrow(
         )
 
 
-def draw_chip(axes: Axes, style: Style, centre: tuple[float, float], number: int, radius: float = 0.09) -> None:
+def draw_chip(
+    axes: Axes,
+    style: Style,
+    centre: tuple[float, float],
+    number: int,
+    *,
+    radius: float | None = None,
+    scale: float = 1.0,
+) -> None:
     """A small solid disc in the highlight colour with a white number, which ties a mark to a key.
 
     Args:
-        axes: The canvas axes, in inches.
+        axes: The canvas axes.
         style: The style to draw.
-        centre: Centre of the disc, inches.
+        centre: Centre of the disc, in axes units.
         number: The number in the disc.
-        radius: Radius, inches.
+        radius: Radius in axes units; 0.09 inch by default.
+        scale: Axes units in one inch.
     """
     palette = style.palette
+    size = CHIP_RADIUS * scale if radius is None else radius
     axes.add_patch(
-        Circle(centre, radius, facecolor=palette.highlight, edgecolor=palette.background, linewidth=0.8, zorder=5)
+        Circle(centre, size, facecolor=palette.highlight, edgecolor=palette.background, linewidth=0.8, zorder=5)
     )
     axes.text(
         centre[0],
-        centre[1] - 0.003,
+        centre[1] - 0.003 * scale,
         str(number),
         fontsize=style.base_size - 3,
         fontfamily=installed_families(style),
@@ -209,17 +233,24 @@ def draw_chip(axes: Axes, style: Style, centre: tuple[float, float], number: int
 
 
 def draw_header(
-    axes: Axes, style: Style, position: tuple[float, float], title: str, subtitle: str = "", tag: str = ""
+    axes: Axes,
+    style: Style,
+    position: tuple[float, float],
+    title: str,
+    subtitle: str = "",
+    tag: str = "",
+    scale: float = 1.0,
 ) -> None:
     """A bold title, with an optional panel tag such as ``(a)`` before it and a grey subtitle line under it.
 
     Args:
-        axes: The canvas axes, in inches.
+        axes: The canvas axes.
         style: The style to draw.
-        position: Left edge and baseline of the title, inches.
+        position: Left edge and baseline of the title, in axes units.
         title: The title, in sentence case.
         subtitle: One line saying what the diagram shows.
         tag: A panel tag, such as ``"(a)"``.
+        scale: Axes units in one inch.
     """
     palette = style.palette
     families = installed_families(style)
@@ -238,7 +269,7 @@ def draw_header(
     if subtitle:
         axes.text(
             left,
-            baseline - 0.17,
+            baseline - SUBTITLE_DROP * scale,
             subtitle,
             fontsize=style.base_size - 2,
             fontfamily=families,
@@ -248,8 +279,8 @@ def draw_header(
         )
 
 
-def draw_layout(axes: Axes, style: Style, layout: Layout) -> None:
-    """Draw a layout's blocks, arrows and heading onto any axes whose data units are inches.
+def draw_layout(axes: Axes, style: Style, layout: Layout, *, scale: float = 1.0) -> None:
+    """Draw a layout's blocks, arrows and heading onto any axes.
 
     This is the one entry point other libraries need: compute a layout (or build your own ``Layout``), then draw it
     on an axes you own, in your own style.
@@ -257,12 +288,14 @@ def draw_layout(axes: Axes, style: Style, layout: Layout) -> None:
     Args:
         axes: The axes to draw on.
         style: The style to draw.
-        layout: The blocks and arrows to draw.
+        layout: The blocks and arrows to draw, already in the axes' units (see ``Layout.scaled``).
+        scale: Axes units in one inch.
     """
     for item in layout.blocks:
-        draw_block(axes, style, item.box, item.text, role=item.role, icon=item.icon)
+        draw_block(axes, style, item.box, item.text, role=item.role, icon=item.icon, scale=scale)
     for link in layout.links:
-        draw_arrow(axes, style, link.points, label=link.label)
+        draw_arrow(axes, style, link.points, label=link.label, scale=scale)
     if layout.title:
         left, bottom = layout.origin
-        draw_header(axes, style, (left + 0.05, bottom + layout.height - 0.2), layout.title, layout.subtitle)
+        position = (left + HEADER_INSET * scale, bottom + layout.height - HEADER_RISE * scale)
+        draw_header(axes, style, position, layout.title, layout.subtitle, scale=scale)

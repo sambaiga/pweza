@@ -13,7 +13,7 @@ from pweza.style import Style
 LIGHT_TILE_TINT = 0.9
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class HeatmapSpec:
     """What a heatmap draws.
 

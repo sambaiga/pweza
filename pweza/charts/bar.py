@@ -14,7 +14,7 @@ from pweza.style import Style
 GROUP_WIDTH = 0.8
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class BarSpec:
     """What a bar chart draws.
 

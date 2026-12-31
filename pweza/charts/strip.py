@@ -14,7 +14,7 @@ JITTER = 0.18
 MEAN_HALF_WIDTH = 0.3
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class StripSpec:
     """What a strip chart draws.
 

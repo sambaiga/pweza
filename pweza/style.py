@@ -6,7 +6,7 @@ from pweza.errors import UnknownChoiceError
 from pweza.palette import BOOK, PWEZA, Palette
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Style:
     """Everything a chart reads to look like the family.
 

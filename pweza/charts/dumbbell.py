@@ -10,7 +10,7 @@ from pweza.engines.grammar import Grammar
 from pweza.style import Style
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class DumbbellSpec:
     """What a dumbbell chart draws.
 

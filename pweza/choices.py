@@ -2,10 +2,10 @@
 
 from typing import Literal, get_args
 
-Backend = Literal["letsplot", "plotnine", "matplotlib"]
-SizeName = Literal["column", "half", "slide", "phone"]
-Deficiency = Literal["protanopia", "deuteranopia", "tritanopia"]
+type Backend = Literal["letsplot", "plotnine", "matplotlib"]
+type SizeName = Literal["column", "half", "slide", "phone"]
+type Deficiency = Literal["protanopia", "deuteranopia", "tritanopia"]
 
-BACKENDS: tuple[str, ...] = get_args(Backend)
-SIZE_NAMES: tuple[str, ...] = get_args(SizeName)
-DEFICIENCIES: tuple[str, ...] = get_args(Deficiency)
+BACKENDS: tuple[str, ...] = get_args(Backend.__value__)
+SIZE_NAMES: tuple[str, ...] = get_args(SizeName.__value__)
+DEFICIENCIES: tuple[str, ...] = get_args(Deficiency.__value__)

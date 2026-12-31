@@ -1,31 +1,54 @@
 """Block diagrams as reusable components.
 
 ``components`` and ``flow_layout``/``stack_layout`` are pure data and need no drawing library. Drawing uses
-matplotlib (``pip install 'pweza[matplotlib]'``) and works on any axes whose data units are inches, so another
-library can place a diagram inside its own figure.
+matplotlib (``pip install 'pweza[matplotlib]'``) and works on any axes whose data units are inches or millimetres, so
+another library can place a diagram inside its own figure.
 """
 
 from typing import Any
 
 from pweza.diagrams.components import Block, Layout, Link
+from pweza.diagrams.layout import inches_to_millimetres, millimetres_to_inches
 
 __all__ = [
     "Block",
     "Canvas",
     "Layout",
     "Link",
+    "PlotArea",
     "canvas",
+    "draw_badge",
+    "draw_bracket",
+    "draw_card",
+    "draw_curved_arrow",
+    "draw_gradient",
     "draw_icon",
     "draw_layout",
+    "draw_leader",
+    "draw_line",
+    "draw_pill",
+    "fit_size",
     "flow",
     "flow_layout",
     "icon",
     "icon_names",
+    "inches_to_millimetres",
+    "millimetres_to_inches",
     "stack",
     "stack_layout",
 ]
 
 DRAWING = {
+    "PlotArea": "plotarea",
+    "draw_badge": "badges",
+    "draw_bracket": "lines",
+    "draw_card": "badges",
+    "draw_curved_arrow": "lines",
+    "draw_gradient": "fills",
+    "draw_leader": "lines",
+    "draw_line": "lines",
+    "draw_pill": "badges",
+    "fit_size": "typesetting",
     "Canvas": "sheet",
     "canvas": "sheet",
     "draw_icon": "icons",
