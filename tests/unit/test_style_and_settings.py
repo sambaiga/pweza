@@ -90,3 +90,15 @@ def test_a_style_object_can_be_used_directly():
 def test_modified_rejects_a_name_that_is_not_a_field():
     with pytest.raises(TypeError):
         pw.preset("book").modified(colour="red")
+
+
+def test_a_style_names_the_line_weights_of_the_book_and_rejects_a_non_positive_one():
+    assert (pw.preset("book").subject_width, pw.preset("book").second_width, pw.preset("book").context_width) == (
+        1.7,
+        0.85,
+        0.5,
+    )
+    book = pw.preset("book")
+    assert book.subject_width > book.second_width > book.context_width
+    with pytest.raises(ValueError, match="second_width"):
+        pw.preset("book").modified(second_width=0)

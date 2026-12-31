@@ -178,5 +178,5 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: HeatmapSpec) -
         axes.set_yticks(np.arange(len(spec.rows) + 1) - 0.5, minor=True)
         axes.grid(which="minor", visible=True, color=palette.background, linewidth=2)
         axes.tick_params(which="minor", length=0)
-        pyplot.apply_titles(axes, setup.titles)
+        pyplot.apply_titles(axes, setup.titles, setup.style)
     return figure

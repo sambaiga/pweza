@@ -12,6 +12,7 @@ from pweza.diagrams.scene import draw_layout
 from pweza.diagrams.sidebyside import combine, contrast_layout
 from pweza.sizes import figure_size
 from pweza.style import BOOK_STYLE
+from pweza.typefaces import EMPHASIS_WEIGHT
 
 STEPS = [
     Step("database", "Meter data", "Half-hourly readings.", sketch=True),
@@ -183,7 +184,7 @@ def test_draw_label_writes_the_text_at_the_anchor_in_the_tone():
     draw_label(axes, BOOK_STYLE, (1.0, 2.0), "Hello", tone="muted", bold=True, align="center")
     text = axes.texts[0]
     assert text.get_text() == "Hello" and text.get_position() == (1.0, 2.0)
-    assert text.get_fontweight() == "bold"
+    assert text.get_fontweight() == EMPHASIS_WEIGHT
     plt.close(figure)
 
 

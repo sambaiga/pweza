@@ -13,6 +13,7 @@ from numpy.typing import ArrayLike, NDArray
 from pweza.diagrams.shapes import role_colour
 from pweza.engines.pyplot import installed_families
 from pweza.style import Style
+from pweza.typefaces import EMPHASIS_WEIGHT
 
 AXIS_WIDTH = 0.7
 LINE_WIDTH_SCALE = 1.3  # data lines are drawn this many times thicker than the style's base line
@@ -156,7 +157,7 @@ class PlotArea:
             tag,
             fontsize=self.style.base_size - 1,
             fontfamily=families,
-            fontweight="bold",
+            fontweight=EMPHASIS_WEIGHT,
             color=self.style.palette.ink,
             ha="left",
             va="center",

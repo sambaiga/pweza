@@ -1,6 +1,7 @@
 """Tests of the palette: the accessibility rules of the family hold for both presets."""
 
 from dataclasses import asdict
+from itertools import pairwise
 
 import pytest
 
@@ -53,3 +54,45 @@ def test_tint_of_a_role_is_lighter_and_an_unknown_role_is_refused():
     assert BOOK.role_tint("subject", 1.0) == "#FFFFFF"
     with pytest.raises(ValueError, match="unknown role 'colour'"):
         BOOK.role_tint("colour")
+
+
+def test_the_book_categories_are_the_books_four_in_the_books_order():
+    assert BOOK.series == (BOOK.subject, BOOK.highlight, BOOK.ink, BOOK.support)
+    assert BOOK.series == ("#0369A1", "#E26029", "#1E293B", "#81B4D0")
+
+
+def test_the_book_categories_keep_a_greyscale_and_colour_vision_distance():
+    from pweza.colour import lightness, smallest_distance
+
+    steps = sorted(lightness(colour) for colour in BOOK.series)
+    assert min(second - first for first, second in pairwise(steps)) >= 12
+    assert smallest_distance(list(BOOK.series)) >= 10
+
+
+def test_the_clusters_are_six_and_start_with_the_categories():
+    assert len(BOOK.clusters) == 6 and BOOK.clusters[:4] == BOOK.series
+    assert BOOK.clusters[4] == BOOK.highlight_dark and BOOK.clusters[5] == BOOK.deep_subject
+
+
+def test_colouring_refuses_more_than_six_unordered_groups_and_offers_the_alternatives():
+    names = list("abcdefg")
+    with pytest.raises(ValueError, match="cannot identify 7 unordered groups"):
+        BOOK.colouring(names)
+    assert BOOK.colouring(names, focus="d")["d"] == BOOK.subject
+    assert set(BOOK.colouring(names, focus="d").values()) == {BOOK.subject, BOOK.grey}
+    ramp = BOOK.colouring(names, ordered=True)
+    assert len(set(ramp.values())) == 7
+
+
+def test_colouring_names_the_unknown_focus():
+    with pytest.raises(ValueError, match="focus 'z'"):
+        BOOK.colouring(["a", "b"], focus="z")
+
+
+def test_readable_keeps_blue_and_slate_and_darkens_orange_and_light_blue():
+    from pweza.colour import contrast_ratio
+
+    assert BOOK.readable(BOOK.subject) == BOOK.subject and BOOK.readable(BOOK.ink) == BOOK.ink
+    for colour in (BOOK.highlight, BOOK.support, BOOK.grey_dark):
+        assert contrast_ratio(BOOK.readable(colour), BOOK.background) >= 4.5
+    assert BOOK.readable(BOOK.highlight) != BOOK.highlight

@@ -7,6 +7,7 @@ from typing import Any
 from pweza.engines.grammar import Titles
 from pweza.errors import EngineNotInstalledError
 from pweza.style import Style
+from pweza.typefaces import EMPHASIS_WEIGHT, register_typefaces
 
 try:
     from matplotlib import font_manager
@@ -27,16 +28,48 @@ def installed_families(style: Style) -> list[str]:
         style: The style whose fonts to look up.
 
     Returns:
-        The installed families in order, then the generic ``"sans-serif"``.
+        The first installed family alone; the generic ``"sans-serif"`` when none is installed.
 
     Examples:
         >>> from pweza.palette import BOOK
         >>> installed_families(Style(name="x", palette=BOOK, font="No Such Font", fallback=()))
         ['sans-serif']
     """
+    return available_families(style.font, style)
+
+
+def heading_families(style: Style) -> list[str]:
+    """The style's heading font and fallbacks that matplotlib can find.
+
+    Args:
+        style: The style whose fonts to look up.
+
+    Returns:
+        The first installed family alone; the generic ``"sans-serif"`` when none is installed.
+
+    Examples:
+        >>> from pweza.style import BOOK_STYLE
+        >>> heading_families(BOOK_STYLE)[0]
+        'Jost'
+    """
+    return available_families(style.heading_font, style)
+
+
+def available_families(first: str, style: Style) -> list[str]:
+    """One font and the style's fallbacks that matplotlib can find, after registering the bundled fonts.
+
+    Args:
+        first: The preferred family.
+        style: The style whose fallbacks follow.
+
+    Returns:
+        The first installed family alone; the generic ``"sans-serif"`` when none is installed.
+    """
+    register_typefaces()
     known = {entry.name for entry in font_manager.fontManager.ttflist}
-    wanted = [name for name in (style.font, *style.fallback) if name != "sans-serif"]
-    return [name for name in wanted if name in known] + ["sans-serif"]
+    wanted = [name for name in (first, *style.fallback) if name != "sans-serif"]
+    chosen = next((name for name in wanted if name in known), None)
+    return [chosen] if chosen else ["sans-serif"]
 
 
 def rc_parameters(style: Style) -> dict[str, Any]:
@@ -55,7 +88,7 @@ def rc_parameters(style: Style) -> dict[str, Any]:
         "axes.edgecolor": palette.grey,
         "axes.labelcolor": palette.ink,
         "axes.titlecolor": palette.ink,
-        "axes.titleweight": "bold",
+        "axes.titleweight": EMPHASIS_WEIGHT,
         "axes.titlelocation": "left",
         "axes.titlesize": style.title_size,
         "axes.labelsize": style.base_size + 1,
@@ -119,14 +152,15 @@ def legend_below(axes: Axes, columns: int) -> None:
     axes.legend(loc="upper center", bbox_to_anchor=(0.5, -0.18), ncol=columns)
 
 
-def apply_titles(axes: Axes, titles: Titles) -> None:
+def apply_titles(axes: Axes, titles: Titles, style: Style) -> None:
     """Write the figure title and the axis titles; an empty axis title is left out.
 
     Args:
         axes: The axes to label.
         titles: The titles to write.
+        style: The style whose heading font sets the figure title.
     """
     axes.set_xlabel(titles.horizontal)
     axes.set_ylabel(titles.vertical)
     if titles.title:
-        axes.set_title(titles.title)
+        axes.set_title(titles.title, fontfamily=heading_families(style))

@@ -130,6 +130,6 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: DumbbellSpec) 
             ordered[spec.right], positions, s=60, color=palette.subject, label=column_title(spec.right), zorder=3
         )
         axes.set_yticks(positions, capitalised(spec.rows))
-        pyplot.apply_titles(axes, setup.titles)
+        pyplot.apply_titles(axes, setup.titles, setup.style)
         pyplot.legend_below(axes, 2)
     return figure

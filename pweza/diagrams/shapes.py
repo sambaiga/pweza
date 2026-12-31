@@ -13,8 +13,9 @@ from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch, Rectangl
 
 from pweza.diagrams.icons import draw_icon
 from pweza.diagrams.layout import wrap_text
-from pweza.engines.pyplot import installed_families
+from pweza.engines.pyplot import heading_families, installed_families
 from pweza.style import Style
+from pweza.typefaces import EMPHASIS_WEIGHT
 
 ROLES = ("subject", "highlight", "support", "muted", "grey")
 PALETTE_FIELDS = {"muted": "grey_dark"}  # roles whose palette field has another name
@@ -248,7 +249,7 @@ def draw_chip(
         str(number),
         fontsize=style.base_size - 3,
         fontfamily=installed_families(style),
-        fontweight="bold",
+        fontweight=EMPHASIS_WEIGHT,
         color=palette.background,
         ha="center",
         va="center",
@@ -284,8 +285,8 @@ def draw_header(
         baseline,
         f"{tag} {title}".strip(),
         fontsize=style.base_size,
-        fontfamily=families,
-        fontweight="bold",
+        fontfamily=heading_families(style),
+        fontweight=EMPHASIS_WEIGHT,
         color=palette.ink,
         ha="left",
         va="baseline",

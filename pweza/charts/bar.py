@@ -147,7 +147,7 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: BarSpec) -> An
                 label=capitalised([name])[0] if name else None,
             )
         axes.set_xticks(positions, capitalised(spec.categories))
-        pyplot.apply_titles(axes, setup.titles)
+        pyplot.apply_titles(axes, setup.titles, setup.style)
         if spec.by:
             pyplot.legend_below(axes, len(spec.names))
     return figure
