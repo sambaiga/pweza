@@ -4,8 +4,8 @@
 #   pull request        : build only, so a broken page fails the PR.
 #   push to main, manual: build and deploy to the gh-pages branch of the public docs repository.
 #
-# Deploying needs DOCS_DEPLOY_TOKEN: a fine-grained personal access token with Contents read/write on
-# sambaiga/pweza-docs only, stored as a secret of this repository.
+# Deploying needs DOCS_DEPLOY_KEY: the private half of an SSH deploy key whose public half is registered, with write
+# access, on sambaiga/pweza-docs only. The key reaches that one repository and no personal credential is stored.
 # -----------------------------------------------------------------------------
 
 name: docs
@@ -46,7 +46,7 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453  # v4
         with:
-          personal_token: ${{ secrets.DOCS_DEPLOY_TOKEN }}
+          deploy_key: ${{ secrets.DOCS_DEPLOY_KEY }}
           external_repository: sambaiga/pweza-docs
           publish_branch: gh-pages
           publish_dir: docs/_build/html
