@@ -10,6 +10,7 @@ engines
 style
 charts
 tables
+diagrams
 colour
 brand
 ```

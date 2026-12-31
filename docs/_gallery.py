@@ -149,8 +149,35 @@ def charts(backend: str) -> dict[str, object]:
     }
 
 
+def diagrams() -> dict[str, object]:
+    """The block diagrams of the gallery, which are drawn with matplotlib on any engine setting.
+
+    Returns:
+        Diagram name to figure.
+    """
+    return {
+        "flow": pw.flow(
+            ["Smart meter readings", "Feature engineering", "Quantile regression forest", "Calibrated forecast"],
+            highlight=2,
+            icons=["speedometer2", "sliders", "diagram-3", "graph-up-arrow"],
+            links=["clean", "fit", "calibrate"],
+            title="Probabilistic forecasting pipeline",
+            subtitle="From meter readings to calibrated quantiles",
+        ),
+        "stack": pw.stack(
+            ["Application", "Library", "Engine", "Hardware"],
+            highlight=1,
+            icons=["window", "box-seam", "gear", "cpu"],
+            links=["calls", "draws", "runs on"],
+            title="Layers",
+            subtitle="What each part depends on",
+            width=3.2,
+        ),
+    }
+
+
 def write_gallery(target: Path) -> None:
-    """Write one SVG for each chart and engine.
+    """Write one SVG for each chart and engine, and one for each diagram.
 
     Args:
         target: The folder to write into, created when missing.
@@ -159,3 +186,5 @@ def write_gallery(target: Path) -> None:
     for backend in BACKENDS:
         for name, figure in charts(backend).items():
             pw.save(figure, target / f"{name}-{backend}.svg")
+    for name, figure in diagrams().items():
+        pw.save(figure, target / f"{name}.svg")
