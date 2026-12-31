@@ -34,7 +34,7 @@ def render_tokens() -> str:
         "ink": PWEZA.ink,
         "slate": SLATE,
         "border": PWEZA.rule,
-        "surface": PWEZA.panel,
+        "surface": PWEZA.background,
         "white": PWEZA.background,
     }
     dark = {
@@ -47,7 +47,7 @@ def render_tokens() -> str:
         "ink": "#E2E8F0",
         "slate": SLATE_ON_DARK,
         "border": "rgba(74, 188, 188, 0.28)",
-        "surface": PWEZA.ink,
+        "surface": "#0F172A",
         "white": "#0F172A",
     }
     lines = [START, ":root {"]
