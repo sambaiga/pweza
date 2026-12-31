@@ -3,7 +3,7 @@
 import pytest
 
 from pweza import BOOK, PWEZA
-from pweza.colour import contrast_ratio, worst_separation
+from pweza.colour import contrast_ratio, smallest_distance
 
 pytestmark = pytest.mark.unit
 PRESETS = [BOOK, PWEZA]
@@ -23,7 +23,7 @@ def test_marks_have_at_least_the_graphics_contrast_except_the_pale_support(palet
 
 @pytest.mark.parametrize("palette", PRESETS)
 def test_the_four_categories_stay_apart_for_every_kind_of_colour_vision(palette):
-    assert worst_separation(list(palette.series)) >= 10.0
+    assert smallest_distance(list(palette.series)) >= 10.0
 
 
 @pytest.mark.parametrize("count", [0, 5])
@@ -48,6 +48,6 @@ def test_ramps_start_from_the_roles():
 
 
 def test_tint_of_a_role_is_lighter_and_an_unknown_role_is_refused():
-    assert BOOK.tint_of("subject", 1.0) == "#FFFFFF"
+    assert BOOK.role_tint("subject", 1.0) == "#FFFFFF"
     with pytest.raises(ValueError, match="unknown role 'colour'"):
-        BOOK.tint_of("colour")
+        BOOK.role_tint("colour")

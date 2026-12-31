@@ -1,25 +1,25 @@
 """Colour maths: conversions, contrast, colour-vision simulation and ramps. Depends only on numpy."""
 
-from pweza.colour.contrast import at_least, contrast_ratio, lightness, luminance
+from pweza.colour.contrast import contrast_ratio, darken_to_contrast, lightness, luminance
 from pweza.colour.convert import check_hex, from_oklab, to_oklab
 from pweza.colour.ramps import blend, diverging, ramp, sequential, shade, tint
-from pweza.colour.vision import separation, simulate, worst_separation
+from pweza.colour.vision import colour_distance, simulate, smallest_distance
 
 __all__ = [
-    "at_least",
     "blend",
     "check_hex",
+    "colour_distance",
     "contrast_ratio",
+    "darken_to_contrast",
     "diverging",
     "from_oklab",
     "lightness",
     "luminance",
     "ramp",
-    "separation",
     "sequential",
     "shade",
     "simulate",
+    "smallest_distance",
     "tint",
     "to_oklab",
-    "worst_separation",
 ]

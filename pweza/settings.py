@@ -5,9 +5,9 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 import os
 
+from pweza.choices import BACKENDS
 from pweza.errors import UnknownChoiceError
 from pweza.style import BOOK_STYLE, Style, preset
-from pweza.types import BACKENDS
 
 DEFAULT_BACKEND = "letsplot"
 ENVIRONMENT_VARIABLE = "PWEZA_BACKEND"

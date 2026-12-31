@@ -1,7 +1,7 @@
 """Figure sizes by the page they are made for, in inches, so a chart never needs a hand-picked width."""
 
+from pweza.choices import SIZE_NAMES
 from pweza.errors import UnknownChoiceError
-from pweza.types import SIZE_NAMES
 
 GOLDEN = 0.618
 SIZES: dict[str, tuple[float, float]] = {

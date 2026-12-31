@@ -16,7 +16,7 @@ TARGET = Path(__file__).resolve().parents[1] / "pweza" / "brand" / "tokens.py"
 DEFAULT_BRAND = Path(__file__).resolve().parents[2] / "kinyonga" / "brand" / "brand.yml"
 HEADER = '"""Colour tokens of the book family, generated from the kinyonga brand file: do not edit by hand."""\n'
 #: The tokens pweza uses; the brand file holds many more that only documents need.
-WANTED = (
+REQUIRED_TOKENS = (
     "white", "ink", "ink-2", "slate", "slate-light", "rule", "panel", "blue", "blue-deep", "blue-soft", "orange",
     "orange-ink", "orange-soft", "danger", "figure-sky", "figure-band", "figure-orange-light", "figure-rust",
     "figure-grey", "figure-grey-dark",
@@ -30,16 +30,16 @@ def read_tokens(brand: Path) -> dict[str, str]:
         brand: Path of ``brand.yml``.
 
     Returns:
-        Token name to upper-case hex colour, in the order of ``WANTED``.
+        Token name to upper-case hex colour, in the order of ``REQUIRED_TOKENS``.
 
     Raises:
         KeyError: If a wanted token is missing from the brand palette.
     """
     palette = yaml.safe_load(brand.read_text(encoding="utf-8"))["color"]["palette"]
-    missing = [name for name in WANTED if name not in palette]
+    missing = [name for name in REQUIRED_TOKENS if name not in palette]
     if missing:
         raise KeyError(f"brand palette lacks: {', '.join(missing)}")
-    return {name: str(palette[name]).upper() for name in WANTED}
+    return {name: str(palette[name]).upper() for name in REQUIRED_TOKENS}
 
 
 def render(tokens: dict[str, str]) -> str:

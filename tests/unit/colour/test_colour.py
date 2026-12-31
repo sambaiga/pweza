@@ -4,22 +4,22 @@ from hypothesis import given, strategies as st
 import pytest
 
 from pweza.colour import (
-    at_least,
     blend,
     check_hex,
+    colour_distance,
     contrast_ratio,
+    darken_to_contrast,
     diverging,
     from_oklab,
     lightness,
     luminance,
     ramp,
-    separation,
     sequential,
     shade,
     simulate,
+    smallest_distance,
     tint,
     to_oklab,
-    worst_separation,
 )
 from pweza.errors import UnknownChoiceError
 
@@ -50,17 +50,17 @@ def test_luminance_and_lightness_of_white():
 
 
 def test_at_least_leaves_a_passing_colour_unchanged():
-    assert at_least("#1E293B", "#FFFFFF", 4.5) == "#1E293B"
+    assert darken_to_contrast("#1E293B", "#FFFFFF", 4.5) == "#1E293B"
 
 
 def test_at_least_darkens_a_failing_colour_to_the_target():
-    result = at_least("#81B4D0", "#FFFFFF", 4.5)
+    result = darken_to_contrast("#81B4D0", "#FFFFFF", 4.5)
     assert contrast_ratio(result, "#FFFFFF") >= 4.5
 
 
 def test_at_least_rejects_an_unreachable_target():
     with pytest.raises(ValueError, match="no darker shade"):
-        at_least("#000000", "#111111", 21.0)
+        darken_to_contrast("#000000", "#111111", 21.0)
 
 
 @pytest.mark.parametrize("bad", ["0369A1", "#0369A", "red", "#GGGGGG"])
@@ -135,10 +135,10 @@ def test_simulate_rejects_an_unknown_deficiency():
 
 
 def test_red_and_green_are_close_for_a_deuteranope_but_far_for_normal_vision():
-    assert separation("#D62728", "#2CA02C", "deuteranopia") < separation("#D62728", "#2CA02C")
+    assert colour_distance("#D62728", "#2CA02C", "deuteranopia") < colour_distance("#D62728", "#2CA02C")
 
 
-def test_worst_separation_of_identical_colours_is_zero_and_needs_two_colours():
-    assert worst_separation(["#0369A1", "#0369A1"]) == 0.0
+def test_smallest_distance_of_identical_colours_is_zero_and_needs_two_colours():
+    assert smallest_distance(["#0369A1", "#0369A1"]) == 0.0
     with pytest.raises(ValueError, match="at least two"):
-        worst_separation(["#0369A1"])
+        smallest_distance(["#0369A1"])

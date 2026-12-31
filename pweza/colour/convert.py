@@ -6,22 +6,22 @@ import numpy as np
 from numpy.typing import NDArray
 
 HEX_PATTERN = re.compile(r"^#[0-9A-Fa-f]{6}$")
-TO_LMS = np.array(
+LINEAR_RGB_TO_LMS = np.array(
     [
         [0.4122214708, 0.5363325363, 0.0514459929],
         [0.2119034982, 0.6806995451, 0.1073969566],
         [0.0883024619, 0.2817188376, 0.6299787005],
     ]
 )
-TO_LAB = np.array(
+LMS_TO_OKLAB = np.array(
     [
         [0.2104542553, 0.7936177850, -0.0040720468],
         [1.9779984951, -2.4285922050, 0.4505937099],
         [0.0259040371, 0.7827717662, -0.8086757660],
     ]
 )
-FROM_LAB = np.linalg.inv(TO_LAB)
-FROM_LMS = np.linalg.inv(TO_LMS)
+OKLAB_TO_LMS_ROOTS = np.linalg.inv(LMS_TO_OKLAB)
+LMS_TO_LINEAR_RGB = np.linalg.inv(LINEAR_RGB_TO_LMS)
 
 
 def check_hex(colour: str) -> str:
@@ -118,7 +118,7 @@ def to_oklab(colour: str) -> NDArray[np.float64]:
         >>> round(float(to_oklab("#FFFFFF")[0]), 3)
         1.0
     """
-    return TO_LAB @ np.cbrt(TO_LMS @ to_linear(hex_to_rgb(colour)))
+    return LMS_TO_OKLAB @ np.cbrt(LINEAR_RGB_TO_LMS @ to_linear(hex_to_rgb(colour)))
 
 
 def from_oklab(lab: NDArray[np.float64]) -> str:
@@ -134,5 +134,5 @@ def from_oklab(lab: NDArray[np.float64]) -> str:
         >>> from_oklab(to_oklab("#0369A1"))
         '#0369A1'
     """
-    linear = FROM_LMS @ ((FROM_LAB @ np.asarray(lab, dtype=np.float64)) ** 3)
+    linear = LMS_TO_LINEAR_RGB @ ((OKLAB_TO_LMS_ROOTS @ np.asarray(lab, dtype=np.float64)) ** 3)
     return rgb_to_hex(from_linear(linear))

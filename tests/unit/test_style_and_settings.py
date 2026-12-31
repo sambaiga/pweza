@@ -4,7 +4,7 @@ import pytest
 
 import pweza as pw
 from pweza.errors import UnknownChoiceError
-from pweza.state import ENVIRONMENT_VARIABLE
+from pweza.settings import ENVIRONMENT_VARIABLE
 
 pytestmark = pytest.mark.unit
 

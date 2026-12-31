@@ -102,7 +102,7 @@ class Palette:
         """
         return diverging(self.subject, self.highlight, steps, self.background)
 
-    def tint_of(self, role: str, amount: float = 0.85) -> str:
+    def role_tint(self, role: str, amount: float = 0.85) -> str:
         """A role's colour mixed towards white, for fills under marks.
 
         Args:

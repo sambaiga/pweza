@@ -4,7 +4,7 @@ import pytest
 
 from pweza import figure_size
 from pweza.errors import UnknownChoiceError
-from pweza.text import capital, hyphenated
+from pweza.labels import capital, hyphenated
 
 pytestmark = pytest.mark.unit
 
