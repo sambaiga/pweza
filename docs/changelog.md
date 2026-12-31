@@ -11,4 +11,5 @@ All notable changes. The format follows [Keep a Changelog](https://keepachangelo
 - The role palette with the `book` and `pweza` presets, `Style`, and `use`, `using` and `reset`.
 - The grammar engine (lets-plot and plotnine) and the matplotlib engine.
 - The `line`, `bar`, `heatmap`, `dumbbell` and `strip` charts, and `pw.save`.
+- `pw.table` and `pw.metrics`, the Great Tables theme in palette roles, with the best value of each metric marked.
 - The logo generator, the stylesheet tokens and these documentation pages.
