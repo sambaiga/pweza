@@ -2,9 +2,9 @@
 
 import numpy as np
 
+from pweza.choices import DEFICIENCIES
 from pweza.colour.convert import from_linear, hex_to_rgb, rgb_to_hex, to_linear, to_oklab
 from pweza.errors import UnknownChoiceError
-from pweza.types import DEFICIENCIES
 
 # Machado, Oliveira and Fernandes (2009), severity 1.0, applied to linear-light RGB.
 DEFICIENCY_MATRICES = {
@@ -20,53 +20,53 @@ DEFICIENCY_MATRICES = {
 }
 
 
-def simulate(colour: str, kind: str) -> str:
-    """The colour as a viewer with one kind of colour-vision deficiency sees it.
+def simulate(colour: str, deficiency: str) -> str:
+    """The colour as a viewer with one deficiency of colour-vision deficiency sees it.
 
     Args:
         colour: A hex colour.
-        kind: ``"protanopia"``, ``"deuteranopia"`` or ``"tritanopia"``.
+        deficiency: ``"protanopia"``, ``"deuteranopia"`` or ``"tritanopia"``.
 
     Returns:
         The simulated hex colour.
 
     Raises:
-        UnknownChoiceError: If ``kind`` is not one of the three.
+        UnknownChoiceError: If ``deficiency`` is not one of the three.
 
     Examples:
         >>> simulate("#808080", "protanopia")
         '#808080'
     """
-    if kind not in DEFICIENCY_MATRICES:
-        raise UnknownChoiceError("colour-vision deficiency", kind, DEFICIENCIES)
-    linear = DEFICIENCY_MATRICES[kind] @ to_linear(hex_to_rgb(colour))
+    if deficiency not in DEFICIENCY_MATRICES:
+        raise UnknownChoiceError("colour-vision deficiency", deficiency, DEFICIENCIES)
+    linear = DEFICIENCY_MATRICES[deficiency] @ to_linear(hex_to_rgb(colour))
     return rgb_to_hex(from_linear(linear))
 
 
-def separation(first: str, second: str, kind: str | None = None) -> float:
-    """Distance between two colours in OKLab, times 100; with ``kind``, as seen with that deficiency.
+def colour_distance(first: str, second: str, deficiency: str | None = None) -> float:
+    """Distance between two colours in OKLab, times 100; with ``deficiency``, as seen with that deficiency.
 
     The book's rule is a distance of at least 10 for every pair of categories under each of the three deficiencies.
 
     Args:
         first: A hex colour.
         second: A hex colour.
-        kind: A deficiency name, or ``None`` for normal vision.
+        deficiency: A deficiency name, or ``None`` for normal vision.
 
     Returns:
         The distance; 0 for identical colours.
 
     Examples:
-        >>> separation("#FF0000", "#FF0000")
+        >>> colour_distance("#FF0000", "#FF0000")
         0.0
     """
-    if kind is not None:
-        first, second = simulate(first, kind), simulate(second, kind)
+    if deficiency is not None:
+        first, second = simulate(first, deficiency), simulate(second, deficiency)
     return float(100 * np.linalg.norm(to_oklab(first) - to_oklab(second)))
 
 
-def worst_separation(colours: list[str]) -> float:
-    """The smallest pairwise separation over normal vision and the three deficiencies.
+def smallest_distance(colours: list[str]) -> float:
+    """The smallest pairwise distance over normal vision and the three deficiencies.
 
     Args:
         colours: Two or more hex colours.
@@ -78,10 +78,15 @@ def worst_separation(colours: list[str]) -> float:
         ValueError: If fewer than two colours are given.
 
     Examples:
-        >>> worst_separation(["#000000", "#FFFFFF"]) > 90
+        >>> smallest_distance(["#000000", "#FFFFFF"]) > 90
         True
     """
     if len(colours) < 2:
         raise ValueError("at least two colours are needed")
-    kinds: list[str | None] = [None, *DEFICIENCIES]
-    return min(separation(a, b, kind) for i, a in enumerate(colours) for b in colours[i + 1 :] for kind in kinds)
+    deficiencies: list[str | None] = [None, *DEFICIENCIES]
+    return min(
+        colour_distance(a, b, deficiency)
+        for i, a in enumerate(colours)
+        for b in colours[i + 1 :]
+        for deficiency in deficiencies
+    )

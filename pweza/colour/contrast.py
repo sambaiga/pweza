@@ -58,7 +58,7 @@ def lightness(colour: str) -> float:
     return float(116 * np.cbrt(y) - 16) if y > 0.008856 else float(903.3 * y)
 
 
-def at_least(colour: str, background: str, minimum: float) -> str:
+def darken_to_contrast(colour: str, background: str, minimum: float) -> str:
     """Darken a colour, keeping its hue, until it reaches a contrast ratio on a background.
 
     Use it to make a colour usable as text (4.5) or as a mark (3.0) on white. A colour that already passes is
@@ -76,7 +76,7 @@ def at_least(colour: str, background: str, minimum: float) -> str:
         ValueError: If no colour darker than the given one reaches the minimum.
 
     Examples:
-        >>> contrast_ratio(at_least("#81B4D0", "#FFFFFF", 4.5), "#FFFFFF") >= 4.5
+        >>> contrast_ratio(darken_to_contrast("#81B4D0", "#FFFFFF", 4.5), "#FFFFFF") >= 4.5
         True
     """
     lab = to_oklab(colour)
