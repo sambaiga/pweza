@@ -140,4 +140,4 @@ def diverging(low: str, high: str, steps: int = 7, middle: str = "#FFFFFF") -> l
     if steps < 3 or steps % 2 == 0:
         raise ValueError("steps must be odd and at least 3")
     half = steps // 2 + 1
-    return [*ramp(low, middle, half)[:-1], middle.upper(), *ramp(middle, high, half)[1:]]
+    return [*ramp(low, middle, half)[:-1], check_hex(middle), *ramp(middle, high, half)[1:]]

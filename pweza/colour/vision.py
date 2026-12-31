@@ -7,7 +7,7 @@ from pweza.errors import UnknownChoiceError
 from pweza.types import DEFICIENCIES
 
 # Machado, Oliveira and Fernandes (2009), severity 1.0, applied to linear-light RGB.
-_MATRICES = {
+DEFICIENCY_MATRICES = {
     "protanopia": np.array(
         [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]]
     ),
@@ -37,9 +37,9 @@ def simulate(colour: str, kind: str) -> str:
         >>> simulate("#808080", "protanopia")
         '#808080'
     """
-    if kind not in _MATRICES:
+    if kind not in DEFICIENCY_MATRICES:
         raise UnknownChoiceError("colour-vision deficiency", kind, DEFICIENCIES)
-    linear = _MATRICES[kind] @ to_linear(hex_to_rgb(colour))
+    linear = DEFICIENCY_MATRICES[kind] @ to_linear(hex_to_rgb(colour))
     return rgb_to_hex(from_linear(linear))
 
 

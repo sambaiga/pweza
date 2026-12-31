@@ -58,8 +58,8 @@ required-version = ">=0.9"
 default-groups = ["dev"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-addopts = "-ra --strict-markers --strict-config --cov=pweza --cov-report=term-missing --cov-report=xml --cov-fail-under=80"
+testpaths = ["tests", "pweza"]
+addopts = "-ra --doctest-modules --strict-markers --strict-config --cov=pweza --cov-report=term-missing --cov-report=xml --cov-fail-under=80"
 filterwarnings = ["error"]
 xfail_strict = true
 markers = [

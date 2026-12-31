@@ -5,23 +5,23 @@ import re
 import numpy as np
 from numpy.typing import NDArray
 
-_HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
-_TO_LMS = np.array(
+HEX_PATTERN = re.compile(r"^#[0-9A-Fa-f]{6}$")
+TO_LMS = np.array(
     [
         [0.4122214708, 0.5363325363, 0.0514459929],
         [0.2119034982, 0.6806995451, 0.1073969566],
         [0.0883024619, 0.2817188376, 0.6299787005],
     ]
 )
-_TO_LAB = np.array(
+TO_LAB = np.array(
     [
         [0.2104542553, 0.7936177850, -0.0040720468],
         [1.9779984951, -2.4285922050, 0.4505937099],
         [0.0259040371, 0.7827717662, -0.8086757660],
     ]
 )
-_FROM_LAB = np.linalg.inv(_TO_LAB)
-_FROM_LMS = np.linalg.inv(_TO_LMS)
+FROM_LAB = np.linalg.inv(TO_LAB)
+FROM_LMS = np.linalg.inv(TO_LMS)
 
 
 def check_hex(colour: str) -> str:
@@ -40,7 +40,7 @@ def check_hex(colour: str) -> str:
         >>> check_hex("#0369a1")
         '#0369A1'
     """
-    if not isinstance(colour, str) or not _HEX.match(colour):
+    if not isinstance(colour, str) or not HEX_PATTERN.match(colour):
         raise ValueError(f"expected a colour such as '#0369A1', got {colour!r}")
     return colour.upper()
 
@@ -118,7 +118,7 @@ def to_oklab(colour: str) -> NDArray[np.float64]:
         >>> round(float(to_oklab("#FFFFFF")[0]), 3)
         1.0
     """
-    return _TO_LAB @ np.cbrt(_TO_LMS @ to_linear(hex_to_rgb(colour)))
+    return TO_LAB @ np.cbrt(TO_LMS @ to_linear(hex_to_rgb(colour)))
 
 
 def from_oklab(lab: NDArray[np.float64]) -> str:
@@ -134,5 +134,5 @@ def from_oklab(lab: NDArray[np.float64]) -> str:
         >>> from_oklab(to_oklab("#0369A1"))
         '#0369A1'
     """
-    linear = _FROM_LMS @ ((_FROM_LAB @ np.asarray(lab, dtype=np.float64)) ** 3)
+    linear = FROM_LMS @ ((FROM_LAB @ np.asarray(lab, dtype=np.float64)) ** 3)
     return rgb_to_hex(from_linear(linear))

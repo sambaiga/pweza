@@ -4,7 +4,7 @@ import numpy as np
 
 from pweza.colour.convert import from_oklab, hex_to_rgb, to_linear, to_oklab
 
-_WEIGHTS = np.array([0.2126, 0.7152, 0.0722])
+LUMINANCE_WEIGHTS = np.array([0.2126, 0.7152, 0.0722])
 
 
 def luminance(colour: str) -> float:
@@ -20,7 +20,7 @@ def luminance(colour: str) -> float:
         >>> luminance("#FFFFFF")
         1.0
     """
-    return float(_WEIGHTS @ to_linear(hex_to_rgb(colour)))
+    return float(LUMINANCE_WEIGHTS @ to_linear(hex_to_rgb(colour)))
 
 
 def contrast_ratio(first: str, second: str) -> float:
