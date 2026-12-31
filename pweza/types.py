@@ -3,7 +3,7 @@
 from typing import Literal, get_args
 
 Backend = Literal["letsplot", "plotnine", "matplotlib"]
-SizeName = Literal["column", "text", "slide", "phone"]
+SizeName = Literal["column", "half", "slide", "phone"]
 Deficiency = Literal["protanopia", "deuteranopia", "tritanopia"]
 
 BACKENDS: tuple[str, ...] = get_args(Backend)

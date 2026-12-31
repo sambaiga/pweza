@@ -1,0 +1,53 @@
+"""Tests of the palette: the accessibility rules of the family hold for both presets."""
+
+import pytest
+
+from pweza import BOOK, PWEZA
+from pweza.colour import contrast_ratio, worst_separation
+
+pytestmark = pytest.mark.unit
+PRESETS = [BOOK, PWEZA]
+
+
+@pytest.mark.parametrize("palette", PRESETS)
+def test_text_roles_are_readable_on_the_background(palette):
+    assert contrast_ratio(palette.ink, palette.background) >= 4.5
+    assert contrast_ratio(palette.grey_dark, palette.background) >= 4.5
+
+
+@pytest.mark.parametrize("palette", PRESETS)
+def test_marks_have_at_least_the_graphics_contrast_except_the_pale_support(palette):
+    assert contrast_ratio(palette.subject, palette.background) >= 3.0
+    assert contrast_ratio(palette.highlight, palette.background) >= 3.0
+
+
+@pytest.mark.parametrize("palette", PRESETS)
+def test_the_four_categories_stay_apart_for_every_kind_of_colour_vision(palette):
+    assert worst_separation(list(palette.series)) >= 10.0
+
+
+@pytest.mark.parametrize("count", [0, 5])
+def test_more_than_four_categories_are_refused_with_advice(count):
+    with pytest.raises(ValueError, match="group the rest"):
+        BOOK.categories(count)
+
+
+def test_categories_are_a_prefix_of_the_series():
+    assert BOOK.categories(2) == BOOK.series[:2]
+
+
+def test_a_palette_rejects_a_role_that_is_not_a_hex_colour():
+    with pytest.raises(ValueError, match="expected a colour"):
+        BOOK.__class__(**{**BOOK.__dict__, "ink": "navy"})
+
+
+def test_ramps_start_from_the_roles():
+    assert BOOK.sequential(5)[-1] == BOOK.subject
+    middle = BOOK.diverging(5)
+    assert (middle[0], middle[2], middle[-1]) == (BOOK.subject, BOOK.background, BOOK.highlight)
+
+
+def test_tint_of_a_role_is_lighter_and_an_unknown_role_is_refused():
+    assert BOOK.tint_of("subject", 1.0) == "#FFFFFF"
+    with pytest.raises(ValueError, match="unknown role 'colour'"):
+        BOOK.tint_of("colour")
