@@ -11,7 +11,10 @@ REFERENCE_SIZE = 100.0  # points at which the text is measured, then scaled
 
 
 def fit_size(text: str, width: float, style: Style, *, bold: bool = False, scale: float = 1.0) -> float:
-    """The font size in points at which ``text`` is exactly ``width`` wide, in the style's font.
+    """The font size in points at which the ink of ``text`` is exactly ``width`` wide, in the style's font.
+
+    The width is that of the glyph outlines. A text drawn on screen also includes the space beside the first and last
+    glyph and is hinted, so it measures a few percent more.
 
     Args:
         text: The string to set.

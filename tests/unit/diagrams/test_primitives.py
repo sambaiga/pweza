@@ -2,7 +2,9 @@
 
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.colors import to_hex
+from matplotlib.font_manager import FontProperties
 from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch, Rectangle
+from matplotlib.textpath import TextPath
 import numpy as np
 import pytest
 
@@ -152,12 +154,18 @@ def test_a_gradient_needs_two_steps(sheet):
         draw_gradient(sheet.axes, (0, 0, 1, 1), "#000000", "#FFFFFF", steps=1)
 
 
-def test_fit_size_makes_the_text_exactly_as_wide_as_asked(sheet):
-    size = fit_size("Probabilistic forecasting", 3.0, BOOK_STYLE)
-    label = sheet.axes.text(0, 1, "Probabilistic forecasting", fontsize=size, fontfamily=installed_families(BOOK_STYLE))
+def test_fit_size_makes_the_ink_exactly_as_wide_as_asked_and_the_drawn_text_close_to_it(sheet):
+    text = "Probabilistic forecasting"
+    size = fit_size(text, 3.0, BOOK_STYLE)
+    font = FontProperties(family=installed_families(BOOK_STYLE))
+    ink = TextPath((0, 0), text, size=size, prop=font).get_extents().width / 72.0
+    assert ink == pytest.approx(3.0, rel=1e-6)
+    label = sheet.axes.text(0, 1, text, fontsize=size, fontfamily=installed_families(BOOK_STYLE))
     FigureCanvasAgg(sheet.figure)
-    extent = label.get_window_extent(sheet.figure.canvas.get_renderer())
-    assert extent.width / sheet.figure.dpi == pytest.approx(3.0, rel=0.03)
+    drawn = label.get_window_extent(sheet.figure.canvas.get_renderer()).width / sheet.figure.dpi
+    assert (
+        3.0 * 0.97 <= drawn <= 3.0 * 1.08
+    )  # side bearings and hinting move it a few percent, whichever font is installed
 
 
 def test_fit_size_scales_with_the_width_and_the_unit():
