@@ -45,8 +45,18 @@ pw.chart(frame, x, y, *, title=None, xlabel=None, ylabel=None, size="column", ba
 - **One legend row below the axis** whose keys show the colour, dash and weight of each series.
 
 ```python
-pw.line(day, "hour", "load", by="series", subject="forecast", points=["observed"],
-        dashed=["persistence"], reference=55.0, lower="lower", upper="upper")
+pw.line(
+    day,
+    "hour",
+    "load",
+    by="series",
+    subject="forecast",
+    points=["observed"],
+    dashed=["persistence"],
+    reference=55.0,
+    lower="lower",
+    upper="upper",
+)
 ```
 
 ## Titles and alt text
