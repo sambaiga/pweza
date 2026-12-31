@@ -1,0 +1,132 @@
+"""The matplotlib engine: the family style as rc parameters, and figures that never touch pyplot's global state."""
+
+from collections.abc import Generator
+from contextlib import contextmanager
+from typing import Any
+
+from pweza.engines.grammar import Titles
+from pweza.errors import EngineNotInstalledError
+from pweza.style import Style
+
+try:
+    from matplotlib import font_manager
+    from matplotlib.axes import Axes
+    from matplotlib.figure import Figure
+except ImportError as error:
+    raise EngineNotInstalledError("matplotlib", "matplotlib") from error
+
+
+#: matplotlib's point-sized lines look thinner than the grammar engines' lines of the same numeric width.
+LINE_WIDTH_SCALE = 1.5
+
+
+def installed_families(style: Style) -> list[str]:
+    """The style's font and fallbacks that matplotlib can find, so a missing font is skipped quietly.
+
+    Args:
+        style: The style whose fonts to look up.
+
+    Returns:
+        The installed families in order, then the generic ``"sans-serif"``.
+
+    Examples:
+        >>> from pweza.palette import BOOK
+        >>> installed_families(Style(name="x", palette=BOOK, font="No Such Font", fallback=()))
+        ['sans-serif']
+    """
+    known = {entry.name for entry in font_manager.fontManager.ttflist}
+    wanted = [name for name in (style.font, *style.fallback) if name != "sans-serif"]
+    return [name for name in wanted if name in known] + ["sans-serif"]
+
+
+def rc_parameters(style: Style) -> dict[str, Any]:
+    """The matplotlib rc parameters that draw a style.
+
+    Args:
+        style: The style to draw.
+
+    Returns:
+        Parameter names and values, for ``matplotlib.rc_context``.
+    """
+    palette = style.palette
+    return {
+        "figure.facecolor": palette.background,
+        "axes.facecolor": palette.background,
+        "axes.edgecolor": palette.grey,
+        "axes.labelcolor": palette.ink,
+        "axes.titlecolor": palette.ink,
+        "axes.titleweight": "bold",
+        "axes.titlelocation": "left",
+        "axes.titlesize": style.title_size,
+        "axes.labelsize": style.base_size + 1,
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+        "axes.grid": style.grid,
+        "axes.axisbelow": True,
+        "grid.color": palette.rule,
+        "grid.linewidth": 0.6,
+        "xtick.color": palette.grey_dark,
+        "ytick.color": palette.grey_dark,
+        "xtick.labelsize": style.base_size,
+        "ytick.labelsize": style.base_size,
+        "legend.frameon": False,
+        "legend.fontsize": style.base_size,
+        "text.color": palette.ink,
+        "lines.linewidth": style.line_width * LINE_WIDTH_SCALE,
+        "font.family": installed_families(style),
+    }
+
+
+def new_figure(width: float, height: float) -> tuple[Figure, Axes]:
+    """A figure with one axes, owned by the caller and not registered with pyplot.
+
+    Args:
+        width: Width in inches.
+        height: Height in inches.
+
+    Returns:
+        The figure and its axes.
+    """
+    figure = Figure(figsize=(width, height))
+    return figure, figure.subplots()
+
+
+@contextmanager
+def styled_figure(style: Style, width: float, height: float) -> Generator[tuple[Figure, Axes]]:
+    """A new figure and axes drawn under the style's rc parameters, which are restored on exit.
+
+    Args:
+        style: The style to draw.
+        width: Width in inches.
+        height: Height in inches.
+
+    Yields:
+        The figure and its axes; the figure stays valid after the block.
+    """
+    from matplotlib import rc_context
+
+    with rc_context(rc_parameters(style)):  # ty: ignore[invalid-argument-type] - the stubs type rc keys as a literal union
+        yield new_figure(width, height)
+
+
+def legend_below(axes: Axes, columns: int) -> None:
+    """Put the legend under the axes in a single row, as the other engines do.
+
+    Args:
+        axes: The axes whose labelled artists are listed.
+        columns: Number of legend columns, normally the number of entries.
+    """
+    axes.legend(loc="upper center", bbox_to_anchor=(0.5, -0.18), ncol=columns)
+
+
+def apply_titles(axes: Axes, titles: Titles) -> None:
+    """Write the figure title and the axis titles; an empty axis title is left out.
+
+    Args:
+        axes: The axes to label.
+        titles: The titles to write.
+    """
+    axes.set_xlabel(titles.x)
+    axes.set_ylabel(titles.y)
+    if titles.title:
+        axes.set_title(titles.title)

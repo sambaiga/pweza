@@ -59,6 +59,28 @@ def current_backend() -> str:
     return check_backend(chosen)
 
 
+def resolve(style: str | Style | None = None, backend: str | None = None) -> tuple[Style, str]:
+    """The style and engine for one chart: the arguments of the call, else the current settings.
+
+    Args:
+        style: A preset name or a ``Style``; the current style when omitted.
+        backend: An engine name; the current engine when omitted.
+
+    Returns:
+        The style and the engine name.
+
+    Raises:
+        UnknownChoiceError: If a name is not a preset or an engine.
+
+    Examples:
+        >>> resolve("pweza", "plotnine")[1]
+        'plotnine'
+    """
+    chosen_style = preset(style) if isinstance(style, str) else (style or current_style())
+    chosen_backend = check_backend(backend) if backend is not None else current_backend()
+    return chosen_style, chosen_backend
+
+
 def use(style: str | Style | None = None, *, backend: str | None = None) -> None:
     """Set the style and engine for everything drawn afterwards in this context.
 

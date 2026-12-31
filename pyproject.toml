@@ -53,6 +53,12 @@ dev = [
     "diff-cover>=9.0",
     "pyyaml>=6.0.5",
     "types-pyyaml>=6.0.12.20261230",
+    "lets-plot>=4.11.0",
+    "plotnine>=0.15.9",
+    "matplotlib>=3.11.2",
+    "pandas>=3.1.2",
+    "pillow>=13.0.0",
+    "cairosvg>=2.9.1",
 ]
 
 [tool.uv]
@@ -63,7 +69,10 @@ default-groups = ["dev"]
 testpaths = ["tests", "pweza"]
 pythonpath = ["scripts"]
 addopts = "-ra --doctest-modules --strict-markers --strict-config --cov=pweza --cov-report=term-missing --cov-report=xml --cov-fail-under=80"
-filterwarnings = ["error"]
+filterwarnings = [
+    "error",
+    "ignore:.*invalid escape sequence:SyntaxWarning",  # lets-plot 4.x source, raised once when it is byte-compiled
+]
 xfail_strict = true
 markers = [
     "unit: fast tests of one function or class",
