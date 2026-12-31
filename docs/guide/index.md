@@ -9,6 +9,7 @@ what every chart expects, and how the palette stays readable for everyone.
 engines
 style
 charts
+tables
 colour
 brand
 ```

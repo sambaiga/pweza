@@ -7,6 +7,7 @@ bottom, then palette and style, the engines, and the charts on top. Imports poin
 :maxdepth: 1
 
 charts
+tables
 settings
 style
 colour
