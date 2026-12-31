@@ -6,7 +6,7 @@ from pweza.brand.tokens import TOKENS
 from pweza.colour import check_hex, diverging, sequential, tint
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Palette:
     """Colours of a figure, named by the role they play.
 

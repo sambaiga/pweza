@@ -13,7 +13,7 @@ from pweza.sizes import figure_size
 from pweza.style import Style
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class ChartSetup:
     """The decisions shared by every chart of one call.
 

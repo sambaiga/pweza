@@ -6,6 +6,7 @@ CHARACTER_WIDTH = 0.56  # average width of a character as a share of the font si
 POINTS_PER_INCH = 72
 LINE_SPACING = 1.2
 BLOCK_PADDING = 0.12  # inches kept free on each side of a block's text
+MILLIMETRES_PER_INCH = 25.4
 
 
 def characters_per_line(width: float, fontsize: float) -> int:
@@ -87,3 +88,35 @@ def share_row(total: float, count: int, gap: float, margin: float) -> tuple[floa
     if width <= 0:
         raise ValueError(f"{count} blocks do not fit in {total} inches; use fewer steps or a larger size")
     return width, [margin + i * (width + gap) for i in range(count)]
+
+
+def millimetres_to_inches(value: float) -> float:
+    """Convert a length from millimetres to inches.
+
+    Args:
+        value: Length in millimetres.
+
+    Returns:
+        The length in inches.
+
+    Examples:
+        >>> millimetres_to_inches(25.4)
+        1.0
+    """
+    return value / MILLIMETRES_PER_INCH
+
+
+def inches_to_millimetres(value: float) -> float:
+    """Convert a length from inches to millimetres.
+
+    Args:
+        value: Length in inches.
+
+    Returns:
+        The length in millimetres.
+
+    Examples:
+        >>> inches_to_millimetres(1.0)
+        25.4
+    """
+    return value * MILLIMETRES_PER_INCH

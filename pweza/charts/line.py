@@ -12,7 +12,7 @@ from pweza.errors import UnsupportedFeatureError
 from pweza.style import Style
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class LineSpec:
     """What a line chart draws.
 

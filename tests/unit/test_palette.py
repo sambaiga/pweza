@@ -1,5 +1,7 @@
 """Tests of the palette: the accessibility rules of the family hold for both presets."""
 
+from dataclasses import asdict
+
 import pytest
 
 from pweza import BOOK, PWEZA
@@ -38,7 +40,7 @@ def test_categories_are_a_prefix_of_the_series():
 
 def test_a_palette_rejects_a_role_that_is_not_a_hex_colour():
     with pytest.raises(ValueError, match="expected a colour"):
-        BOOK.__class__(**{**BOOK.__dict__, "ink": "navy"})
+        BOOK.__class__(**{**asdict(BOOK), "ink": "navy"})
 
 
 def test_ramps_start_from_the_roles():

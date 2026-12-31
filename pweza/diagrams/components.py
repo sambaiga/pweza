@@ -8,7 +8,7 @@ read the positions and draw them its own way. Positions are inches from the bott
 from dataclasses import dataclass
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Block:
     """One block of a diagram.
 
@@ -25,7 +25,7 @@ class Block:
     icon: str | None = None
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Link:
     """One arrow of a diagram.
 
@@ -38,7 +38,7 @@ class Link:
     label: str | None = None
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Layout:
     """The blocks and arrows of a diagram and the space it needs.
 
@@ -59,6 +59,30 @@ class Layout:
     title: str | None = None
     subtitle: str = ""
     origin: tuple[float, float] = (0.0, 0.0)
+
+    def scaled(self, factor: float) -> "Layout":
+        """The same layout with every position and size multiplied, to draw it on an axes of another unit.
+
+        Args:
+            factor: Axes units in one inch, for example 25.4 for a millimetre axes.
+
+        Returns:
+            A new layout.
+
+        Examples:
+            >>> one = Layout((Block((1, 2, 3, 4), "a"),), (), 5, 6)
+            >>> bigger = one.scaled(10)
+            >>> bigger.blocks[0].box, bigger.width, bigger.height
+            ((10, 20, 30, 40), 50, 60)
+        """
+        blocks = tuple(
+            Block((left * factor, bottom * factor, width * factor, height * factor), b.text, b.role, b.icon)
+            for b in self.blocks
+            for left, bottom, width, height in [b.box]
+        )
+        links = tuple(Link(tuple((x * factor, y * factor) for x, y in k.points), k.label) for k in self.links)
+        origin = (self.origin[0] * factor, self.origin[1] * factor)
+        return Layout(blocks, links, self.width * factor, self.height * factor, self.title, self.subtitle, origin)
 
     def moved(self, dx: float, dy: float) -> "Layout":
         """The same layout shifted, to place it inside a larger figure.

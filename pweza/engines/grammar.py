@@ -23,7 +23,7 @@ LETSPLOT_TEXT_LAYER_SCALE = 0.75
 LETSPLOT_POINT_SCALE = 1.25
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Titles:
     """The texts of a figure: a title and the two axis titles, where an empty axis title is hidden.
 
