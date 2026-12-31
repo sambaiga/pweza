@@ -7,23 +7,31 @@ another library can place a diagram inside its own figure.
 
 from typing import Any
 
-from pweza.diagrams.components import Badge, Block, Card, Group, Label, Layout, Link, Region, Rule
+from pweza.diagrams.components import Badge, Block, Card, Group, Label, Layout, Link, Region, Rule, Shape
+from pweza.diagrams.containment import nested_layout
+from pweza.diagrams.dials import gauge_layout
 from pweza.diagrams.layout import inches_to_millimetres, millimetres_to_inches
+from pweza.diagrams.pathways import Lane, lanes_layout
 from pweza.diagrams.procedures import Stage, Step, flowchart_layout, procedure_layout
+from pweza.diagrams.schedules import Bar, Milestone, timeline_layout
 from pweza.diagrams.sidebyside import contrast_layout
 
 __all__ = [
     "Badge",
+    "Bar",
     "Block",
     "Canvas",
     "Card",
     "Group",
     "Label",
+    "Lane",
     "Layout",
     "Link",
+    "Milestone",
     "PlotArea",
     "Region",
     "Rule",
+    "Shape",
     "Stage",
     "Step",
     "canvas",
@@ -44,14 +52,22 @@ __all__ = [
     "flow_layout",
     "flowchart",
     "flowchart_layout",
+    "gauge",
+    "gauge_layout",
     "icon",
     "icon_names",
     "inches_to_millimetres",
+    "lanes",
+    "lanes_layout",
     "millimetres_to_inches",
+    "nested",
+    "nested_layout",
     "procedure",
     "procedure_layout",
     "stack",
     "stack_layout",
+    "timeline",
+    "timeline_layout",
 ]
 
 DRAWING = {
@@ -73,6 +89,10 @@ DRAWING = {
     "icon_names": "icons",
     "contrast": "builders",
     "flow": "builders",
+    "gauge": "builders",
+    "lanes": "builders",
+    "nested": "builders",
+    "timeline": "builders",
     "flowchart": "builders",
     "procedure": "builders",
     "flow_layout": "arrange",

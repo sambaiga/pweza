@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 import pweza as pw
-from pweza.diagrams import Stage, Step
+from pweza.diagrams import Bar, Lane, Milestone, Stage, Step
 from pweza.diagrams.arrange import flow_layout
 
 BACKENDS = ("letsplot", "plotnine", "matplotlib")
@@ -202,6 +202,42 @@ def diagrams() -> dict[str, object]:
             verdicts=("Same levels everywhere", "Levels set by the context"),
             gap=0.3,
         ),
+        "lanes": pw.lanes(
+            [
+                Lane(
+                    "Water allocation",
+                    "droplet-fill",
+                    "Set by habit, without a forecast.",
+                    "Set by a seasonal outlook.",
+                    "Water user association",
+                ),
+                Lane(
+                    "Access to credit",
+                    "cash-coin",
+                    "Few households obtain a loan.",
+                    "A documented production history.",
+                    "Household",
+                    "highlight",
+                ),
+            ],
+            headings=("Today", "What the work changes", "Who takes the decision"),
+            conditions_title="What must be in place",
+            conditions=["Shared gauge records", "District recognition", "Data protection registration"],
+        ),
+        "timeline": pw.timeline(
+            [Bar("Data foundation", 0, 3, (3, 16)), Bar("Water", 2, 15), Bar("Establishment", 1, 11)],
+            [
+                Milestone(3.6, "Drying model calibrated"),
+                Milestone(8.0, "Water schedule recovered"),
+                Milestone(15.6, "Handover"),
+            ],
+        ),
+        "nested": pw.nested(
+            ["Artificial intelligence", "Machine learning", "Deep learning"],
+            overlap=("Data science", "Extracts value from data"),
+            width=5.0,
+        ),
+        "gauge": pw.gauge(1.06, limit=1.10, span=(1.0, 1.14), band=(1.03, 1.08), label="1.06 per unit"),
     }
 
 

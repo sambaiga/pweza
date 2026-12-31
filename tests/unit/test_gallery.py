@@ -16,8 +16,18 @@ def test_the_gallery_data_has_the_columns_the_charts_use():
 def test_a_figure_is_written_for_every_chart_and_engine(tmp_path):
     _gallery.write_gallery(tmp_path / "gallery")
     written = sorted(path.name for path in (tmp_path / "gallery").iterdir())
-    assert len(written) == 20
+    assert len(written) == 24
     assert "line-letsplot.svg" in written
     assert "strip-matplotlib.svg" in written
-    assert {"flow.svg", "stack.svg", "procedure.svg", "flowchart.svg", "contrast.svg"} <= set(written)
+    assert {
+        "flow.svg",
+        "stack.svg",
+        "procedure.svg",
+        "flowchart.svg",
+        "contrast.svg",
+        "lanes.svg",
+        "timeline.svg",
+        "nested.svg",
+        "gauge.svg",
+    } <= set(written)
     assert all((tmp_path / "gallery" / name).stat().st_size > 2000 for name in written)

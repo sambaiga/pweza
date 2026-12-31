@@ -52,3 +52,13 @@ Block diagrams are drawn with matplotlib at their final size, so a label of 8 pt
    :width: 60%
 .. image:: _static/gallery/contrast.svg
    :class: pw-gallery-figure
+.. image:: _static/gallery/lanes.svg
+   :class: pw-gallery-figure
+.. image:: _static/gallery/timeline.svg
+   :class: pw-gallery-figure
+.. image:: _static/gallery/nested.svg
+   :class: pw-gallery-figure
+   :width: 50%
+.. image:: _static/gallery/gauge.svg
+   :class: pw-gallery-figure
+   :width: 25%

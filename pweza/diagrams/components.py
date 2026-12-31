@@ -239,12 +239,14 @@ class Rule:
         end: The other end, inches.
         dashed: Whether the line is dashed.
         role: Colour role, or ``None`` for muted grey.
+        width: Line width, points.
     """
 
     start: Point
     end: Point
     dashed: bool = False
     role: str | None = None
+    width: float = 0.6
 
     def transformed(self, factor: float, dx: float, dy: float) -> "Rule":
         """The rule scaled and then shifted.
@@ -262,6 +264,7 @@ class Rule:
             transform_point(self.end, factor, dx, dy),
             self.dashed,
             self.role,
+            self.width,
         )
 
 
@@ -292,6 +295,57 @@ class Region:
 
 
 @dataclass(frozen=True, slots=True)
+class Shape:
+    """A solid shape: an ellipse, a rounded bar or a wedge of a ring.
+
+    Attributes:
+        kind: ``"ellipse"``, ``"bar"`` or ``"wedge"``.
+        box: Left, bottom, width and height, inches. A wedge is cut from the circle that fills its box.
+        role: Colour role.
+        tint: Share of white mixed into the fill, from 0 (the role's own colour) to 1; ``None`` for the default
+            pale fill.
+        outline: Whether the shape has an edge in the role's colour.
+        start: First angle of a wedge, degrees anticlockwise from the right.
+        end: Last angle of a wedge, degrees.
+        thickness: Width of a wedge's ring, inches; 0 for a full wedge.
+        raised: Whether the shape is drawn above the lines, for a hub on a needle.
+    """
+
+    kind: str
+    box: Box
+    role: str = "subject"
+    tint: float | None = None
+    outline: bool = True
+    start: float = 0.0
+    end: float = 360.0
+    thickness: float = 0.0
+    raised: bool = False
+
+    def transformed(self, factor: float, dx: float, dy: float) -> "Shape":
+        """The shape scaled and then shifted.
+
+        Args:
+            factor: Multiplier of every length.
+            dx: Shift to the right.
+            dy: Shift upwards.
+
+        Returns:
+            A new shape.
+        """
+        return Shape(
+            self.kind,
+            transform_box(self.box, factor, dx, dy),
+            self.role,
+            self.tint,
+            self.outline,
+            self.start,
+            self.end,
+            self.thickness * factor,
+            self.raised,
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class Layout:
     """The shapes of a diagram and the space it needs.
 
@@ -309,6 +363,7 @@ class Layout:
         rules: Plain lines.
         groups: Dashed outlines around shapes that belong together.
         regions: Empty boxes for the caller to draw into.
+        shapes: Ellipses, bars and wedges, drawn behind the blocks.
     """
 
     blocks: tuple[Block, ...]
@@ -324,6 +379,7 @@ class Layout:
     rules: tuple[Rule, ...] = ()
     groups: tuple[Group, ...] = ()
     regions: tuple[Region, ...] = ()
+    shapes: tuple[Shape, ...] = ()
 
     def transformed(self, factor: float, dx: float, dy: float) -> "Layout":
         """The layout with every position multiplied by a factor and then shifted.
@@ -350,6 +406,7 @@ class Layout:
             tuple(item.transformed(factor, dx, dy) for item in self.rules),
             tuple(item.transformed(factor, dx, dy) for item in self.groups),
             tuple(item.transformed(factor, dx, dy) for item in self.regions),
+            tuple(item.transformed(factor, dx, dy) for item in self.shapes),
         )
 
     def scaled(self, factor: float) -> "Layout":
