@@ -3,7 +3,7 @@ import pytest
 
 import pweza as pw
 from pweza.charts.heatmap import cell_aspect
-from pweza.errors import UnknownChoiceError
+from pweza.errors import MissingColumnError, UnknownChoiceError
 from pweza.sizes import TEXT_WIDTH, panel, type_scale
 from pweza.style import BOOK_STYLE, DEFAULT_ASPECTS, THESIS_STYLE, preset
 
@@ -124,3 +124,26 @@ def test_type_on_a_phone_is_larger_than_on_a_page():
     page = first_tick_size(pw.line(frame, "hour", "load", size="half", backend="matplotlib"))
     phone = first_tick_size(pw.line(frame, "hour", "load", size="phone", backend="matplotlib"))
     assert phone == pytest.approx(page * 1.15)
+
+
+@pytest.mark.parametrize("name", ["heatmap", "dumbbell"])
+def test_a_missing_column_is_reported_by_name_before_the_height_is_computed(name):
+    frame = pd.DataFrame({"a": ["x", "y"], "b": ["u", "v"], "v": [1, 2]})
+    with pytest.raises(MissingColumnError, match="'nope'"):
+        if name == "heatmap":
+            pw.heatmap(frame, "nope", "b", "v", backend="matplotlib")
+        else:
+            pw.dumbbell(frame, "nope", "v", "v", backend="matplotlib")
+
+
+def test_a_style_that_sets_only_some_aspects_keeps_the_family_default_for_the_rest():
+    only_bars = BOOK_STYLE.modified(aspects={"bar": 1.0})
+    assert only_bars.aspect_of("bar") == 1.0
+    assert only_bars.aspect_of("line") == DEFAULT_ASPECTS["line"]
+    frame = pd.DataFrame({"hour": range(5), "load": range(5)})
+    assert pw.line(frame, "hour", "load", style=only_bars, backend="matplotlib") is not None
+
+
+def test_a_kind_of_chart_that_does_not_exist_is_refused():
+    with pytest.raises(UnknownChoiceError, match="choose one of line, bar, strip, cloud"):
+        BOOK_STYLE.aspect_of("pie")

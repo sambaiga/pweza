@@ -51,6 +51,25 @@ def column_title(name: str) -> str:
     return str(capital(name.replace("_", " ")))
 
 
+def check_columns(frame: pd.DataFrame, columns: dict[str, str | None]) -> None:
+    """Check that every named column is in the frame, before anything reads it.
+
+    Args:
+        frame: The data.
+        columns: Role to column name; roles whose column is ``None`` are optional and skipped.
+
+    Raises:
+        MissingColumnError: If a named column is not in the frame; the message lists the columns it has.
+
+    Examples:
+        >>> check_columns(pd.DataFrame({"a": [1]}), {"horizontal": "a", "by": None})
+    """
+    available = tuple(str(name) for name in frame.columns)
+    for role, column in columns.items():
+        if column is not None and column not in available:
+            raise MissingColumnError(role, column, available)
+
+
 def prepare(
     frame: pd.DataFrame,
     columns: dict[str, str | None],
@@ -97,16 +116,13 @@ def prepare(
     Warns:
         UserWarning: If an axis title is longer than its axis.
     """
-    available = tuple(str(name) for name in frame.columns)
-    for role, column in columns.items():
-        if column is not None and column not in available:
-            raise MissingColumnError(role, column, available)
+    check_columns(frame, columns)
     resolved_style, chosen_backend = resolve(style, backend)
     chosen_style = resolved_style.scaled(type_scale(size) if isinstance(size, str) else 1.0)
     shape = panel(
         size,
         resolved_style,
-        aspect=aspect or chosen_style.aspects.get(kind, chosen_style.aspects["line"]),
+        aspect=aspect or chosen_style.aspect_of(kind),
         legend=legend,
         title=bool(title),
         plot_height=plot_height,

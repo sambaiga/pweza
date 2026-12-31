@@ -6,7 +6,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from pweza.charts.preparation import ChartSetup, capitalised, column_title, first_seen, prepare
+from pweza.charts.preparation import ChartSetup, capitalised, check_columns, column_title, first_seen, prepare
 from pweza.engines.grammar import Grammar
 from pweza.style import Style
 
@@ -76,6 +76,7 @@ def heatmap(
         MissingColumnError: If a named column is not in the frame.
         UnknownChoiceError: If the size, style or engine is not valid.
     """
+    check_columns(frame, {"horizontal": horizontal, "vertical": vertical, "value": value})
     setup = prepare(
         frame,
         {"horizontal": horizontal, "vertical": vertical, "value": value},
