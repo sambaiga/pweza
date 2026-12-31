@@ -1,13 +1,15 @@
 """Saving a figure of any engine to a file, by one function."""
 
+from html import escape
 from pathlib import Path
+import re
 from typing import Any
 
 DEFAULT_DPI = 200
 LETSPLOT_SCALE = 2
 
 
-def save(figure: Any, path: str | Path, *, dpi: int = DEFAULT_DPI) -> Path:
+def save(figure: Any, path: str | Path, *, dpi: int = DEFAULT_DPI, alt: str | None = None) -> Path:
     """Save a figure made by any chart function; the file type follows the extension.
 
     PNG output of a lets-plot figure needs the ``export`` extra: ``pip install 'pweza[export]'``.
@@ -16,6 +18,7 @@ def save(figure: Any, path: str | Path, *, dpi: int = DEFAULT_DPI) -> Path:
         figure: What a chart returned: a lets-plot plot, a plotnine ``ggplot`` or a matplotlib ``Figure``.
         path: The file to write: ``.png``, ``.svg`` or ``.pdf``.
         dpi: Resolution of bitmap output.
+        alt: A text for readers who cannot see the figure, written into an SVG file as its title and description.
 
     Returns:
         The path written.
@@ -36,4 +39,26 @@ def save(figure: Any, path: str | Path, *, dpi: int = DEFAULT_DPI) -> Path:
         figure.savefig(target, dpi=dpi, bbox_inches="tight")
     else:
         raise TypeError(f"cannot save a {type(figure).__name__}; pass what a pweza chart returned")
+    if alt and target.suffix.lower() == ".svg":
+        add_alt_text(target, alt)
     return target
+
+
+def add_alt_text(path: Path, alt: str) -> None:
+    """Write an alt text into an SVG file as its ``<title>`` and ``<desc>``, which screen readers announce.
+
+    Args:
+        path: The SVG file.
+        alt: The text.
+
+    Raises:
+        ValueError: If the file has no ``<svg>`` element.
+    """
+    text = path.read_text(encoding="utf-8")
+    opening = re.search(r"<svg\b[^>]*>", text)
+    if opening is None:
+        raise ValueError(f"{path} is not an SVG file")
+    safe = escape(alt)
+    path.write_text(
+        text[: opening.end()] + f"<title>{safe}</title><desc>{safe}</desc>" + text[opening.end() :], encoding="utf-8"
+    )

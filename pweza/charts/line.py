@@ -1,15 +1,21 @@
-"""The line chart: one or several series over an ordered axis, with an optional interval band."""
+"""The line chart: one or several series over an ordered axis, with an optional band and reference lines."""
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import pandas as pd
 
+from pweza.axes import AxisLimits, nice_limits
 from pweza.charts.preparation import ChartSetup, capitalised, column_title, first_seen, prepare
 from pweza.engines.grammar import Grammar
 from pweza.errors import UnsupportedFeatureError
 from pweza.style import Style
+
+LINE_ASPECT = 2.0  # width over height of a line chart's plot, after the book
+MARKER_SIZE = 3.0  # diameter in points of a hollow observation marker
+MARKER_EDGE = 0.5  # points
+REFERENCE_PATTERN = "dotted"
 
 
 @dataclass(frozen=True, slots=True)
@@ -22,8 +28,12 @@ class LineSpec:
         by: Column naming the lines, or ``None`` for one line.
         lower: Lower edge column of the band, or ``None``.
         upper: Upper edge column of the band, or ``None``.
-        names: The values of ``by`` in order of first appearance; empty without ``by``.
+        names: The values of ``by`` in order of first appearance, the subject first; empty without ``by``.
         colours: One colour per name, or one colour without ``by``.
+        dashed: Names drawn dashed.
+        points: Names drawn as small hollow markers instead of a line.
+        reference: Heights of dotted reference lines.
+        limits: Limits and ticks of the vertical axis.
     """
 
     horizontal: str
@@ -33,6 +43,10 @@ class LineSpec:
     upper: str | None
     names: list[str]
     colours: list[str]
+    dashed: tuple[str, ...]
+    points: tuple[str, ...]
+    reference: tuple[float, ...]
+    limits: AxisLimits
 
 
 def line(
@@ -41,8 +55,14 @@ def line(
     vertical: str,
     *,
     by: str | None = None,
+    subject: str | None = None,
     lower: str | None = None,
     upper: str | None = None,
+    dashed: Sequence[str] = (),
+    points: Sequence[str] = (),
+    reference: float | Sequence[float] | None = None,
+    from_zero: bool = False,
+    unit_interval: bool = False,
     colours: Sequence[str] | None = None,
     title: str | None = None,
     xlabel: str | None = None,
@@ -53,17 +73,24 @@ def line(
 ) -> Any:
     """Draw ``vertical`` against ``horizontal`` as a line, one line per value of ``by``, with an optional band.
 
-    Use it for a series over time or over a horizon. Give ``lower`` and ``upper`` to shade an interval, for
-    example a forecast interval; the band is drawn in the palette's band colour behind the lines.
+    The book's rules are applied: one subject line at the heavy weight in the subject colour, other series at the
+    light weight, a second series of the same role dashed, observations as small hollow markers, a dotted
+    reference line, round limits with about four ticks, and a plot area of about 2:1.
 
     Args:
         frame: The data, one row per point, in plotting order.
         horizontal: Column of the horizontal axis, numeric or datetime.
         vertical: Column of the vertical axis.
         by: Column whose values name the lines; at most four.
+        subject: The value of ``by`` that is the subject; the first value when omitted.
         lower: Column of the lower edge of the band; needs ``upper``.
         upper: Column of the upper edge of the band; needs ``lower``.
-        colours: Hex colours for the lines in order of first appearance; the palette series when omitted.
+        dashed: Values of ``by`` drawn dashed, for a second series of the subject's colour.
+        points: Values of ``by`` drawn as small hollow markers, for observations.
+        reference: Height or heights of dotted reference lines, such as a nominal level or zero.
+        from_zero: Start the vertical axis at 0, for an error or a width.
+        unit_interval: Fix the vertical axis to 0 to 1, for a rate.
+        colours: Hex colours in order of first appearance; the palette categories, subject first, when omitted.
         title: The figure title.
         xlabel: The horizontal axis title; the capitalised column name by default, ``""`` to hide it.
         ylabel: The vertical axis title; the capitalised column name by default, ``""`` to hide it.
@@ -76,7 +103,7 @@ def line(
 
     Raises:
         MissingColumnError: If a named column is not in the frame.
-        UnsupportedFeatureError: If only one of ``lower`` and ``upper`` is given.
+        UnsupportedFeatureError: If only one of ``lower`` and ``upper`` is given, or a name is not a value of ``by``.
         UnknownChoiceError: If the size, style or engine is not valid.
     """
     if (lower is None) != (upper is None):
@@ -93,10 +120,52 @@ def line(
         backend=backend,
         style=style,
     )
-    names = first_seen(frame[by]) if by else []
+    setup = replace(setup, height=setup.width / LINE_ASPECT) if size != "phone" else setup
+    names = ordered_names(first_seen(frame[by]) if by else [], subject)
+    for group, listed in (("subject", [subject] if subject else []), ("dashed", dashed), ("points", points)):
+        unknown = [name for name in listed if name not in names]
+        if unknown:
+            raise UnsupportedFeatureError(f"{group} {unknown} are not values of {by!r}: {names}")
     chosen = list(colours) if colours else list(setup.style.palette.categories(max(len(names), 1)))
-    spec = LineSpec(horizontal, vertical, by, lower, upper, names, chosen)
+    heights = [frame[vertical]] + ([frame[lower], frame[upper]] if lower and upper else [])
+    levels = [reference] if isinstance(reference, int | float) else list(reference or [])
+    limits = nice_limits(*heights, levels, from_zero=from_zero, unit_interval=unit_interval)
+    spec = LineSpec(
+        horizontal, vertical, by, lower, upper, names, chosen, tuple(dashed), tuple(points), tuple(levels), limits
+    )
     return draw_matplotlib(setup, frame, spec) if setup.backend == "matplotlib" else draw_grammar(setup, frame, spec)
+
+
+def ordered_names(names: list[str], subject: str | None) -> list[str]:
+    """The names with the subject moved to the front, so that it takes the first colour.
+
+    Args:
+        names: The values of the grouping column in order of first appearance.
+        subject: The subject's name, or ``None`` to keep the order.
+
+    Returns:
+        The names, subject first.
+
+    Examples:
+        >>> ordered_names(["a", "b", "c"], "b")
+        ['b', 'a', 'c']
+    """
+    if subject is None or subject not in names:
+        return names
+    return [subject, *[name for name in names if name != subject]]
+
+
+def as_text(part: pd.DataFrame, column: str) -> pd.DataFrame:
+    """The rows with a column converted to text, so that the legend keys match the names.
+
+    Args:
+        part: Some rows of the data.
+        column: The grouping column.
+
+    Returns:
+        A copy with the column as text.
+    """
+    return part.assign(**{column: part[column].astype(str)})
 
 
 def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> Any:
@@ -111,6 +180,7 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> Any:
         The finished plot.
     """
     grammar = Grammar(setup.backend)
+    style = setup.style
     plot = grammar.ggplot()
     if spec.lower:
         edges = {"x": spec.horizontal, "ymin": spec.lower, "ymax": spec.upper}
@@ -119,26 +189,74 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> Any:
         band = grammar.geom_ribbon(
             grammar.aes(**edges),
             data=frame.dropna(subset=[spec.lower, spec.upper]),
-            fill=setup.style.palette.band,
+            fill=style.palette.band,
             alpha=0.8,
             size=0,
         )
         plot = plot + band
-    width = setup.style.line_width
+    for level in spec.reference:
+        plot = plot + grammar.geom_hline(
+            yintercept=level,
+            color=style.palette.grey_dark,
+            linetype=REFERENCE_PATTERN,
+            size=grammar.line_size(style.context_width),
+        )
     if spec.by:
-        lines = grammar.geom_line(
-            grammar.aes(x=spec.horizontal, y=spec.vertical, color=spec.by), data=frame, size=width
-        )
-        plot = (
-            plot
-            + lines
-            + grammar.scale_color_manual(values=spec.colours, limits=spec.names, labels=capitalised(spec.names))
-        )
+        for component in series_layers(grammar, setup, frame, spec):
+            plot = plot + component
     else:
         plot = plot + grammar.geom_line(
-            grammar.aes(x=spec.horizontal, y=spec.vertical), data=frame, color=spec.colours[0], size=width
+            grammar.aes(x=spec.horizontal, y=spec.vertical),
+            data=frame,
+            color=spec.colours[0],
+            size=grammar.line_size(style.subject_width),
         )
-    return grammar.finish(plot, setup.style, setup.titles, setup.width, setup.height, legend=bool(spec.by))
+    plot = plot + grammar.value_axis(spec.limits)
+    return grammar.finish(plot, style, setup.titles, setup.width, setup.height, legend=bool(spec.by))
+
+
+def series_layers(grammar: Grammar, setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> list[Any]:
+    """The layers and scales of the lines and markers of a chart with a grouping column.
+
+    Colour, line type and line size are mapped to the same column with one set of limits and labels, so that the
+    engine draws a single legend whose keys show the colour, the dash and the weight of each series.
+
+    Args:
+        grammar: The engine adapter.
+        setup: Style, engine, size and titles.
+        frame: The data.
+        spec: What to draw.
+
+    Returns:
+        Layers and scales to add to a plot, one after another.
+    """
+    style = setup.style
+    labels = capitalised(spec.names)
+    widths = [
+        grammar.line_size(style.subject_width if index == 0 else style.second_width) for index in range(len(spec.names))
+    ]
+    patterns = ["dashed" if name in spec.dashed else "solid" for name in spec.names]
+    by = str(spec.by)
+    marked = frame[by].astype(str).isin(spec.points)
+    mapping = {"x": spec.horizontal, "y": spec.vertical, "color": by, "linetype": by, "size": by}
+    components = [
+        grammar.geom_line(grammar.aes(**mapping), data=as_text(frame[~marked.to_numpy()], by)),
+        grammar.scale_color_manual(values=spec.colours, limits=spec.names, labels=labels),
+        grammar.scale_linetype_manual(values=patterns, limits=spec.names, labels=labels),
+        grammar.scale_size_manual(values=widths, limits=spec.names, labels=labels),
+    ]
+    if marked.any():
+        components.append(
+            grammar.geom_point(
+                grammar.aes(x=spec.horizontal, y=spec.vertical, color=by),
+                data=as_text(frame[marked.to_numpy()], by),
+                shape=grammar.hollow_circle,
+                fill=style.palette.background,
+                size=grammar.marker_size(MARKER_SIZE),
+                stroke=MARKER_EDGE,
+            )
+        )
+    return components
 
 
 def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> Any:
@@ -154,24 +272,51 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> A
     """
     from pweza.engines import pyplot
 
-    with pyplot.styled_figure(setup.style, setup.width, setup.height) as (figure, axes):
+    style = setup.style
+    with pyplot.styled_figure(style, setup.width, setup.height) as (figure, axes):
         groups = (
             [(name, frame[frame[spec.by].astype(str) == name]) for name in spec.names] if spec.by else [("", frame)]
         )
-        for (name, part), colour in zip(groups, spec.colours, strict=False):
+        for index, ((name, part), colour) in enumerate(zip(groups, spec.colours, strict=False)):
             if spec.lower and spec.upper:
                 axes.fill_between(
                     part[spec.horizontal],
                     part[spec.lower],
                     part[spec.upper],
-                    color=setup.style.palette.band,
+                    color=style.palette.band,
                     alpha=0.8,
                     linewidth=0,
                 )
+            label = capitalised([name])[0] if name else None
+            if name in spec.points:
+                axes.plot(
+                    part[spec.horizontal],
+                    part[spec.vertical],
+                    linestyle="none",
+                    marker="o",
+                    markersize=MARKER_SIZE,
+                    markerfacecolor=style.palette.background,
+                    markeredgecolor=colour,
+                    markeredgewidth=MARKER_EDGE,
+                    label=label,
+                    zorder=3,
+                )
+                continue
             axes.plot(
-                part[spec.horizontal], part[spec.vertical], color=colour, label=capitalised([name])[0] if name else None
+                part[spec.horizontal],
+                part[spec.vertical],
+                color=colour,
+                linewidth=style.subject_width if index == 0 else style.second_width,
+                linestyle="--" if name in spec.dashed else "-",
+                solid_capstyle="round",
+                label=label,
+                zorder=2,
             )
-        pyplot.apply_titles(axes, setup.titles, setup.style)
+        for level in spec.reference:
+            axes.axhline(level, color=style.palette.grey_dark, linestyle=":", linewidth=style.context_width, zorder=1)
+        axes.set_ylim(spec.limits.bottom, spec.limits.top)
+        axes.set_yticks(list(spec.limits.ticks))
+        pyplot.apply_titles(axes, setup.titles, style)
         if spec.by:
             pyplot.legend_below(axes, len(spec.names))
     return figure

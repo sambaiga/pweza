@@ -1,0 +1,58 @@
+import numpy as np
+import pytest
+
+from pweza.axes import nice_limits, round_step
+
+
+@pytest.mark.parametrize(
+    ("span", "step"), [(61.4, 20.0), (1.0, 0.25), (0.07, 0.02), (100.0, 25.0), (3.9, 1.0), (4.0, 1.0), (4.1, 2.0)]
+)
+def test_the_step_is_the_smallest_round_one_with_at_most_four_intervals(span, step):
+    assert round_step(span) == pytest.approx(step)
+    assert span / round_step(span) <= 4 + 1e-9
+
+
+@pytest.mark.parametrize(("span", "intervals"), [(0, 4), (-1, 4), (1, 0)])
+def test_a_step_needs_a_positive_span_and_interval_count(span, intervals):
+    with pytest.raises(ValueError, match="must be positive"):
+        round_step(span, intervals)
+
+
+def test_the_limits_reproduce_the_worked_example_of_the_fpqr_axis():
+    limits = nice_limits([14.6, 71.4])
+    assert (limits.bottom, limits.top, limits.ticks) == (10.0, 80.0, (20.0, 40.0, 60.0, 80.0))
+
+
+def test_a_rate_is_fixed_to_the_unit_interval_whatever_the_data():
+    limits = nice_limits([0.2, 0.9], unit_interval=True)
+    assert (limits.bottom, limits.top, limits.ticks) == (0.0, 1.0, (0.0, 0.25, 0.5, 0.75, 1.0))
+
+
+def test_an_error_starts_at_zero_and_its_ticks_never_show_negative_zero():
+    limits = nice_limits([3.1, 9.8], from_zero=True)
+    assert limits.bottom == 0.0 and limits.top >= 9.8
+    assert str(limits.ticks[0]) == "0.0"
+
+
+def test_floor_and_cap_bound_the_limits():
+    limits = nice_limits([0.1, 0.95], floor=0.0, cap=1.0)
+    assert limits.bottom >= 0.0 and limits.top <= 1.0
+
+
+@pytest.mark.parametrize("values", [[1.0, 5.0, 9.0], [-40.0, -3.0], [1e-4, 5e-4], [1e6, 3e6], [2.0, 2.0]])
+def test_the_data_always_lies_inside_the_limits_and_there_are_a_few_ticks(values):
+    limits = nice_limits(values)
+    assert limits.bottom <= min(values) and limits.top >= max(values)
+    assert 2 <= len(limits.ticks) <= 6
+    assert all(limits.bottom <= tick <= limits.top for tick in limits.ticks)
+
+
+def test_several_arrays_and_missing_values_are_handled():
+    assert nice_limits([1.0, np.nan], np.array([9.0])) == nice_limits([1.0, 9.0])
+
+
+def test_an_axis_without_a_finite_value_is_refused():
+    with pytest.raises(ValueError, match="at least one finite value"):
+        nice_limits([np.nan])
+    with pytest.raises(ValueError, match="at least one finite value"):
+        nice_limits()
