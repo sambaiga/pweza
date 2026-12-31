@@ -6,6 +6,10 @@
 .. autofunction:: pweza.diagrams.builders.procedure
 .. autofunction:: pweza.diagrams.builders.flowchart
 .. autofunction:: pweza.diagrams.builders.contrast
+.. autofunction:: pweza.diagrams.builders.lanes
+.. autofunction:: pweza.diagrams.builders.timeline
+.. autofunction:: pweza.diagrams.builders.nested
+.. autofunction:: pweza.diagrams.builders.gauge
 .. autofunction:: pweza.diagrams.sheet.canvas
 .. autoclass:: pweza.diagrams.sheet.Canvas
    :members:
@@ -23,6 +27,14 @@
    :members:
 .. automodule:: pweza.diagrams.sidebyside
    :members:
+.. automodule:: pweza.diagrams.pathways
+   :members:
+.. automodule:: pweza.diagrams.schedules
+   :members:
+.. automodule:: pweza.diagrams.containment
+   :members:
+.. automodule:: pweza.diagrams.dials
+   :members:
 ```
 
 ## Shapes, icons and text layout
@@ -31,6 +43,8 @@
 .. automodule:: pweza.diagrams.shapes
    :members:
 .. automodule:: pweza.diagrams.scene
+   :members:
+.. automodule:: pweza.diagrams.solids
    :members:
 .. automodule:: pweza.diagrams.captions
    :members:

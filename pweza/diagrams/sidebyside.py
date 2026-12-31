@@ -118,4 +118,5 @@ def combine(
         rules=(*(item for layout in layouts for item in layout.rules), *rules),
         groups=tuple(item for layout in layouts for item in layout.groups),
         regions=tuple(item for layout in layouts for item in layout.regions),
+        shapes=tuple(item for layout in layouts for item in layout.shapes),
     )

@@ -24,6 +24,10 @@ pw.stack(["Application", "Library", "Engine"], title="Layers")
 | `pw.procedure` | up to six cards in a row, each with an icon, a number, an optional sketch, a title and a caption |
 | `pw.flowchart` | stages down a spine, each with a card, and optional exits, branches and dashed groups |
 | `pw.contrast` | two layouts side by side, each with a heading and a verdict |
+| `pw.lanes` | lanes that route from today's practice to a changed one, with who acts and a strip of conditions |
+| `pw.timeline` | bars over shaded spans, with milestones on a line below |
+| `pw.nested` | sets as circles inside one another, with an optional overlapping set |
+| `pw.gauge` | a half-circle dial with a limit, a marked range and a needle |
 | `pw.canvas` | a blank canvas in inches, for a diagram of your own |
 
 ## Icons

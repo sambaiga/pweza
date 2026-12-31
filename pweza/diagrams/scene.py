@@ -7,6 +7,7 @@ from pweza.diagrams.captions import draw_label
 from pweza.diagrams.components import Layout
 from pweza.diagrams.lines import draw_line
 from pweza.diagrams.shapes import draw_arrow, draw_block, draw_header
+from pweza.diagrams.solids import draw_shape
 from pweza.style import Style
 
 HEADER_INSET = 0.05  # inches from the left edge to the title
@@ -27,10 +28,12 @@ def draw_layout(axes: Axes, style: Style, layout: Layout, *, scale: float = 1.0)
     """
     for card in layout.cards:
         draw_card(axes, style, card.box, role=card.role, scale=scale)
+    for shape in layout.shapes:
+        draw_shape(axes, style, shape)
     for group in layout.groups:
         draw_group(axes, style, group.box, group.name, scale=scale)
     for rule in layout.rules:
-        draw_line(axes, style, rule.start, rule.end, dashed=rule.dashed, role=rule.role)
+        draw_line(axes, style, rule.start, rule.end, dashed=rule.dashed, role=rule.role, width=rule.width)
     for item in layout.blocks:
         draw_block(axes, style, item.box, item.text, role=item.role, icon=item.icon, scale=scale)
     for link in layout.links:

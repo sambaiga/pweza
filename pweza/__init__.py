@@ -25,9 +25,12 @@ __all__ = [
     "figure_size",
     "flow",
     "flowchart",
+    "gauge",
     "heatmap",
+    "lanes",
     "line",
     "metrics",
+    "nested",
     "preset",
     "procedure",
     "reset",
@@ -35,6 +38,7 @@ __all__ = [
     "stack",
     "strip",
     "table",
+    "timeline",
     "use",
     "using",
 ]
@@ -61,7 +65,18 @@ def __getattr__(name: str) -> Any:
         from pweza import tables
 
         return getattr(tables, name)
-    if name in ("canvas", "contrast", "flow", "flowchart", "procedure", "stack"):
+    if name in (
+        "canvas",
+        "contrast",
+        "flow",
+        "flowchart",
+        "gauge",
+        "lanes",
+        "nested",
+        "procedure",
+        "stack",
+        "timeline",
+    ):
         from pweza import diagrams
 
         return getattr(diagrams, name)
