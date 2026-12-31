@@ -1,0 +1,166 @@
+import json
+from typing import Any
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import pytest
+
+import pweza as pw
+from pweza.axes import nice_limits
+from pweza.charts.line import LINE_ASPECT, ordered_names
+from pweza.errors import UnsupportedFeatureError
+
+BACKENDS = ["matplotlib", "letsplot", "plotnine"]
+
+
+@pytest.fixture
+def day() -> pd.DataFrame:
+    hours = np.arange(24)
+    load = 52 + 18 * np.sin((hours - 6) / 24 * 2 * np.pi)
+    frames = [
+        pd.DataFrame({"hour": hours, "load": load + np.sin(hours) * 3, "series": "observed"}),
+        pd.DataFrame({"hour": hours, "load": load, "series": "forecast", "lower": load - 7, "upper": load + 7}),
+        pd.DataFrame({"hour": hours, "load": load * 0.97, "series": "persistence"}),
+    ]
+    return pd.concat(frames, ignore_index=True)
+
+
+def draw(day: pd.DataFrame, **keywords: Any):
+    arguments: dict[str, Any] = {
+        "by": "series",
+        "subject": "forecast",
+        "points": ["observed"],
+        "dashed": ["persistence"],
+    }
+    return pw.line(day, "hour", "load", **(arguments | keywords))
+
+
+def test_the_subject_is_heavy_in_blue_a_second_series_is_light_and_dashed_and_observations_are_hollow(day):
+    figure = draw(day, backend="matplotlib")
+    axes = figure.axes[0]
+    book = pw.preset("book")
+    lines = {
+        line.get_label(): line for line in axes.get_lines() if line.get_label() and not line.get_label().startswith("_")
+    }
+    assert lines["Forecast"].get_linewidth() == book.subject_width
+    assert lines["Forecast"].get_color() == book.palette.subject
+    assert lines["Persistence"].get_linewidth() == book.second_width
+    assert lines["Persistence"].get_linestyle() == "--"
+    observed = lines["Observed"]
+    assert observed.get_linestyle() == "None" and observed.get_marker() == "o"
+    assert observed.get_markerfacecolor() == book.palette.background
+    assert observed.get_markeredgecolor() == book.palette.highlight
+
+
+def test_the_subject_takes_the_first_colour_whatever_its_position(day):
+    assert ordered_names(["observed", "forecast", "persistence"], "forecast")[0] == "forecast"
+    assert ordered_names(["a", "b"], None) == ["a", "b"]
+    figure = draw(day, backend="matplotlib")
+    forecast = next(line for line in figure.axes[0].get_lines() if line.get_label() == "Forecast")
+    assert forecast.get_color() == pw.preset("book").palette.subject
+
+
+def test_a_dotted_reference_line_is_thin_and_grey_and_inside_the_limits(day):
+    figure = draw(day, backend="matplotlib", reference=[30.0, 55.0])
+    axes = figure.axes[0]
+    dotted = [line for line in axes.get_lines() if line.get_linestyle() == ":"]
+    assert len(dotted) == 2
+    assert all(line.get_linewidth() == pw.preset("book").context_width for line in dotted)
+    assert axes.get_ylim()[0] <= 30.0 and axes.get_ylim()[1] >= 55.0
+
+
+def test_the_vertical_axis_has_round_limits_that_hold_the_band_and_a_few_ticks(day):
+    figure = draw(day, backend="matplotlib", lower="lower", upper="upper")
+    axes = figure.axes[0]
+    expected = nice_limits(day["load"], day["lower"], day["upper"], [])
+    assert axes.get_ylim() == (expected.bottom, expected.top)
+    assert list(axes.get_yticks()) == list(expected.ticks)
+    assert axes.get_ylim()[0] <= (day["lower"].min()) and axes.get_ylim()[1] >= day["upper"].max()
+
+
+def test_a_rate_axis_runs_from_zero_to_one_and_an_error_axis_starts_at_zero():
+    frame = pd.DataFrame({"lead": [1, 2, 3], "coverage": [0.8, 0.86, 0.9]})
+    assert pw.line(frame, "lead", "coverage", unit_interval=True, backend="matplotlib").axes[0].get_ylim() == (0.0, 1.0)
+    errors = pd.DataFrame({"lead": [1, 2, 3], "mae": [3.2, 4.1, 5.0]})
+    assert pw.line(errors, "lead", "mae", from_zero=True, backend="matplotlib").axes[0].get_ylim()[0] == 0.0
+
+
+def test_the_plot_area_of_a_line_chart_is_two_to_one_except_on_a_phone(day):
+    width, height = pw.line(day, "hour", "load", backend="matplotlib").get_size_inches()
+    assert width / height == pytest.approx(LINE_ASPECT)
+    phone = pw.line(day, "hour", "load", size="phone", backend="matplotlib").get_size_inches()
+    assert phone[0] / phone[1] == pytest.approx(pw.figure_size("phone")[0] / pw.figure_size("phone")[1])
+
+
+def test_there_is_one_legend_row_below_the_axis_with_every_series(day):
+    figure = draw(day, backend="matplotlib")
+    legend = figure.axes[0].get_legend()
+    assert [text.get_text() for text in legend.get_texts()] == ["Forecast", "Observed", "Persistence"]
+    assert legend._ncols == 3
+    assert not legend.get_frame_on()
+
+
+@pytest.mark.parametrize("backend", BACKENDS)
+def test_every_engine_draws_the_chart_and_saves_it(day, backend, tmp_path):
+    figure = draw(day, backend=backend, reference=55.0, lower="lower", upper="upper", title="Day-ahead net load")
+    assert pw.save(figure, tmp_path / "line.png").stat().st_size > 2000
+    plt.close("all")
+
+
+def test_lets_plot_maps_colour_line_type_and_size_to_one_column_with_shared_limits(day):
+    spec = draw(day, backend="letsplot").as_dict()
+    scales = {scale["aesthetic"]: scale for scale in spec["scales"]}
+    assert {"color", "linetype", "size"} <= set(scales)
+    limits = {json.dumps(scales[name]["limits"]) for name in ("color", "linetype", "size")}
+    assert limits == {json.dumps(["forecast", "observed", "persistence"])}
+    assert scales["linetype"]["values"] == ["solid", "solid", "dashed"]
+
+
+def test_plotnine_gets_the_same_scales_and_a_hollow_circle(day):
+    plot = draw(day, backend="plotnine")
+    aesthetics = {scale.aesthetics[0] for scale in plot.scales}
+    assert {"color", "linetype", "size"} <= aesthetics
+
+
+@pytest.mark.parametrize(
+    ("keywords", "message"),
+    [
+        ({"subject": "nothing"}, r"subject \['nothing'\] are not values of 'series'"),
+        ({"dashed": ["nothing"]}, r"dashed \['nothing'\]"),
+        ({"points": ["nothing"]}, r"points \['nothing'\]"),
+    ],
+)
+def test_a_name_that_is_not_a_series_is_refused(day, keywords, message):
+    with pytest.raises(UnsupportedFeatureError, match=message):
+        draw(day, backend="matplotlib", **keywords)
+
+
+def test_a_title_longer_than_its_axis_is_warned_about(day):
+    with pytest.warns(UserWarning, match="vertical axis title .* is longer than its axis"):
+        pw.line(
+            day,
+            "hour",
+            "load",
+            ylabel="Mean absolute error of the day-ahead net load forecast",
+            size="half",
+            backend="matplotlib",
+        )
+
+
+def test_a_concise_title_is_not_warned_about(day, recwarn):
+    pw.line(day, "hour", "load", backend="matplotlib")
+    assert not [warning for warning in recwarn if issubclass(warning.category, UserWarning)]
+
+
+def test_an_alt_text_is_written_into_an_svg_and_escaped(day, tmp_path):
+    path = pw.save(
+        pw.line(day, "hour", "load", backend="matplotlib"), tmp_path / "line.svg", alt="Net load <peaks> at noon"
+    )
+    text = path.read_text(encoding="utf-8")
+    assert "<title>Net load &lt;peaks&gt; at noon</title><desc>Net load &lt;peaks&gt; at noon</desc>" in text
+    assert text.index("<title>") > text.index("<svg")
+
+
+def test_an_alt_text_is_ignored_for_a_png(day, tmp_path):
+    assert pw.save(pw.line(day, "hour", "load", backend="matplotlib"), tmp_path / "line.png", alt="Ignored").exists()

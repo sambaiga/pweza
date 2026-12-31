@@ -2,12 +2,13 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+import warnings
 
 import pandas as pd
 
 from pweza.engines.grammar import Titles
 from pweza.errors import MissingColumnError
-from pweza.labels import capital
+from pweza.labels import AXIS_SHARE, capital, title_fits
 from pweza.settings import resolve
 from pweza.sizes import figure_size
 from pweza.style import Style
@@ -81,6 +82,9 @@ def prepare(
     Raises:
         MissingColumnError: If a named column is not in the frame.
         UnknownChoiceError: If the size, style or engine is not valid.
+
+    Warns:
+        UserWarning: If an axis title is longer than its axis.
     """
     available = tuple(str(name) for name in frame.columns)
     for role, column in columns.items():
@@ -93,6 +97,18 @@ def prepare(
         horizontal=default_horizontal if xlabel is None else xlabel,
         vertical=default_vertical if ylabel is None else ylabel,
     )
+    points = chosen_style.base_size + 1
+    for role, text, length in (
+        ("horizontal", titles.horizontal, width * AXIS_SHARE),
+        ("vertical", titles.vertical, height * AXIS_SHARE),
+    ):
+        if text and not title_fits(text, length, points):
+            warnings.warn(
+                f"the {role} axis title {text!r} is longer than its axis; "
+                "name the quantity and define it in the caption",
+                UserWarning,
+                stacklevel=3,
+            )
     return ChartSetup(chosen_style, chosen_backend, width, height, titles)
 
 

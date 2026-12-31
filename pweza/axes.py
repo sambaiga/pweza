@@ -1,0 +1,113 @@
+"""The limits and ticks of a value axis: round numbers, about four ticks, nothing clipped. Depends only on numpy."""
+
+from dataclasses import dataclass
+
+import numpy as np
+
+NICE_STEPS = (1.0, 2.0, 2.5, 5.0, 10.0)  # multiples of a power of ten that a tick step may take
+PADDING = 0.04  # share of the data range left above and below the data
+TICK_INTERVALS = 4  # about this many tick intervals on an axis
+
+
+@dataclass(frozen=True, slots=True)
+class AxisLimits:
+    """Where a value axis starts and ends, and where its ticks are.
+
+    Attributes:
+        bottom: Lower limit.
+        top: Upper limit.
+        ticks: Tick positions, at multiples of one round step inside the limits.
+    """
+
+    bottom: float
+    top: float
+    ticks: tuple[float, ...]
+
+
+def round_step(span: float, intervals: int = TICK_INTERVALS) -> float:
+    """The smallest round tick step (1, 2, 2.5, 5 or 10 times a power of ten) that gives at most ``intervals``.
+
+    Args:
+        span: Range the ticks must cover, positive.
+        intervals: The number of tick intervals wanted.
+
+    Returns:
+        The step.
+
+    Raises:
+        ValueError: If ``span`` or ``intervals`` is not positive.
+
+    Examples:
+        >>> round_step(61.4), round_step(1.0), round_step(0.07)
+        (20.0, 0.25, 0.02)
+    """
+    if span <= 0 or intervals <= 0:
+        raise ValueError(f"span and intervals must be positive, got {span} and {intervals}")
+    raw = span / intervals
+    magnitude = 10.0 ** np.floor(np.log10(raw))
+    for factor in NICE_STEPS:
+        if factor * magnitude >= raw * (1 - 1e-9):
+            return float(factor * magnitude)
+    return float(10.0 * magnitude)  # pragma: no cover - the last factor is 10, which always passes
+
+
+def nice_limits(
+    *values: np.ndarray | list[float],
+    padding: float = PADDING,
+    intervals: int = TICK_INTERVALS,
+    from_zero: bool = False,
+    unit_interval: bool = False,
+    floor: float | None = None,
+    cap: float | None = None,
+) -> AxisLimits:
+    """Limits and ticks for the data of an axis, after the book's rule.
+
+    With ``low`` and ``high`` the data's extremes, each widened by ``padding`` of the range, the tick step is a round
+    step giving about four intervals; the top is ``high`` rounded up to the step and the bottom ``low`` rounded
+    down to half the step. Ticks are the multiples of the step inside the axis. A rate bounded by 0 and 1 gets
+    ``unit_interval``, a non-negative quantity such as an error or a width gets ``from_zero``.
+
+    Args:
+        *values: The arrays or lists the axis shows; ``NaN`` is ignored.
+        padding: Share of the data range left outside the data.
+        intervals: The number of tick intervals wanted.
+        from_zero: Start the axis at 0, for a quantity whose natural floor is zero.
+        unit_interval: Fix the axis to 0 to 1 with ticks at the quarters, for a rate.
+        floor: Lowest allowed limit.
+        cap: Highest allowed limit.
+
+    Returns:
+        The limits and the ticks.
+
+    Raises:
+        ValueError: If there is no finite value to fit.
+
+    Examples:
+        >>> limits = nice_limits([14.6, 71.4])
+        >>> limits.bottom, limits.top, limits.ticks
+        (10.0, 80.0, (20.0, 40.0, 60.0, 80.0))
+        >>> nice_limits([0.2, 0.9], unit_interval=True).ticks
+        (0.0, 0.25, 0.5, 0.75, 1.0)
+    """
+    if unit_interval:
+        return AxisLimits(0.0, 1.0, (0.0, 0.25, 0.5, 0.75, 1.0))
+    data = np.concatenate([np.asarray(part, dtype=float).ravel() for part in values]) if values else np.array([])
+    data = data[np.isfinite(data)]
+    if from_zero:
+        data = np.append(data, 0.0)
+        floor = 0.0 if floor is None else max(floor, 0.0)
+    if data.size == 0:
+        raise ValueError("an axis needs at least one finite value to fit")
+    low, high = float(data.min()), float(data.max())
+    margin = (high - low) * padding if high > low else max(abs(high), 1.0) * padding
+    low, high = low - margin, high + margin
+    step = round_step(high - low, intervals)
+    bottom = float(np.floor(low / (step / 2)) * (step / 2))
+    top = float(np.ceil(high / step) * step)
+    if floor is not None:
+        bottom = max(bottom, floor)
+    if cap is not None:
+        top = min(top, cap)
+    first = np.ceil(bottom / step - 1e-9) * step
+    ticks = tuple(round(float(tick), 10) + 0.0 for tick in np.arange(first, top + step / 2, step))
+    return AxisLimits(round(bottom, 10) + 0.0, round(top, 10) + 0.0, ticks)

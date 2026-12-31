@@ -10,8 +10,10 @@ import importlib
 from types import ModuleType
 from typing import Any
 
+from pweza.axes import AxisLimits
 from pweza.errors import EngineNotInstalledError, UnknownChoiceError
 from pweza.style import Style
+from pweza.typefaces import EMPHASIS_WEIGHT, register_typefaces
 
 LIBRARIES = {"letsplot": "lets_plot", "plotnine": "plotnine"}
 #: lets-plot sizes text in pixels at 100 pixels per inch; plotnine uses points.
@@ -21,6 +23,10 @@ LETSPLOT_PIXELS_PER_INCH = 100
 #: plotnine at the same numeric size; these factors make the two agree.
 LETSPLOT_TEXT_LAYER_SCALE = 0.75
 LETSPLOT_POINT_SCALE = 1.25
+#: A small marker of a numeric size is drawn about this many times smaller by lets-plot than by plotnine.
+LETSPLOT_SMALL_MARKER_SCALE = 0.45
+#: A line of one numeric size looks as heavy as a matplotlib line this many times wider, in points.
+GRAMMAR_LINE_RATIO = 1.5
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,6 +61,8 @@ class Grammar:
             raise UnknownChoiceError("grammar engine", backend, tuple(LIBRARIES))
         self.backend = backend
         self.module: ModuleType = self.import_library(backend)
+        if backend == "plotnine":
+            register_typefaces()  # plotnine draws with matplotlib, which must know the bundled fonts
 
     @staticmethod
     def import_library(backend: str) -> ModuleType:
@@ -104,7 +112,7 @@ class Grammar:
         palette = style.palette
         unit = LETSPLOT_POINTS_TO_PIXELS if self.pixels else 1.0
         blank = self.element_blank()
-        bold = {"face": "bold", "hjust": 0} if self.pixels else {"weight": "bold", "ha": "left"}
+        bold = {"face": "bold", "hjust": 0} if self.pixels else {"weight": EMPHASIS_WEIGHT, "ha": "left"}
         major_y = self.element_line(color=palette.rule, size=0.5) if style.grid else blank
         return self.theme_minimal() + self.module.theme(
             panel_grid_minor=blank,
@@ -137,6 +145,61 @@ class Grammar:
             9
         """
         return points * LETSPLOT_TEXT_LAYER_SCALE if self.pixels else points
+
+    def marker_size(self, points: float) -> float:
+        """The size argument of a small marker layer that draws the same dot on both engines.
+
+        Args:
+            points: Marker diameter in points as plotnine reads it.
+
+        Returns:
+            The value to pass as ``size`` to ``geom_point``.
+
+        Examples:
+            >>> Grammar("plotnine").marker_size(2.2)
+            2.2
+        """
+        return points * LETSPLOT_SMALL_MARKER_SCALE if self.pixels else points
+
+    @property
+    def hollow_circle(self) -> int | str:
+        """The ``shape`` argument of a point layer for a circle with an outline and its own fill.
+
+        Returns:
+            21 for lets-plot, ``"o"`` for plotnine.
+
+        Examples:
+            >>> Grammar("plotnine").hollow_circle
+            'o'
+        """
+        return 21 if self.pixels else "o"
+
+    @staticmethod
+    def line_size(points: float) -> float:
+        """The size argument of a line layer that draws a line of ``points`` points, as matplotlib draws it.
+
+        Args:
+            points: Line width in points.
+
+        Returns:
+            The value to pass as ``size`` to a line layer.
+
+        Examples:
+            >>> Grammar.line_size(1.5)
+            1.0
+        """
+        return points / GRAMMAR_LINE_RATIO
+
+    def value_axis(self, limits: AxisLimits) -> Any:
+        """A scale that fixes the vertical axis to limits and round ticks.
+
+        Args:
+            limits: Where the axis starts and ends and where its ticks are.
+
+        Returns:
+            A scale to add to a plot.
+        """
+        return self.scale_y_continuous(limits=(limits.bottom, limits.top), breaks=list(limits.ticks))
 
     def point_size(self, size: float) -> float:
         """The size argument of a point layer that draws the same dot on both engines.

@@ -23,6 +23,28 @@ def capital(value: object) -> object:
     return value if deliberate else value[0].upper() + value[1:]
 
 
+CHARACTER_WIDTH = 0.52  # average width of a character, as a share of the font size
+AXIS_SHARE = 0.8  # share of the figure's width or height that the plot area takes
+
+
+def title_fits(text: str, length: float, points: float) -> bool:
+    """Whether an axis title is no longer than its axis.
+
+    Args:
+        text: The axis title.
+        length: Length of the axis in inches.
+        points: Font size of the title in points.
+
+    Returns:
+        True when the title, at an average character width, is no longer than the axis.
+
+    Examples:
+        >>> title_fits("Hour of day", 3.0, 11), title_fits("Mean absolute error of the day-ahead forecast", 1.5, 11)
+        (True, False)
+    """
+    return len(text) * points * CHARACTER_WIDTH / 72 <= length
+
+
 def hyphenated(text: str) -> bool:
     """Whether ``text`` continues its first letter with a hyphen and a capital, as in ``"t-SNE"``.
 
