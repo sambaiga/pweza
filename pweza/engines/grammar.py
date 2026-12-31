@@ -1,0 +1,186 @@
+"""The grammar-of-graphics engines, lets-plot and plotnine, behind one adapter.
+
+The two libraries share the names of their layers, scales and themes, so a chart is written once against
+``Grammar``. What differs is confined to this module: how a figure is sized, the unit of font sizes, how
+text is made bold and aligned, and how an axis title is hidden.
+"""
+
+from dataclasses import dataclass
+import importlib
+from types import ModuleType
+from typing import Any
+
+from pweza.errors import EngineNotInstalledError, UnknownChoiceError
+from pweza.style import Style
+
+LIBRARIES = {"letsplot": "lets_plot", "plotnine": "plotnine"}
+#: lets-plot sizes text in pixels at 100 pixels per inch; plotnine uses points.
+LETSPLOT_POINTS_TO_PIXELS = 100 / 72
+LETSPLOT_PIXELS_PER_INCH = 100
+#: lets-plot draws the text of a text layer somewhat larger, and its points smaller, than
+#: plotnine at the same numeric size; these factors make the two agree.
+LETSPLOT_TEXT_LAYER_SCALE = 0.75
+LETSPLOT_POINT_SCALE = 1.25
+
+
+@dataclass(frozen=True)
+class Titles:
+    """The texts of a figure: a title and the two axis titles, where an empty axis title is hidden.
+
+    Attributes:
+        title: The figure title, or ``None`` for none.
+        x: The horizontal axis title; ``""`` hides it.
+        y: The vertical axis title; ``""`` hides it.
+    """
+
+    title: str | None
+    x: str
+    y: str
+
+
+class Grammar:
+    """One grammar-of-graphics engine: layers by delegation, and the few things that differ by method."""
+
+    def __init__(self, backend: str) -> None:
+        """Import the engine's library.
+
+        Args:
+            backend: ``"letsplot"`` or ``"plotnine"``.
+
+        Raises:
+            UnknownChoiceError: If ``backend`` is not a grammar engine.
+            EngineNotInstalledError: If the library is not installed.
+        """
+        if backend not in LIBRARIES:
+            raise UnknownChoiceError("grammar engine", backend, tuple(LIBRARIES))
+        self.backend = backend
+        self.module: ModuleType = self.import_library(backend)
+
+    @staticmethod
+    def import_library(backend: str) -> ModuleType:
+        """Import the library of an engine, or explain how to install it.
+
+        Args:
+            backend: ``"letsplot"`` or ``"plotnine"``.
+
+        Returns:
+            The imported module.
+
+        Raises:
+            EngineNotInstalledError: If the library is not installed.
+        """
+        try:
+            return importlib.import_module(LIBRARIES[backend])
+        except ImportError as error:
+            raise EngineNotInstalledError(backend, backend) from error
+
+    def __getattr__(self, name: str) -> Any:
+        """Give the library's layer, scale and theme functions, so ``grammar.geom_line`` works for both engines.
+
+        Args:
+            name: The name in the library.
+
+        Returns:
+            The library's object of that name.
+        """
+        return getattr(self.module, name)
+
+    @property
+    def pixels(self) -> bool:
+        """Whether this engine sizes figures and text in pixels (lets-plot) instead of inches and points."""
+        return self.backend == "letsplot"
+
+    def theme(self, style: Style, hidden: tuple[str, ...] = (), *, legend: bool = True) -> Any:
+        """The family theme in the spelling of this engine.
+
+        Args:
+            style: The style to draw.
+            hidden: Which axis titles to hide, from ``"x"`` and ``"y"``.
+            legend: Whether to show the legend, below the plot.
+
+        Returns:
+            A theme to add to a plot.
+        """
+        palette = style.palette
+        unit = LETSPLOT_POINTS_TO_PIXELS if self.pixels else 1.0
+        blank = self.element_blank()
+        bold = {"face": "bold", "hjust": 0} if self.pixels else {"weight": "bold", "ha": "left"}
+        major_y = self.element_line(color=palette.rule, size=0.5) if style.grid else blank
+        return self.theme_minimal() + self.module.theme(
+            panel_grid_minor=blank,
+            panel_grid_major_x=blank,
+            panel_grid_major_y=major_y,
+            axis_text=self.element_text(color=palette.grey_dark, size=style.base_size * unit),
+            axis_title=self.element_text(color=palette.ink, size=(style.base_size + 1) * unit),
+            axis_line=self.element_line(color=palette.grey, size=0.5),
+            legend_position="bottom" if legend else "none",
+            legend_title=blank,
+            legend_text=self.element_text(color=palette.ink, size=style.base_size * unit),
+            plot_title=self.element_text(color=palette.ink, size=style.title_size * unit, **bold),
+            plot_background=self.element_rect(fill=palette.background, color=palette.background),
+            **{f"axis_title_{name}": blank for name in hidden},
+        )
+
+    def text_size(self, points: float) -> float:
+        """The size argument of a text layer that draws ``points`` point text on this engine.
+
+        Args:
+            points: Text size in points.
+
+        Returns:
+            The value to pass as ``size`` to ``geom_text``.
+
+        Examples:
+            >>> Grammar("plotnine").text_size(9)
+            9
+        """
+        return points * LETSPLOT_TEXT_LAYER_SCALE if self.pixels else points
+
+    def point_size(self, size: float) -> float:
+        """The size argument of a point layer that draws the same dot on both engines.
+
+        Args:
+            size: Point size as plotnine reads it.
+
+        Returns:
+            The value to pass as ``size`` to ``geom_point``.
+
+        Examples:
+            >>> Grammar("plotnine").point_size(4)
+            4
+        """
+        return size * LETSPLOT_POINT_SCALE if self.pixels else size
+
+    def size(self, width: float, height: float) -> Any:
+        """A layer that sets the figure size.
+
+        Args:
+            width: Width in inches.
+            height: Height in inches.
+
+        Returns:
+            Something to add to a plot.
+        """
+        if self.pixels:
+            return self.ggsize(int(width * LETSPLOT_PIXELS_PER_INCH), int(height * LETSPLOT_PIXELS_PER_INCH))
+        return self.module.theme(figure_size=(width, height))
+
+    def finish(
+        self, plot: Any, style: Style, titles: Titles, width: float, height: float, *, legend: bool = True
+    ) -> Any:
+        """Add the titles, the theme and the size to a plot of layers.
+
+        Args:
+            plot: The plot with its layers and scales.
+            style: The style to draw.
+            titles: The figure and axis titles.
+            width: Figure width in inches.
+            height: Figure height in inches.
+            legend: Whether to show the legend.
+
+        Returns:
+            The finished plot, an object of the engine's own library.
+        """
+        shown = {name: text for name, text in (("title", titles.title), ("x", titles.x), ("y", titles.y)) if text}
+        hidden = tuple(name for name, text in (("x", titles.x), ("y", titles.y)) if not text)
+        return plot + self.labs(**shown) + self.theme(style, hidden, legend=legend) + self.size(width, height)

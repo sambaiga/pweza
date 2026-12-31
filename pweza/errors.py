@@ -39,3 +39,20 @@ class EngineNotInstalledError(PwezaError, ImportError):
 
 class UnsupportedFeatureError(PwezaError, NotImplementedError):
     """A chart option that the chosen engine cannot draw, where ignoring it would change the figure's meaning."""
+
+
+class MissingColumnError(PwezaError, ValueError):
+    """A chart was asked to use a column that the frame does not have."""
+
+    def __init__(self, role: str, column: str, available: tuple[str, ...]) -> None:
+        """Name the role, the missing column and the columns the frame has.
+
+        Args:
+            role: What the column is for, for example ``"x"``.
+            column: The column that was asked for.
+            available: The columns of the frame.
+        """
+        super().__init__(f"{role} column {column!r} is not in the frame; its columns are {', '.join(available)}")
+        self.role = role
+        self.column = column
+        self.available = available

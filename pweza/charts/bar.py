@@ -1,0 +1,149 @@
+"""The bar chart: one bar per category, grouped side by side when a second column splits them."""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+from pweza.charts.preparation import ChartSetup, capitalised, column_title, first_seen, prepare
+from pweza.engines.grammar import Grammar
+from pweza.style import Style
+
+GROUP_WIDTH = 0.8
+
+
+@dataclass(frozen=True)
+class BarSpec:
+    """What a bar chart draws.
+
+    Attributes:
+        x: Column of the categories.
+        y: Column of the bar heights.
+        by: Column splitting each category into grouped bars, or ``None``.
+        categories: The values of ``x`` in order of first appearance.
+        names: The values of ``by`` in order of first appearance; empty without ``by``.
+        colours: One colour per name, or one colour without ``by``.
+    """
+
+    x: str
+    y: str
+    by: str | None
+    categories: list[str]
+    names: list[str]
+    colours: list[str]
+
+
+def bar(
+    frame: pd.DataFrame,
+    x: str,
+    y: str,
+    *,
+    by: str | None = None,
+    colours: Sequence[str] | None = None,
+    title: str | None = None,
+    xlabel: str | None = None,
+    ylabel: str | None = None,
+    size: str = "column",
+    backend: str | None = None,
+    style: str | Style | None = None,
+) -> Any:
+    """Draw ``y`` as a bar for each value of ``x``, grouped by ``by``.
+
+    Give one row for each category, or for each category and group; bars of one group share a colour.
+
+    Args:
+        frame: The data, with one value per category and group.
+        x: Column of the categories, in plotting order of first appearance.
+        y: Column of the bar heights.
+        by: Column whose values name the groups; at most four.
+        colours: Hex colours for the groups in order of first appearance; the palette series when omitted.
+        title: The figure title.
+        xlabel: The horizontal axis title; the capitalised column name by default, ``""`` to hide it.
+        ylabel: The vertical axis title; the capitalised column name by default, ``""`` to hide it.
+        size: ``"column"``, ``"half"``, ``"slide"`` or ``"phone"``.
+        backend: ``"letsplot"``, ``"plotnine"`` or ``"matplotlib"``; the current engine when omitted.
+        style: A preset name or ``Style``; the current style when omitted.
+
+    Returns:
+        The engine's own figure.
+
+    Raises:
+        MissingColumnError: If a named column is not in the frame.
+        UnknownChoiceError: If the size, style or engine is not valid.
+    """
+    setup = prepare(
+        frame,
+        {"x": x, "y": y, "by": by},
+        title=title,
+        xlabel=xlabel,
+        ylabel=ylabel,
+        default_x=column_title(x),
+        default_y=column_title(y),
+        size=size,
+        backend=backend,
+        style=style,
+    )
+    names = first_seen(frame[by]) if by else []
+    chosen = list(colours) if colours else list(setup.style.palette.categories(max(len(names), 1)))
+    spec = BarSpec(x, y, by, first_seen(frame[x]), names, chosen)
+    return draw_matplotlib(setup, frame, spec) if setup.backend == "matplotlib" else draw_grammar(setup, frame, spec)
+
+
+def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: BarSpec) -> Any:
+    """Build the bar chart with lets-plot or plotnine.
+
+    Args:
+        setup: Style, engine, size and titles.
+        frame: The data.
+        spec: What to draw.
+
+    Returns:
+        The finished plot.
+    """
+    grammar = Grammar(setup.backend)
+    shared = {"stat": "identity", "width": 0.7}
+    if spec.by:
+        plot = grammar.ggplot(frame, grammar.aes(x=spec.x, y=spec.y, fill=spec.by))
+        plot = plot + grammar.geom_bar(position=grammar.position_dodge(width=GROUP_WIDTH), **shared)
+        plot = plot + grammar.scale_fill_manual(values=spec.colours, limits=spec.names, labels=capitalised(spec.names))
+    else:
+        plot = grammar.ggplot(frame, grammar.aes(x=spec.x, y=spec.y)) + grammar.geom_bar(fill=spec.colours[0], **shared)
+    plot = plot + grammar.scale_x_discrete(limits=spec.categories, labels=capitalised(spec.categories))
+    return grammar.finish(plot, setup.style, setup.titles, setup.width, setup.height, legend=bool(spec.by))
+
+
+def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: BarSpec) -> Any:
+    """Build the bar chart with matplotlib.
+
+    Args:
+        setup: Style, engine, size and titles.
+        frame: The data.
+        spec: What to draw.
+
+    Returns:
+        A matplotlib figure.
+    """
+    from pweza.engines import pyplot
+
+    positions = np.arange(len(spec.categories))
+    groups = spec.names or [""]
+    width = GROUP_WIDTH / len(groups)
+    with pyplot.styled_figure(setup.style, setup.width, setup.height) as (figure, axes):
+        for index, (name, colour) in enumerate(zip(groups, spec.colours, strict=False)):
+            part = frame[frame[spec.by].astype(str) == name] if spec.by else frame
+            heights = part.assign(key=part[spec.x].astype(str)).set_index("key")[spec.y].reindex(spec.categories)
+            offset = (index - (len(groups) - 1) / 2) * width
+            axes.bar(
+                positions + offset,
+                heights.to_numpy(),
+                width=width * 0.9,
+                color=colour,
+                label=capitalised([name])[0] if name else None,
+            )
+        axes.set_xticks(positions, capitalised(spec.categories))
+        pyplot.apply_titles(axes, setup.titles)
+        if spec.by:
+            pyplot.legend_below(axes, len(spec.names))
+    return figure
