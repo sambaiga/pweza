@@ -18,7 +18,7 @@ def texts_inside_blocks(figure) -> list[tuple[str, bool]]:
     FigureCanvasAgg(figure)
     renderer = figure.canvas.get_renderer()
     axes = figure.axes[0]
-    blocks = [p for p in axes.patches if isinstance(p, FancyBboxPatch)]
+    blocks = [patch for patch in axes.patches if isinstance(patch, FancyBboxPatch)]
     result = []
     for text in axes.texts:
         if not text.get_text():
@@ -56,10 +56,10 @@ def test_stack_labels_stay_inside(tmp_path):
 
 def test_highlight_uses_the_highlight_colour():
     figure = pw.flow(["a", "b", "c"], highlight=1)
-    accents = [p.get_facecolor() for p in figure.axes[0].patches if type(p).__name__ == "Rectangle"]
+    accents = [patch.get_facecolor() for patch in figure.axes[0].patches if type(patch).__name__ == "Rectangle"]
     from matplotlib.colors import to_hex
 
-    assert [to_hex(c).upper() for c in accents].count(BOOK_STYLE.palette.highlight.upper()) == 1
+    assert [to_hex(colour).upper() for colour in accents].count(BOOK_STYLE.palette.highlight.upper()) == 1
 
 
 def test_arguments_are_checked():
@@ -133,7 +133,7 @@ def test_a_layout_moves_and_draws_into_an_axes_the_caller_owns():
     assert shifted.blocks[0].box[0] == layout.blocks[0].box[0] + 4.5 and layout.blocks[0].box[0] < 1
     draw_layout(axes, BOOK_STYLE, shifted)
     returned = pw.flow(["Data", "Model"], width=3.0, axes=axes, origin=(0.2, 0.2))
-    assert returned is axes and len([p for p in axes.patches if isinstance(p, FancyBboxPatch)]) == 4
+    assert returned is axes and len([patch for patch in axes.patches if isinstance(patch, FancyBboxPatch)]) == 4
     plt.close(figure)
 
 
@@ -143,7 +143,7 @@ def test_canvas_places_several_layouts():
     sheet = pw.canvas(8, 3)
     sheet.place(flow_layout(["a", "b"], width=3.0))
     sheet.place(stack_layout(["x", "y"], width=2.0), origin=(5.0, 0.0))
-    assert len([p for p in sheet.axes.patches if isinstance(p, FancyBboxPatch)]) == 4
+    assert len([patch for patch in sheet.axes.patches if isinstance(patch, FancyBboxPatch)]) == 4
 
 
 def test_icons_are_found_by_name_and_drawn_beside_the_label():
@@ -155,7 +155,11 @@ def test_icons_are_found_by_name_and_drawn_beside_the_label():
     with pytest.raises(KeyError, match="no Bootstrap icon"):
         icon("zzzzzzzz")
     figure = pw.flow(STEPS, icons=["speedometer2", "gear", "diagram-3", "graph-up"], highlight=2)
-    glyphs = [t for t in figure.axes[0].texts if str(t.get_fontproperties().get_file()).endswith("bootstrap-icons.ttf")]
+    glyphs = [
+        drawn
+        for drawn in figure.axes[0].texts
+        if str(drawn.get_fontproperties().get_file()).endswith("bootstrap-icons.ttf")
+    ]
     assert len(glyphs) == 4
     assert all(inside for _, inside in texts_inside_blocks(figure) if _ in STEPS)
 
@@ -174,8 +178,8 @@ def test_the_title_follows_the_layout_when_it_is_moved():
     sheet = pw.canvas(8, 3)
     sheet.place(layout)
     sheet.place(layout, origin=(4.0, 1.0))
-    titles = [t for t in sheet.axes.texts if t.get_text() == "T"]
-    assert [round(t.get_position()[0], 2) for t in titles] == [0.05, 4.05]
+    titles = [drawn for drawn in sheet.axes.texts if drawn.get_text() == "T"]
+    assert [round(drawn.get_position()[0], 2) for drawn in titles] == [0.05, 4.05]
 
 
 def test_words_are_never_broken_inside_a_block():

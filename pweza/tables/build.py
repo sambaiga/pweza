@@ -22,11 +22,13 @@ def numeric_columns(frame: pd.DataFrame, skip: str | None) -> tuple[list[str], l
     Returns:
         The float columns, then the integer columns.
     """
-    floats = [c for c in frame.columns if c != skip and pd.api.types.is_float_dtype(frame[c])]
+    floats = [column for column in frame.columns if column != skip and pd.api.types.is_float_dtype(frame[column])]
     integers = [
-        c
-        for c in frame.columns
-        if c != skip and pd.api.types.is_integer_dtype(frame[c]) and not pd.api.types.is_bool_dtype(frame[c])
+        column
+        for column in frame.columns
+        if column != skip
+        and pd.api.types.is_integer_dtype(frame[column])
+        and not pd.api.types.is_bool_dtype(frame[column])
     ]
     return floats, integers
 
@@ -77,7 +79,7 @@ def table(
     for column in shown.columns:
         if pd.api.types.is_object_dtype(shown[column]) or pd.api.types.is_string_dtype(shown[column]):
             shown[column] = shown[column].map(capital)
-    names = {str(c): str(capital(str(c))) for c in shown.columns if c != stub} | (labels or {})
+    names = {str(column): str(capital(str(column))) for column in shown.columns if column != stub} | (labels or {})
     result = GT(shown, rowname_col=stub)
     if title or subtitle:
         result = result.tab_header(title=title or "", subtitle=subtitle)
@@ -89,9 +91,9 @@ def table(
     for spanner, columns in (spanners or {}).items():
         result = result.tab_spanner(label=spanner, columns=columns)
     if spanners:  # a spanner gathers its columns first; put the others back in the frame's order
-        spanned = {c for columns in spanners.values() for c in columns}
-        first = min(list(shown.columns).index(c) for c in spanned)
-        later = [c for c in list(shown.columns)[first:] if c not in spanned and c != stub]
+        spanned = {column for columns in spanners.values() for column in columns}
+        first = min(list(shown.columns).index(column) for column in spanned)
+        later = [column for column in list(shown.columns)[first:] if column not in spanned and column != stub]
         if later:
             result = result.cols_move_to_end(columns=later)
     if stub:
@@ -122,7 +124,7 @@ def best_rows(values: pd.Series, lowest: bool) -> list[int]:
     if np.isnan(numbers).all():
         return []
     best = np.nanmin(numbers) if lowest else np.nanmax(numbers)
-    return [int(i) for i in np.flatnonzero(numbers == best)]
+    return [int(position) for position in np.flatnonzero(numbers == best)]
 
 
 def metrics(
@@ -165,7 +167,7 @@ def metrics(
         >>> "0.900" in metrics(runs, lower_is_better=["MAE"], stub="model").as_raw_html()
         True
     """
-    missing = [c for c in (*lower_is_better, *higher_is_better) if c not in frame.columns]
+    missing = [column for column in (*lower_is_better, *higher_is_better) if column not in frame.columns]
     if missing:
         raise KeyError(f"not columns of the frame: {', '.join(map(str, missing))}")
     result = table(
@@ -179,7 +181,7 @@ def metrics(
         style=style,
     )
     colours = resolve_style(style).palette
-    marks = [(c, True) for c in lower_is_better] + [(c, False) for c in higher_is_better]
+    marks = [(column, True) for column in lower_is_better] + [(column, False) for column in higher_is_better]
     for column, lowest in marks:
         rows = best_rows(frame[column], lowest)
         if rows:

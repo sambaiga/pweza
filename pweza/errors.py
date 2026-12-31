@@ -48,7 +48,7 @@ class MissingColumnError(PwezaError, ValueError):
         """Name the role, the missing column and the columns the frame has.
 
         Args:
-            role: What the column is for, for example ``"x"``.
+            role: What the column is for, for example ``"horizontal"``.
             column: The column that was asked for.
             available: The columns of the frame.
         """

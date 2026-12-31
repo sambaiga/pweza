@@ -126,7 +126,7 @@ def apply_titles(axes: Axes, titles: Titles) -> None:
         axes: The axes to label.
         titles: The titles to write.
     """
-    axes.set_xlabel(titles.x)
-    axes.set_ylabel(titles.y)
+    axes.set_xlabel(titles.horizontal)
+    axes.set_ylabel(titles.vertical)
     if titles.title:
         axes.set_title(titles.title)

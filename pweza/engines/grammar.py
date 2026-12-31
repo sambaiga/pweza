@@ -29,13 +29,13 @@ class Titles:
 
     Attributes:
         title: The figure title, or ``None`` for none.
-        x: The horizontal axis title; ``""`` hides it.
-        y: The vertical axis title; ``""`` hides it.
+        horizontal: The horizontal axis title; ``""`` hides it.
+        vertical: The vertical axis title; ``""`` hides it.
     """
 
     title: str | None
-    x: str
-    y: str
+    horizontal: str
+    vertical: str
 
 
 class Grammar:
@@ -181,6 +181,10 @@ class Grammar:
         Returns:
             The finished plot, an object of the engine's own library.
         """
-        shown = {name: text for name, text in (("title", titles.title), ("x", titles.x), ("y", titles.y)) if text}
-        hidden = tuple(name for name, text in (("x", titles.x), ("y", titles.y)) if not text)
+        shown = {
+            name: text
+            for name, text in (("title", titles.title), ("x", titles.horizontal), ("y", titles.vertical))
+            if text
+        }
+        hidden = tuple(name for name, text in (("x", titles.horizontal), ("y", titles.vertical)) if not text)
         return plot + self.labs(**shown) + self.theme(style, hidden, legend=legend) + self.size(width, height)

@@ -6,6 +6,8 @@ import numpy as np
 import pandas as pd
 
 import pweza as pw
+from pweza.diagrams import Stage, Step
+from pweza.diagrams.arrange import flow_layout
 
 BACKENDS = ("letsplot", "plotnine", "matplotlib")
 
@@ -172,6 +174,33 @@ def diagrams() -> dict[str, object]:
             title="Layers",
             subtitle="What each part depends on",
             width=3.2,
+        ),
+        "procedure": pw.procedure(
+            [
+                Step("speedometer2", "Meter data", "Half-hourly readings of each feeder."),
+                Step("sliders", "Features", "Lags and calendar terms."),
+                Step("diagram-3", "Model", "Quantile regression forest."),
+                Step("graph-up-arrow", "Forecast", "Quantiles for each horizon."),
+            ],
+            groups=[("Training", 0, 2)],
+            title="Forecasting procedure",
+        ),
+        "flowchart": pw.flowchart(
+            [
+                Stage("Data", "database", "work", "Collect data", "Smart meter readings"),
+                Stage("Check", "shield-check", "check", "Check the fit", "Coverage on the held-out week"),
+                Stage("Result", "bullseye", "result", "Use the forecast", "Dispatch decision"),
+            ],
+            exits={1: ("Refit", "the model")},
+            branches=True,
+            width=6.0,
+        ),
+        "contrast": pw.contrast(
+            flow_layout(["Context", "Quantile"], width=3.0),
+            flow_layout(["Context", "Levels", "Quantile"], width=4.8),
+            headings=("Fixed levels", "Learned levels"),
+            verdicts=("Same levels everywhere", "Levels set by the context"),
+            gap=0.3,
         ),
     }
 

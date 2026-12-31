@@ -7,7 +7,7 @@ return a ``Layout`` of inch positions that any renderer can draw.
 from collections.abc import Sequence
 
 from pweza.diagrams.components import Block, Layout, Link
-from pweza.diagrams.layout import share_row
+from pweza.diagrams.layout import check_words_fit, share_row
 
 MARGIN = 0.1
 ARROW_GAP = 0.6  # space between neighbouring blocks, which an arrow crosses
@@ -17,6 +17,7 @@ TITLE_SPACE = 0.55  # height kept above the blocks for a title and subtitle
 LAYER_HEIGHT = 0.6
 LAYER_GAP = 0.4
 MAXIMUM_STEPS = 6
+BLOCK_POINTS = 8.0  # font size, points, that block labels are checked for: the style's base size less two
 
 
 def check_steps(
@@ -79,6 +80,7 @@ def flow_layout(
     roles: Sequence[str] | None = None,
     links: Sequence[str] | None = None,
     icons: Sequence[str | None] | None = None,
+    gap: float = ARROW_GAP,
     title: str | None = None,
     subtitle: str = "",
 ) -> Layout:
@@ -91,6 +93,7 @@ def flow_layout(
         roles: A role for each block.
         links: A short label for each arrow between blocks.
         icons: A Bootstrap icon name for each block, or ``None`` for a block without one.
+        gap: Space between neighbouring blocks, where an arrow crosses, inches.
         title: Heading of the diagram.
         subtitle: One line under the heading.
 
@@ -98,7 +101,8 @@ def flow_layout(
         The layout, whose lower left corner is the origin.
 
     Raises:
-        ValueError: If a count, length or index does not match, or the blocks do not fit.
+        ValueError: If a count, length or index does not match, or the blocks do not fit or are too narrow for
+            their longest word.
 
     Examples:
         >>> flow_layout(["a", "b"], width=3.0).height
@@ -108,15 +112,16 @@ def flow_layout(
     pictures = check_icons(icons, len(steps))
     header = TITLE_SPACE if title else 0
     block_height = BLOCK_HEIGHT_WITH_ICON if any(pictures) else BLOCK_HEIGHT
-    block_width, lefts = share_row(width, len(steps), ARROW_GAP, MARGIN)
+    block_width, lefts = share_row(width, len(steps), gap, MARGIN)
+    check_words_fit(steps, block_width, BLOCK_POINTS, "step")
     blocks = tuple(
         Block((left, MARGIN, block_width, block_height), text, role, picture)
         for left, text, role, picture in zip(lefts, steps, chosen, pictures, strict=True)
     )
     middle = MARGIN + block_height / 2
     arrows = tuple(
-        Link(((left + block_width, middle), (left + block_width + ARROW_GAP, middle)), links[i] if links else None)
-        for i, left in enumerate(lefts[:-1])
+        Link(((left + block_width, middle), (left + block_width + gap, middle)), links[index] if links else None)
+        for index, left in enumerate(lefts[:-1])
     )
     return Layout(blocks, arrows, width, round(block_height + 2 * MARGIN + header, 6), title, subtitle)
 
@@ -160,13 +165,13 @@ def stack_layout(
     header = TITLE_SPACE if title else 0
     height = 2 * MARGIN + count * LAYER_HEIGHT + (count - 1) * LAYER_GAP + header
     top = height - MARGIN - header
-    bottoms = [top - LAYER_HEIGHT - i * (LAYER_HEIGHT + LAYER_GAP) for i in range(count)]
+    bottoms = [top - LAYER_HEIGHT - index * (LAYER_HEIGHT + LAYER_GAP) for index in range(count)]
     blocks = tuple(
         Block((MARGIN, bottom, width - 2 * MARGIN, LAYER_HEIGHT), text, role, picture)
         for bottom, text, role, picture in zip(bottoms, layers, chosen, pictures, strict=True)
     )
     arrows = tuple(
-        Link(((width / 2, bottom), (width / 2, bottom - LAYER_GAP)), links[i] if links else None)
-        for i, bottom in enumerate(bottoms[:-1])
+        Link(((width / 2, bottom), (width / 2, bottom - LAYER_GAP)), links[index] if links else None)
+        for index, bottom in enumerate(bottoms[:-1])
     )
     return Layout(blocks, arrows, width, round(height, 6), title, subtitle)

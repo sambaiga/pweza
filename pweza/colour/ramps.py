@@ -98,7 +98,7 @@ def ramp(start: str, end: str, steps: int) -> list[str]:
     if steps < 2:
         raise ValueError("steps must be at least 2")
     low, high = to_oklab(start), to_oklab(end)
-    return [from_oklab(low + (high - low) * t) for t in np.linspace(0.0, 1.0, steps)]
+    return [from_oklab(low + (high - low) * fraction) for fraction in np.linspace(0.0, 1.0, steps)]
 
 
 def sequential(colour: str, steps: int = 7) -> list[str]:

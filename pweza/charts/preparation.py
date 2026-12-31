@@ -55,8 +55,8 @@ def prepare(
     title: str | None,
     xlabel: str | None,
     ylabel: str | None,
-    default_x: str,
-    default_y: str,
+    default_horizontal: str,
+    default_vertical: str,
     size: str,
     backend: str | None,
     style: str | Style | None,
@@ -69,8 +69,8 @@ def prepare(
         title: The figure title, or ``None`` for none.
         xlabel: The horizontal axis title; ``None`` for the default, ``""`` to hide it.
         ylabel: The vertical axis title; ``None`` for the default, ``""`` to hide it.
-        default_x: The default horizontal axis title, before capitalisation of a column name.
-        default_y: The default vertical axis title.
+        default_horizontal: The default horizontal axis title, before capitalisation of a column name.
+        default_vertical: The default vertical axis title.
         size: A named figure size.
         backend: An engine name, or ``None`` for the current one.
         style: A preset name or ``Style``, or ``None`` for the current one.
@@ -90,8 +90,8 @@ def prepare(
     width, height = figure_size(size)
     titles = Titles(
         title=title,
-        x=default_x if xlabel is None else xlabel,
-        y=default_y if ylabel is None else ylabel,
+        horizontal=default_horizontal if xlabel is None else xlabel,
+        vertical=default_vertical if ylabel is None else ylabel,
     )
     return ChartSetup(chosen_style, chosen_backend, width, height, titles)
 

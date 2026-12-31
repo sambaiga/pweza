@@ -1,5 +1,6 @@
 """Layout arithmetic of a diagram, in inches: how text wraps into a block and how blocks share a row."""
 
+from collections.abc import Sequence
 import textwrap
 
 CHARACTER_WIDTH = 0.56  # average width of a character as a share of the font size, for sans-serif text
@@ -25,6 +26,35 @@ def characters_per_line(width: float, fontsize: float) -> int:
     """
     usable = width - 2 * BLOCK_PADDING
     return max(4, int(usable / (CHARACTER_WIDTH * fontsize / POINTS_PER_INCH)))
+
+
+def check_words_fit(texts: Sequence[str], width: float, fontsize: float, what: str) -> None:
+    """Check that the longest word of every text fits a block of the given width, since words are never broken.
+
+    Args:
+        texts: The labels of the blocks.
+        width: Block width, inches.
+        fontsize: Font size, points.
+        what: What the blocks are, for the error message, for example ``"step"``.
+
+    Raises:
+        ValueError: If a word is longer than a line of the block can hold.
+
+    Examples:
+        >>> check_words_fit(["Features", "Model"], 1.2, 8, "step")
+        >>> check_words_fit(["Quantiles"], 0.5, 8, "step")
+        Traceback (most recent call last):
+        ...
+        ValueError: the word 'Quantiles' does not fit a step 0.50 inches wide; use fewer steps, a wider diagram or...
+    """
+    limit = characters_per_line(width, fontsize)
+    for text in texts:
+        for word in text.split():
+            if len(word) > limit:
+                raise ValueError(
+                    f"the word {word!r} does not fit a {what} {width:.2f} inches wide; "
+                    "use fewer steps, a wider diagram or a smaller gap"
+                )
 
 
 def wrap_text(text: str, width: float, fontsize: float) -> str:
@@ -87,7 +117,7 @@ def share_row(total: float, count: int, gap: float, margin: float) -> tuple[floa
     width = (total - 2 * margin - (count - 1) * gap) / count
     if width <= 0:
         raise ValueError(f"{count} blocks do not fit in {total} inches; use fewer steps or a larger size")
-    return width, [margin + i * (width + gap) for i in range(count)]
+    return width, [margin + index * (width + gap) for index in range(count)]
 
 
 def millimetres_to_inches(value: float) -> float:

@@ -21,6 +21,9 @@ pw.stack(["Application", "Library", "Engine"], title="Layers")
 |---|---|
 | `pw.flow` | up to six blocks from left to right, joined by arrows |
 | `pw.stack` | up to six layers from top to bottom, joined by arrows that point down |
+| `pw.procedure` | up to six cards in a row, each with an icon, a number, an optional sketch, a title and a caption |
+| `pw.flowchart` | stages down a spine, each with a card, and optional exits, branches and dashed groups |
+| `pw.contrast` | two layouts side by side, each with a heading and a verdict |
 | `pw.canvas` | a blank canvas in inches, for a diagram of your own |
 
 ## Icons

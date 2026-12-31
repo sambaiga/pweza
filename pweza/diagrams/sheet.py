@@ -13,7 +13,8 @@ from pweza.diagrams.fills import draw_gradient
 from pweza.diagrams.layout import MILLIMETRES_PER_INCH
 from pweza.diagrams.lines import draw_bracket, draw_curved_arrow, draw_leader, draw_line
 from pweza.diagrams.plotarea import PlotArea
-from pweza.diagrams.shapes import draw_arrow, draw_block, draw_chip, draw_header, draw_layout
+from pweza.diagrams.scene import draw_layout
+from pweza.diagrams.shapes import draw_arrow, draw_block, draw_chip, draw_header
 from pweza.settings import current_style
 from pweza.sizes import figure_size
 from pweza.style import Style, preset
@@ -239,7 +240,7 @@ class Canvas:
         if right <= left or top <= bottom:
             raise ValueError(f"the panel {box} has no area; give (left, right, bottom, top) with right > left")
         if drop_tags:
-            for label in [t for t in self.axes.texts if PANEL_TAG.match(t.get_text())]:
+            for label in [text for text in self.axes.texts if PANEL_TAG.match(text.get_text())]:
                 label.remove()
         self.figure.set_size_inches(zoom * (right - left) / self.scale, zoom * (top - bottom) / self.scale)
         self.axes.set_xlim(left, right)

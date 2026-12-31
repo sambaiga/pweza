@@ -1,11 +1,56 @@
-"""Diagram components as plain data: where each block and arrow goes, with no drawing library involved.
+"""Diagram components as plain data: where each shape goes, with no drawing library involved.
 
 A layout is computed once and can be drawn by any renderer: ``pweza.diagrams.shapes.draw_layout`` draws it with
 matplotlib onto an axes the caller owns, so another library can place a pweza diagram inside its own figure, or
 read the positions and draw them its own way. Positions are inches from the bottom left corner of the diagram.
+
+Every component has one method, ``transformed``, that multiplies positions by a factor and then shifts them; moving
+and scaling a whole layout are two uses of it.
 """
 
 from dataclasses import dataclass
+
+Box = tuple[float, float, float, float]
+Point = tuple[float, float]
+
+
+def transform_box(box: Box, factor: float, dx: float, dy: float) -> Box:
+    """A box (left, bottom, width, height) scaled by a factor and then shifted.
+
+    Args:
+        box: Left, bottom, width and height.
+        factor: Multiplier of every length.
+        dx: Shift to the right, after scaling.
+        dy: Shift upwards, after scaling.
+
+    Returns:
+        The new box.
+
+    Examples:
+        >>> transform_box((1.0, 2.0, 3.0, 4.0), 10.0, 1.0, 2.0)
+        (11.0, 22.0, 30.0, 40.0)
+    """
+    left, bottom, width, height = box
+    return (left * factor + dx, bottom * factor + dy, width * factor, height * factor)
+
+
+def transform_point(point: Point, factor: float, dx: float, dy: float) -> Point:
+    """A point scaled by a factor and then shifted.
+
+    Args:
+        point: The ``(x, y)`` position.
+        factor: Multiplier of every coordinate.
+        dx: Shift to the right, after scaling.
+        dy: Shift upwards, after scaling.
+
+    Returns:
+        The new point.
+
+    Examples:
+        >>> transform_point((1.0, 2.0), 10.0, 1.0, 2.0)
+        (11.0, 22.0)
+    """
+    return (point[0] * factor + dx, point[1] * factor + dy)
 
 
 @dataclass(frozen=True, slots=True)
@@ -15,14 +60,27 @@ class Block:
     Attributes:
         box: Left, bottom, width and height, inches.
         text: The label, before wrapping.
-        role: ``"subject"``, ``"highlight"``, ``"support"`` or ``"grey"``.
+        role: ``"subject"``, ``"highlight"``, ``"support"``, ``"muted"`` or ``"grey"``.
         icon: Name of a Bootstrap icon drawn beside the label, or ``None``.
     """
 
-    box: tuple[float, float, float, float]
+    box: Box
     text: str
     role: str = "subject"
     icon: str | None = None
+
+    def transformed(self, factor: float, dx: float, dy: float) -> "Block":
+        """The block scaled and then shifted.
+
+        Args:
+            factor: Multiplier of every length.
+            dx: Shift to the right.
+            dy: Shift upwards.
+
+        Returns:
+            A new block.
+        """
+        return Block(transform_box(self.box, factor, dx, dy), self.text, self.role, self.icon)
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,15 +90,210 @@ class Link:
     Attributes:
         points: Two or more ``(x, y)`` points, inches; consecutive points differ in one coordinate only.
         label: Text beside the first segment, or ``None``.
+        role: Colour role of the arrow, or ``None`` for muted grey.
     """
 
-    points: tuple[tuple[float, float], ...]
+    points: tuple[Point, ...]
     label: str | None = None
+    role: str | None = None
+
+    def transformed(self, factor: float, dx: float, dy: float) -> "Link":
+        """The arrow scaled and then shifted.
+
+        Args:
+            factor: Multiplier of every length.
+            dx: Shift to the right.
+            dy: Shift upwards.
+
+        Returns:
+            A new link.
+        """
+        return Link(tuple(transform_point(point, factor, dx, dy) for point in self.points), self.label, self.role)
+
+
+@dataclass(frozen=True, slots=True)
+class Card:
+    """A plain panel behind other shapes.
+
+    Attributes:
+        box: Left, bottom, width and height, inches.
+        role: Colour role of the tint, or ``None`` for white with a hairline edge.
+    """
+
+    box: Box
+    role: str | None = None
+
+    def transformed(self, factor: float, dx: float, dy: float) -> "Card":
+        """The card scaled and then shifted.
+
+        Args:
+            factor: Multiplier of every length.
+            dx: Shift to the right.
+            dy: Shift upwards.
+
+        Returns:
+            A new card.
+        """
+        return Card(transform_box(self.box, factor, dx, dy), self.role)
+
+
+@dataclass(frozen=True, slots=True)
+class Group:
+    """A dashed outline around shapes that belong together, with an optional name at its top left.
+
+    Attributes:
+        box: Left, bottom, width and height, inches.
+        name: Text at the top left inside the outline, or an empty string.
+    """
+
+    box: Box
+    name: str = ""
+
+    def transformed(self, factor: float, dx: float, dy: float) -> "Group":
+        """The group scaled and then shifted.
+
+        Args:
+            factor: Multiplier of every length.
+            dx: Shift to the right.
+            dy: Shift upwards.
+
+        Returns:
+            A new group.
+        """
+        return Group(transform_box(self.box, factor, dx, dy), self.name)
+
+
+@dataclass(frozen=True, slots=True)
+class Label:
+    """A piece of text.
+
+    Attributes:
+        position: Anchor of the text, inches.
+        text: The text; a newline starts a new line.
+        tone: ``"ink"``, ``"muted"``, ``"subject"`` or ``"highlight"``.
+        size: Font size relative to the style's base size, in points (negative is smaller).
+        bold: Whether the text is bold.
+        align: ``"left"``, ``"center"`` or ``"right"`` of the anchor.
+        valign: ``"center"``, ``"top"``, ``"bottom"`` or ``"baseline"`` of the anchor.
+    """
+
+    position: Point
+    text: str
+    tone: str = "ink"
+    size: float = -2.0
+    bold: bool = False
+    align: str = "left"
+    valign: str = "center"
+
+    def transformed(self, factor: float, dx: float, dy: float) -> "Label":
+        """The label scaled and then shifted; its font size is not scaled.
+
+        Args:
+            factor: Multiplier of every length.
+            dx: Shift to the right.
+            dy: Shift upwards.
+
+        Returns:
+            A new label.
+        """
+        moved = transform_point(self.position, factor, dx, dy)
+        return Label(moved, self.text, self.tone, self.size, self.bold, self.align, self.valign)
+
+
+@dataclass(frozen=True, slots=True)
+class Badge:
+    """A Bootstrap icon in a round badge.
+
+    Attributes:
+        centre: Centre, inches.
+        icon: Name of a Bootstrap icon.
+        role: Colour role of the disc or ring.
+        filled: Whether the disc is solid.
+    """
+
+    centre: Point
+    icon: str
+    role: str = "subject"
+    filled: bool = True
+
+    def transformed(self, factor: float, dx: float, dy: float) -> "Badge":
+        """The badge scaled and then shifted.
+
+        Args:
+            factor: Multiplier of every length.
+            dx: Shift to the right.
+            dy: Shift upwards.
+
+        Returns:
+            A new badge.
+        """
+        return Badge(transform_point(self.centre, factor, dx, dy), self.icon, self.role, self.filled)
+
+
+@dataclass(frozen=True, slots=True)
+class Rule:
+    """A plain straight line.
+
+    Attributes:
+        start: One end, inches.
+        end: The other end, inches.
+        dashed: Whether the line is dashed.
+        role: Colour role, or ``None`` for muted grey.
+    """
+
+    start: Point
+    end: Point
+    dashed: bool = False
+    role: str | None = None
+
+    def transformed(self, factor: float, dx: float, dy: float) -> "Rule":
+        """The rule scaled and then shifted.
+
+        Args:
+            factor: Multiplier of every length.
+            dx: Shift to the right.
+            dy: Shift upwards.
+
+        Returns:
+            A new rule.
+        """
+        return Rule(
+            transform_point(self.start, factor, dx, dy),
+            transform_point(self.end, factor, dx, dy),
+            self.dashed,
+            self.role,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class Region:
+    """An empty box that the caller draws into, for example the sketch of a step.
+
+    Attributes:
+        box: Left, bottom, width and height, inches.
+        name: What the region is for, so a caller can tell several apart.
+    """
+
+    box: Box
+    name: str = ""
+
+    def transformed(self, factor: float, dx: float, dy: float) -> "Region":
+        """The region scaled and then shifted.
+
+        Args:
+            factor: Multiplier of every length.
+            dx: Shift to the right.
+            dy: Shift upwards.
+
+        Returns:
+            A new region.
+        """
+        return Region(transform_box(self.box, factor, dx, dy), self.name)
 
 
 @dataclass(frozen=True, slots=True)
 class Layout:
-    """The blocks and arrows of a diagram and the space it needs.
+    """The shapes of a diagram and the space it needs.
 
     Attributes:
         blocks: The blocks, in drawing order.
@@ -50,6 +303,12 @@ class Layout:
         title: Heading, or ``None``.
         subtitle: Line under the heading.
         origin: Lower left corner of the layout, inches; ``moved`` changes it and the heading follows.
+        cards: Panels behind other shapes.
+        labels: Pieces of text.
+        badges: Icons in round badges.
+        rules: Plain lines.
+        groups: Dashed outlines around shapes that belong together.
+        regions: Empty boxes for the caller to draw into.
     """
 
     blocks: tuple[Block, ...]
@@ -58,7 +317,40 @@ class Layout:
     height: float
     title: str | None = None
     subtitle: str = ""
-    origin: tuple[float, float] = (0.0, 0.0)
+    origin: Point = (0.0, 0.0)
+    cards: tuple[Card, ...] = ()
+    labels: tuple[Label, ...] = ()
+    badges: tuple[Badge, ...] = ()
+    rules: tuple[Rule, ...] = ()
+    groups: tuple[Group, ...] = ()
+    regions: tuple[Region, ...] = ()
+
+    def transformed(self, factor: float, dx: float, dy: float) -> "Layout":
+        """The layout with every position multiplied by a factor and then shifted.
+
+        Args:
+            factor: Multiplier of every length.
+            dx: Shift to the right, after scaling.
+            dy: Shift upwards, after scaling.
+
+        Returns:
+            A new layout.
+        """
+        return Layout(
+            tuple(item.transformed(factor, dx, dy) for item in self.blocks),
+            tuple(item.transformed(factor, dx, dy) for item in self.links),
+            self.width * factor,
+            self.height * factor,
+            self.title,
+            self.subtitle,
+            transform_point(self.origin, factor, dx, dy),
+            tuple(item.transformed(factor, dx, dy) for item in self.cards),
+            tuple(item.transformed(factor, dx, dy) for item in self.labels),
+            tuple(item.transformed(factor, dx, dy) for item in self.badges),
+            tuple(item.transformed(factor, dx, dy) for item in self.rules),
+            tuple(item.transformed(factor, dx, dy) for item in self.groups),
+            tuple(item.transformed(factor, dx, dy) for item in self.regions),
+        )
 
     def scaled(self, factor: float) -> "Layout":
         """The same layout with every position and size multiplied, to draw it on an axes of another unit.
@@ -70,19 +362,12 @@ class Layout:
             A new layout.
 
         Examples:
-            >>> one = Layout((Block((1, 2, 3, 4), "a"),), (), 5, 6)
-            >>> bigger = one.scaled(10)
+            >>> one = Layout((Block((1.0, 2.0, 3.0, 4.0), "a"),), (), 5.0, 6.0)
+            >>> bigger = one.scaled(10.0)
             >>> bigger.blocks[0].box, bigger.width, bigger.height
-            ((10, 20, 30, 40), 50, 60)
+            ((10.0, 20.0, 30.0, 40.0), 50.0, 60.0)
         """
-        blocks = tuple(
-            Block((left * factor, bottom * factor, width * factor, height * factor), b.text, b.role, b.icon)
-            for b in self.blocks
-            for left, bottom, width, height in [b.box]
-        )
-        links = tuple(Link(tuple((x * factor, y * factor) for x, y in k.points), k.label) for k in self.links)
-        origin = (self.origin[0] * factor, self.origin[1] * factor)
-        return Layout(blocks, links, self.width * factor, self.height * factor, self.title, self.subtitle, origin)
+        return self.transformed(factor, 0.0, 0.0)
 
     def moved(self, dx: float, dy: float) -> "Layout":
         """The same layout shifted, to place it inside a larger figure.
@@ -98,11 +383,6 @@ class Layout:
             >>> one = Layout((Block((0, 0, 1, 1), "a"),), (Link(((1, 0.5), (2, 0.5))),), 2, 1)
             >>> moved = one.moved(1, 2)
             >>> moved.blocks[0].box, moved.origin
-            ((1, 2, 1, 1), (1.0, 2.0))
+            ((1.0, 2.0, 1.0, 1.0), (1.0, 2.0))
         """
-        blocks = tuple(
-            Block((x + dx, y + dy, w, h), b.text, b.role, b.icon) for b in self.blocks for x, y, w, h in [b.box]
-        )
-        links = tuple(Link(tuple((x + dx, y + dy) for x, y in k.points), k.label) for k in self.links)
-        origin = (self.origin[0] + dx, self.origin[1] + dy)
-        return Layout(blocks, links, self.width, self.height, self.title, self.subtitle, origin)
+        return self.transformed(1.0, dx, dy)

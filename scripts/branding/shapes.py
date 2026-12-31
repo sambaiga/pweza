@@ -32,8 +32,14 @@ def bezier(points: list[tuple[float, float]], samples: int = 40) -> np.ndarray:
         An array of shape ``(samples, 2)``.
     """
     start, first, second, end = (np.array(point, dtype=float) for point in points)
-    t = np.linspace(0, 1, samples)[:, None]
-    return (1 - t) ** 3 * start + 3 * (1 - t) ** 2 * t * first + 3 * (1 - t) * t**2 * second + t**3 * end
+    fraction = np.linspace(0, 1, samples)[:, None]
+    remaining = 1 - fraction
+    return (
+        remaining**3 * start
+        + 3 * remaining**2 * fraction * first
+        + 3 * remaining * fraction**2 * second
+        + fraction**3 * end
+    )
 
 
 def tapered(centre_line: np.ndarray, start_width: float, end_width: float) -> np.ndarray:

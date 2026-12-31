@@ -62,12 +62,14 @@ def draw_icon(axes: Axes, scheme: IconScheme, detail: str = "full") -> None:
     shift_x = CENTRE - CENTRE * scale
     cards = SMALL_CARDS if small else FULL_CARDS
     colours = {"tile": scheme.tile, "ink": scheme.ink, "highlight": scheme.highlight}
-    for index, (kind, x, y, size) in enumerate(cards):
+    for index, (kind, card_x, card_y, size) in enumerate(cards):
         spread = (index - (len(cards) - 1) / 2) / ((len(cards) - 1) / 2)
-        arm = arm_patch((CENTRE + spread * 10, 50), (x, y - size / 2 + 1), 13.0 if small else 11.5, scheme.body)
+        arm = arm_patch(
+            (CENTRE + spread * 10, 50), (card_x, card_y - size / 2 + 1), 13.0 if small else 11.5, scheme.body
+        )
         arm.set_clip_path(clip)
         axes.add_patch(arm)
-        draw_card(axes, (x, y), size, kind, colours, 3.2 if small else 2.6, scheme.edge)
+        draw_card(axes, (card_x, card_y), size, kind, colours, 3.2 if small else 2.6, scheme.edge)
     mantle = np.asarray(MANTLE.vertices) * scale + [shift_x, shift_y]
     axes.add_patch(PathPatch(OutlinePath(mantle, MANTLE.codes), fc=scheme.body, ec="none", zorder=3))
     eye_y = shift_y + CENTRE * scale + 1

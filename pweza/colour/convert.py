@@ -59,7 +59,7 @@ def hex_to_rgb(colour: str) -> NDArray[np.float64]:
         [1.0, 0.0, 0.0]
     """
     text = check_hex(colour)
-    return np.array([int(text[i : i + 2], 16) for i in (1, 3, 5)], dtype=np.float64) / 255.0
+    return np.array([int(text[start : start + 2], 16) for start in (1, 3, 5)], dtype=np.float64) / 255.0
 
 
 def rgb_to_hex(rgb: NDArray[np.float64]) -> str:
