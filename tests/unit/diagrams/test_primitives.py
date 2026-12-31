@@ -56,7 +56,7 @@ def test_line_colour_defaults_to_muted_grey_and_follows_a_role():
 
 def test_a_curved_arrow_bends_by_the_given_share(sheet):
     draw_curved_arrow(sheet.axes, BOOK_STYLE, (1, 1), (3, 2), bend=0.3, role="highlight")
-    arrow = next(p for p in sheet.axes.patches if isinstance(p, FancyArrowPatch))
+    arrow = next(patch for patch in sheet.axes.patches if isinstance(patch, FancyArrowPatch))
     assert arrow.get_connectionstyle().rad == pytest.approx(0.3)
     assert hex_of(arrow.get_edgecolor()) == PALETTE.highlight.upper()
 
@@ -79,11 +79,15 @@ def test_leaders_and_lines_are_drawn_solid_or_dashed(sheet):
 def test_a_filled_badge_is_solid_and_a_ring_is_white(sheet):
     sheet.badge((1, 1), "gear")
     sheet.badge((2, 1), "gear", role="highlight", filled=False)
-    solid, ring = [p for p in sheet.axes.patches if isinstance(p, Circle)]
+    solid, ring = [patch for patch in sheet.axes.patches if isinstance(patch, Circle)]
     assert hex_of(solid.get_facecolor()) == PALETTE.subject.upper()
     assert hex_of(ring.get_facecolor()) == PALETTE.background.upper()
     assert hex_of(ring.get_edgecolor()) == PALETTE.highlight.upper()
-    glyphs = [t for t in sheet.axes.texts if str(t.get_fontproperties().get_file()).endswith("bootstrap-icons.ttf")]
+    glyphs = [
+        drawn
+        for drawn in sheet.axes.texts
+        if str(drawn.get_fontproperties().get_file()).endswith("bootstrap-icons.ttf")
+    ]
     assert len(glyphs) == 2
 
 
@@ -103,7 +107,7 @@ def test_a_card_is_white_with_an_edge_or_a_pale_tint_without_one(sheet):
 
 def test_a_pill_is_fully_rounded_and_labelled(sheet):
     pill = draw_pill(sheet.axes, BOOK_STYLE, (1, 1, 1.5, 0.4), "MAE 0.81", role="support")
-    assert isinstance(pill, FancyBboxPatch) and "MAE 0.81" in [t.get_text() for t in sheet.axes.texts]
+    assert isinstance(pill, FancyBboxPatch) and "MAE 0.81" in [drawn.get_text() for drawn in sheet.axes.texts]
     assert pill.get_boxstyle().rounding_size == pytest.approx(0.2)
 
 
@@ -128,7 +132,7 @@ def test_the_plot_area_draws_frame_line_points_and_title(sheet):
     area.title("(a) Load", "Net of PV")
     axis_lines, data_line = sheet.axes.lines[:2], sheet.axes.lines[2]
     assert len(axis_lines) == 2 and hex_of(data_line.get_color()) == PALETTE.highlight.upper()
-    labels = [t.get_text() for t in sheet.axes.texts]
+    labels = [drawn.get_text() for drawn in sheet.axes.texts]
     assert labels == ["Hour", "Load", "(a) Load", "Net of PV"]
     assert len(sheet.axes.collections) == 1
 
@@ -136,17 +140,19 @@ def test_the_plot_area_draws_frame_line_points_and_title(sheet):
 def test_a_gradient_is_vector_bands_that_run_from_start_to_end(sheet):
     limits = (sheet.axes.get_xlim(), sheet.axes.get_ylim())
     draw_gradient(sheet.axes, (0, 0, 6, 3), "#000000", "#FFFFFF", steps=10)
-    bands = [p for p in sheet.axes.patches if isinstance(p, Rectangle)]
+    bands = [patch for patch in sheet.axes.patches if isinstance(patch, Rectangle)]
     assert len(bands) == 10
     assert hex_of(bands[0].get_facecolor()) == "#000000" and hex_of(bands[-1].get_facecolor()) == "#FFFFFF"
-    assert sum(b.get_height() for b in bands) == pytest.approx(3.0)
+    assert sum(block.get_height() for block in bands) == pytest.approx(3.0)
     assert (sheet.axes.get_xlim(), sheet.axes.get_ylim()) == limits
 
 
 def test_a_horizontal_gradient_splits_the_width(sheet):
     draw_gradient(sheet.axes, (1, 0, 4, 3), "#000000", "#FFFFFF", vertical=False, steps=4)
-    bands = [p for p in sheet.axes.patches if isinstance(p, Rectangle)]
-    assert sum(b.get_width() for b in bands) == pytest.approx(4.0) and bands[0].get_height() == pytest.approx(3.0)
+    bands = [patch for patch in sheet.axes.patches if isinstance(patch, Rectangle)]
+    assert sum(block.get_width() for block in bands) == pytest.approx(4.0) and bands[0].get_height() == pytest.approx(
+        3.0
+    )
 
 
 def test_a_gradient_needs_two_steps(sheet):
@@ -187,7 +193,7 @@ def test_a_layout_scales_every_length():
     layout = flow_layout(["a", "b"], width=3.0, title="T")
     bigger = layout.scaled(25.4)
     assert bigger.width == pytest.approx(3.0 * 25.4) and bigger.title == "T"
-    assert bigger.blocks[1].box == pytest.approx(tuple(v * 25.4 for v in layout.blocks[1].box))
+    assert bigger.blocks[1].box == pytest.approx(tuple(value * 25.4 for value in layout.blocks[1].box))
     assert bigger.links[0].points[1][0] == pytest.approx(layout.links[0].points[1][0] * 25.4)
     assert layout.scaled(1.0) == layout and isinstance(bigger, Layout)
 
@@ -205,12 +211,17 @@ def block_labels_inside(figure) -> list[bool]:
     FigureCanvasAgg(figure)
     renderer = figure.canvas.get_renderer()
     axes = figure.axes[0]
-    blocks = [p for p in axes.patches if isinstance(p, FancyBboxPatch)]
+    blocks = [patch for patch in axes.patches if isinstance(patch, FancyBboxPatch)]
     inside = []
     for text in axes.texts:
         box = text.get_window_extent(renderer).transformed(axes.transData.inverted())
         owner = next(
-            (b for b in blocks if b.get_x() <= box.x0 + 1e-6 and box.x1 <= b.get_x() + b.get_width() + 1e-6), None
+            (
+                block
+                for block in blocks
+                if block.get_x() <= box.x0 + 1e-6 and box.x1 <= block.get_x() + block.get_width() + 1e-6
+            ),
+            None,
         )
         if owner is None:  # a title or an arrow label belongs to no block
             continue
@@ -225,18 +236,18 @@ def test_the_same_layout_looks_the_same_on_an_inch_and_a_millimetre_canvas():
     millimetre = pw.canvas(5.0 * 25.4, layout.height * 25.4, unit="mm")
     millimetre.place(layout)
     assert all(block_labels_inside(inch.figure)) and all(block_labels_inside(millimetre.figure))
-    inch_blocks = [p for p in inch.axes.patches if isinstance(p, FancyBboxPatch)]
-    millimetre_blocks = [p for p in millimetre.axes.patches if isinstance(p, FancyBboxPatch)]
+    inch_blocks = [patch for patch in inch.axes.patches if isinstance(patch, FancyBboxPatch)]
+    millimetre_blocks = [patch for patch in millimetre.axes.patches if isinstance(patch, FancyBboxPatch)]
     assert len(inch_blocks) == len(millimetre_blocks) == 2
     for first, second in zip(inch_blocks, millimetre_blocks, strict=True):
         assert second.get_width() == pytest.approx(first.get_width() * 25.4)
-    assert [t.get_text() for t in inch.axes.texts] == [t.get_text() for t in millimetre.axes.texts]
+    assert [drawn.get_text() for drawn in inch.axes.texts] == [drawn.get_text() for drawn in millimetre.axes.texts]
 
 
 def test_builders_draw_into_a_millimetre_axes():
     page = pw.canvas(158, 60, unit="mm")
     pw.flow(["Data", "Model"], width=3.0, axes=page.axes, origin=(10, 10), scale=25.4, title="Panel")
-    blocks = [p for p in page.axes.patches if isinstance(p, FancyBboxPatch)]
+    blocks = [patch for patch in page.axes.patches if isinstance(patch, FancyBboxPatch)]
     assert blocks[0].get_x() > 10 and blocks[0].get_width() > 25.4
     assert all(block_labels_inside(page.figure))
 
@@ -263,16 +274,16 @@ def test_crop_keeps_one_panel_at_its_authored_scale_and_drops_the_rest():
     figure = page.crop((0, 60, 0, 40))
     assert figure.get_size_inches() == pytest.approx((60 / 25.4, 40 / 25.4))
     assert page.axes.get_xlim() == (0, 60)
-    kept = [t.get_text() for t in page.axes.texts]
+    kept = [drawn.get_text() for drawn in page.axes.texts]
     assert "Left block" in " ".join(kept).replace("\n", " ")
-    assert not any("Right" in t for t in kept) and not any(t.startswith("(") for t in kept)
+    assert not any("Right" in drawn for drawn in kept) and not any(drawn.startswith("(") for drawn in kept)
 
 
 def test_crop_can_keep_tags_and_enlarge_the_drawing():
     page = drawn_panels()
     page.crop((0, 60, 0, 40), zoom=2.0, drop_tags=False)
     assert page.figure.get_size_inches() == pytest.approx((2 * 60 / 25.4, 2 * 40 / 25.4))
-    assert any(t.get_text().startswith("(a)") for t in page.axes.texts)
+    assert any(drawn.get_text().startswith("(a)") for drawn in page.axes.texts)
 
 
 @pytest.mark.parametrize("box", [(10, 10, 0, 5), (10, 5, 0, 5), (0, 5, 5, 5), (0, 5, 6, 5)])

@@ -18,15 +18,18 @@ __all__ = [
     "__version__",
     "bar",
     "canvas",
+    "contrast",
     "current_backend",
     "current_style",
     "dumbbell",
     "figure_size",
     "flow",
+    "flowchart",
     "heatmap",
     "line",
     "metrics",
     "preset",
+    "procedure",
     "reset",
     "save",
     "stack",
@@ -58,7 +61,7 @@ def __getattr__(name: str) -> Any:
         from pweza import tables
 
         return getattr(tables, name)
-    if name in ("canvas", "flow", "stack"):
+    if name in ("canvas", "contrast", "flow", "flowchart", "procedure", "stack"):
         from pweza import diagrams
 
         return getattr(diagrams, name)

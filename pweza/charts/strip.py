@@ -19,14 +19,14 @@ class StripSpec:
     """What a strip chart draws.
 
     Attributes:
-        x: Column of the categories.
-        y: Column of the observations.
-        categories: The values of ``x`` in order of first appearance.
+        group: Column of the categories.
+        value: Column of the observations.
+        categories: The values of ``group`` in order of first appearance.
         seed: Seed of the horizontal scatter of the dots.
     """
 
-    x: str
-    y: str
+    group: str
+    value: str
     categories: list[str]
     seed: int
 
@@ -47,17 +47,17 @@ def jittered_positions(frame: pd.DataFrame, spec: StripSpec) -> pd.DataFrame:
         [1, 2]
     """
     index = {name: number for number, name in enumerate(spec.categories, start=1)}
-    position = frame[spec.x].astype(str).map(index)
+    position = frame[spec.group].astype(str).map(index)
     scatter = np.random.default_rng(spec.seed).uniform(-JITTER, JITTER, len(frame))
     return pd.DataFrame(
-        {"position": position.to_numpy(), "scattered": position.to_numpy() + scatter, "y": frame[spec.y].to_numpy()}
+        {"position": position.to_numpy(), "scattered": position.to_numpy() + scatter, "y": frame[spec.value].to_numpy()}
     )
 
 
 def strip(
     frame: pd.DataFrame,
-    x: str,
-    y: str,
+    group: str,
+    value: str,
     *,
     seed: int = 0,
     title: str | None = None,
@@ -67,15 +67,15 @@ def strip(
     backend: str | None = None,
     style: str | Style | None = None,
 ) -> Any:
-    """Draw each observation of ``y`` as a dot above its category in ``x``, with a bar at each mean.
+    """Draw each observation of ``value`` as a dot above its category in ``group``, with a bar at each mean.
 
     The dots are grey context and the means are in the highlight colour, so the eye goes to the comparison.
     The dots are scattered sideways with a seeded generator, so a figure is identical on every run.
 
     Args:
         frame: The data, one row per observation.
-        x: Column of the categories, left to right in order of first appearance.
-        y: Column of the observations.
+        group: Column of the categories, left to right in order of first appearance.
+        value: Column of the observations.
         seed: Seed of the sideways scatter.
         title: The figure title.
         xlabel: The horizontal axis title; the capitalised column name by default, ``""`` to hide it.
@@ -93,17 +93,17 @@ def strip(
     """
     setup = prepare(
         frame,
-        {"x": x, "y": y},
+        {"group": group, "value": value},
         title=title,
         xlabel=xlabel,
         ylabel=ylabel,
-        default_x=column_title(x),
-        default_y=column_title(y),
+        default_horizontal=column_title(group),
+        default_vertical=column_title(value),
         size=size,
         backend=backend,
         style=style,
     )
-    spec = StripSpec(x, y, first_seen(frame[x]), seed)
+    spec = StripSpec(group, value, first_seen(frame[group]), seed)
     return draw_matplotlib(setup, frame, spec) if setup.backend == "matplotlib" else draw_grammar(setup, frame, spec)
 
 
@@ -124,7 +124,10 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: StripSpec) -> Any
     means = (
         dots.groupby("position", as_index=False)["y"]
         .mean()
-        .assign(left=lambda m: m["position"] - MEAN_HALF_WIDTH, right=lambda m: m["position"] + MEAN_HALF_WIDTH)
+        .assign(
+            left=lambda summary: summary["position"] - MEAN_HALF_WIDTH,
+            right=lambda summary: summary["position"] + MEAN_HALF_WIDTH,
+        )
     )
     plot = grammar.ggplot() + grammar.geom_point(
         grammar.aes(x="scattered", y="y"), data=dots, color=palette.grey_dark, size=grammar.point_size(2.2), alpha=0.8

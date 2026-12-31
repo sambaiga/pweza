@@ -11,13 +11,13 @@ from itertools import pairwise
 from matplotlib.axes import Axes
 from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch, Rectangle
 
-from pweza.diagrams.components import Layout
 from pweza.diagrams.icons import draw_icon
 from pweza.diagrams.layout import wrap_text
 from pweza.engines.pyplot import installed_families
 from pweza.style import Style
 
-ROLES = ("subject", "highlight", "support", "grey")
+ROLES = ("subject", "highlight", "support", "muted", "grey")
+PALETTE_FIELDS = {"muted": "grey_dark"}  # roles whose palette field has another name
 FILL_TINT = 0.88  # share of white in a block's fill, so areas stay pale
 EDGE_TINT = 0.45  # share of white in a block's edge
 ACCENT_WIDTH = 0.05
@@ -27,8 +27,6 @@ LABEL_OFFSET = 0.06  # distance of an arrow's label from the line, inches
 SIDE_LABEL_OFFSET = 0.08
 CHIP_RADIUS = 0.09
 SUBTITLE_DROP = 0.17  # distance from a title's baseline to its subtitle, inches
-HEADER_INSET = 0.05
-HEADER_RISE = 0.2  # distance from the top of a diagram down to its title's baseline, inches
 ARROW_HEAD = 7
 ICON_COLUMN = 0.38  # width kept free on the left of a wide block for its icon, inches
 ICON_STRIP = 0.45  # height kept free at the top of a narrow block for its icon, inches
@@ -37,7 +35,7 @@ WIDE_BLOCK = 2.5  # a block this many times wider than tall carries its icon at 
 
 
 def role_colour(style: Style, role: str) -> str:
-    """The colour of a role of a diagram: ``subject``, ``highlight``, ``support`` or ``grey``.
+    """The colour of a role of a diagram: ``subject``, ``highlight``, ``support``, ``muted`` or ``grey``.
 
     Args:
         style: The style whose palette to read.
@@ -47,7 +45,7 @@ def role_colour(style: Style, role: str) -> str:
         The colour.
 
     Raises:
-        ValueError: If ``role`` is not one of the four diagram roles.
+        ValueError: If ``role`` is not a diagram role.
 
     Examples:
         >>> from pweza.style import BOOK_STYLE
@@ -56,7 +54,31 @@ def role_colour(style: Style, role: str) -> str:
     """
     if role not in ROLES:
         raise ValueError(f"unknown diagram role {role!r}; choose one of {', '.join(ROLES)}")
-    return getattr(style.palette, role)
+    return getattr(style.palette, PALETTE_FIELDS.get(role, role))
+
+
+def role_tint(style: Style, role: str, amount: float) -> str:
+    """A diagram role's colour mixed towards white, for fills under marks.
+
+    Args:
+        style: The style whose palette to read.
+        role: A diagram role.
+        amount: Share of white, from 0 to 1.
+
+    Returns:
+        The tinted colour.
+
+    Raises:
+        ValueError: If ``role`` is not a diagram role.
+
+    Examples:
+        >>> from pweza.style import BOOK_STYLE
+        >>> role_tint(BOOK_STYLE, "muted", 1.0)
+        '#FFFFFF'
+    """
+    if role not in ROLES:
+        raise ValueError(f"unknown diagram role {role!r}; choose one of {', '.join(ROLES)}")
+    return style.palette.role_tint(PALETTE_FIELDS.get(role, role), amount)
 
 
 def draw_block(
@@ -99,8 +121,8 @@ def draw_block(
         height,
         boxstyle=f"round,pad=0,rounding_size={ROUNDING * scale}",
         linewidth=0.7,
-        edgecolor=palette.role_tint(role, EDGE_TINT),
-        facecolor=palette.role_tint(role, FILL_TINT),
+        edgecolor=role_tint(style, role, EDGE_TINT),
+        facecolor=role_tint(style, role, FILL_TINT),
         zorder=2,
     )
     axes.add_patch(patch)
@@ -143,6 +165,7 @@ def draw_arrow(
     label: str | None = None,
     fontsize: float | None = None,
     scale: float = 1.0,
+    role: str | None = None,
 ) -> None:
     """A thin arrow through the points with straight segments and its head on the last one.
 
@@ -153,6 +176,7 @@ def draw_arrow(
         label: Text above the first segment, in muted text.
         fontsize: Font size of the label; the style's base size less three by default.
         scale: Axes units in one inch.
+        role: Colour role of the arrow; muted grey by default.
 
     Raises:
         ValueError: If fewer than two points are given, or a segment is neither horizontal nor vertical.
@@ -162,7 +186,7 @@ def draw_arrow(
     for (x0, y0), (x1, y1) in pairwise(points):
         if x0 != x1 and y0 != y1:
             raise ValueError(f"the segment {(x0, y0)} to {(x1, y1)} is neither horizontal nor vertical")
-    colour = style.palette.grey_dark
+    colour = style.palette.grey_dark if role is None else role_colour(style, role)
     for start, end in pairwise(points[:-1]):
         axes.plot([start[0], end[0]], [start[1], end[1]], color=colour, lw=0.8, zorder=1, solid_capstyle="butt")
     axes.add_patch(
@@ -277,25 +301,3 @@ def draw_header(
             ha="left",
             va="baseline",
         )
-
-
-def draw_layout(axes: Axes, style: Style, layout: Layout, *, scale: float = 1.0) -> None:
-    """Draw a layout's blocks, arrows and heading onto any axes.
-
-    This is the one entry point other libraries need: compute a layout (or build your own ``Layout``), then draw it
-    on an axes you own, in your own style.
-
-    Args:
-        axes: The axes to draw on.
-        style: The style to draw.
-        layout: The blocks and arrows to draw, already in the axes' units (see ``Layout.scaled``).
-        scale: Axes units in one inch.
-    """
-    for item in layout.blocks:
-        draw_block(axes, style, item.box, item.text, role=item.role, icon=item.icon, scale=scale)
-    for link in layout.links:
-        draw_arrow(axes, style, link.points, label=link.label, scale=scale)
-    if layout.title:
-        left, bottom = layout.origin
-        position = (left + HEADER_INSET * scale, bottom + layout.height - HEADER_RISE * scale)
-        draw_header(axes, style, position, layout.title, layout.subtitle, scale=scale)

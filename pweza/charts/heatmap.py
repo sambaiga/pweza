@@ -18,16 +18,16 @@ class HeatmapSpec:
     """What a heatmap draws.
 
     Attributes:
-        x: Column of the horizontal categories.
-        y: Column of the vertical categories.
+        horizontal: Column of the horizontal categories.
+        vertical: Column of the vertical categories.
         value: Column of the tile values.
-        columns: The values of ``x`` in order of first appearance.
-        rows: The values of ``y`` in order of first appearance, first row on top.
+        columns: The values of ``horizontal`` in order of first appearance.
+        rows: The values of ``vertical`` in order of first appearance, first row on top.
         decimals: Digits after the decimal point in the printed numbers; ``None`` prints no numbers.
     """
 
-    x: str
-    y: str
+    horizontal: str
+    vertical: str
     value: str
     columns: list[str]
     rows: list[str]
@@ -36,8 +36,8 @@ class HeatmapSpec:
 
 def heatmap(
     frame: pd.DataFrame,
-    x: str,
-    y: str,
+    horizontal: str,
+    vertical: str,
     value: str,
     *,
     decimals: int | None = 2,
@@ -48,15 +48,15 @@ def heatmap(
     backend: str | None = None,
     style: str | Style | None = None,
 ) -> Any:
-    """Draw ``value`` as a tile for each pair of ``x`` and ``y``, darker for larger values.
+    """Draw ``value`` as a tile for each pair of ``horizontal`` and ``vertical``, darker for larger values.
 
     The tiles run from a pale tint to the subject colour, and each number is printed in ink or white,
     whichever reads better on its tile. Give one row for each pair.
 
     Args:
         frame: The data, one row per tile.
-        x: Column of the horizontal categories, left to right in order of first appearance.
-        y: Column of the vertical categories, top to bottom in order of first appearance.
+        horizontal: Column of the horizontal categories, left to right in order of first appearance.
+        vertical: Column of the vertical categories, top to bottom in order of first appearance.
         value: Column of the tile values.
         decimals: Digits shown in each tile; ``None`` shows no numbers.
         title: The figure title.
@@ -75,17 +75,19 @@ def heatmap(
     """
     setup = prepare(
         frame,
-        {"x": x, "y": y, "value": value},
+        {"horizontal": horizontal, "vertical": vertical, "value": value},
         title=title,
         xlabel=xlabel,
         ylabel=ylabel,
-        default_x=column_title(x),
-        default_y=column_title(y),
+        default_horizontal=column_title(horizontal),
+        default_vertical=column_title(vertical),
         size=size,
         backend=backend,
         style=style,
     )
-    spec = HeatmapSpec(x, y, value, first_seen(frame[x]), first_seen(frame[y]), decimals)
+    spec = HeatmapSpec(
+        horizontal, vertical, value, first_seen(frame[horizontal]), first_seen(frame[vertical]), decimals
+    )
     return draw_matplotlib(setup, frame, spec) if setup.backend == "matplotlib" else draw_grammar(setup, frame, spec)
 
 
@@ -122,7 +124,7 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: HeatmapSpec) -> A
     """
     grammar = Grammar(setup.backend)
     palette = setup.style.palette
-    plot = grammar.ggplot(frame, grammar.aes(x=spec.x, y=spec.y))
+    plot = grammar.ggplot(frame, grammar.aes(x=spec.horizontal, y=spec.vertical))
     plot = plot + grammar.geom_tile(grammar.aes(fill=spec.value), color=palette.background, size=1.0)
     if spec.decimals is not None:
         shown = frame.assign(
@@ -155,7 +157,7 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: HeatmapSpec) -
     from pweza.engines import pyplot
 
     palette = setup.style.palette
-    keyed = frame.assign(column_key=frame[spec.x].astype(str), row_key=frame[spec.y].astype(str))
+    keyed = frame.assign(column_key=frame[spec.horizontal].astype(str), row_key=frame[spec.vertical].astype(str))
     grid = keyed.pivot(index="row_key", columns="column_key", values=spec.value).loc[spec.rows, spec.columns]  # noqa: PD010 - pivot, unlike pivot_table, rejects duplicate tiles
     colours = (
         text_colours(pd.Series(grid.to_numpy().ravel()), palette.ink, palette.background).to_numpy().reshape(grid.shape)

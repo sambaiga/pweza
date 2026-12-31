@@ -85,8 +85,8 @@ def smallest_distance(colours: list[str]) -> float:
         raise ValueError("at least two colours are needed")
     deficiencies: list[str | None] = [None, *DEFICIENCIES]
     return min(
-        colour_distance(a, b, deficiency)
-        for i, a in enumerate(colours)
-        for b in colours[i + 1 :]
+        colour_distance(first, second, deficiency)
+        for position, first in enumerate(colours)
+        for second in colours[position + 1 :]
         for deficiency in deficiencies
     )

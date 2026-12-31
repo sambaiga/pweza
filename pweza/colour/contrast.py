@@ -54,8 +54,10 @@ def lightness(colour: str) -> float:
         >>> round(lightness("#FFFFFF"))
         100
     """
-    y = luminance(colour)
-    return float(116 * np.cbrt(y) - 16) if y > 0.008856 else float(903.3 * y)
+    relative_luminance = luminance(colour)
+    if relative_luminance > 0.008856:
+        return float(116 * np.cbrt(relative_luminance) - 16)
+    return float(903.3 * relative_luminance)
 
 
 def darken_to_contrast(colour: str, background: str, minimum: float) -> str:

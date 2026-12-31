@@ -37,7 +37,7 @@ def test_the_current_engine_is_used_when_none_is_given(day):
 
 
 def test_a_missing_column_names_the_columns_the_frame_has(day):
-    with pytest.raises(MissingColumnError, match="x column 'time' is not in the frame; its columns are hour"):
+    with pytest.raises(MissingColumnError, match="horizontal column 'time' is not in the frame; its columns are hour"):
         pw.line(day, "time", "load")
 
 

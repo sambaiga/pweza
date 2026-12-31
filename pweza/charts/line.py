@@ -17,8 +17,8 @@ class LineSpec:
     """What a line chart draws.
 
     Attributes:
-        x: Horizontal axis column.
-        y: Vertical axis column.
+        horizontal: Horizontal axis column.
+        vertical: Vertical axis column.
         by: Column naming the lines, or ``None`` for one line.
         lower: Lower edge column of the band, or ``None``.
         upper: Upper edge column of the band, or ``None``.
@@ -26,8 +26,8 @@ class LineSpec:
         colours: One colour per name, or one colour without ``by``.
     """
 
-    x: str
-    y: str
+    horizontal: str
+    vertical: str
     by: str | None
     lower: str | None
     upper: str | None
@@ -37,8 +37,8 @@ class LineSpec:
 
 def line(
     frame: pd.DataFrame,
-    x: str,
-    y: str,
+    horizontal: str,
+    vertical: str,
     *,
     by: str | None = None,
     lower: str | None = None,
@@ -51,15 +51,15 @@ def line(
     backend: str | None = None,
     style: str | Style | None = None,
 ) -> Any:
-    """Draw ``y`` against ``x`` as a line, one line per value of ``by``, with an optional band.
+    """Draw ``vertical`` against ``horizontal`` as a line, one line per value of ``by``, with an optional band.
 
     Use it for a series over time or over a horizon. Give ``lower`` and ``upper`` to shade an interval, for
     example a forecast interval; the band is drawn in the palette's band colour behind the lines.
 
     Args:
         frame: The data, one row per point, in plotting order.
-        x: Column of the horizontal axis, numeric or datetime.
-        y: Column of the vertical axis.
+        horizontal: Column of the horizontal axis, numeric or datetime.
+        vertical: Column of the vertical axis.
         by: Column whose values name the lines; at most four.
         lower: Column of the lower edge of the band; needs ``upper``.
         upper: Column of the upper edge of the band; needs ``lower``.
@@ -83,19 +83,19 @@ def line(
         raise UnsupportedFeatureError("a band needs both lower and upper")
     setup = prepare(
         frame,
-        {"x": x, "y": y, "by": by, "lower": lower, "upper": upper},
+        {"horizontal": horizontal, "vertical": vertical, "by": by, "lower": lower, "upper": upper},
         title=title,
         xlabel=xlabel,
         ylabel=ylabel,
-        default_x=column_title(x),
-        default_y=column_title(y),
+        default_horizontal=column_title(horizontal),
+        default_vertical=column_title(vertical),
         size=size,
         backend=backend,
         style=style,
     )
     names = first_seen(frame[by]) if by else []
     chosen = list(colours) if colours else list(setup.style.palette.categories(max(len(names), 1)))
-    spec = LineSpec(x, y, by, lower, upper, names, chosen)
+    spec = LineSpec(horizontal, vertical, by, lower, upper, names, chosen)
     return draw_matplotlib(setup, frame, spec) if setup.backend == "matplotlib" else draw_grammar(setup, frame, spec)
 
 
@@ -113,7 +113,7 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> Any:
     grammar = Grammar(setup.backend)
     plot = grammar.ggplot()
     if spec.lower:
-        edges = {"x": spec.x, "ymin": spec.lower, "ymax": spec.upper}
+        edges = {"x": spec.horizontal, "ymin": spec.lower, "ymax": spec.upper}
         if spec.by:
             edges["group"] = spec.by
         band = grammar.geom_ribbon(
@@ -126,14 +126,18 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> Any:
         plot = plot + band
     width = setup.style.line_width
     if spec.by:
-        lines = grammar.geom_line(grammar.aes(x=spec.x, y=spec.y, color=spec.by), data=frame, size=width)
+        lines = grammar.geom_line(
+            grammar.aes(x=spec.horizontal, y=spec.vertical, color=spec.by), data=frame, size=width
+        )
         plot = (
             plot
             + lines
             + grammar.scale_color_manual(values=spec.colours, limits=spec.names, labels=capitalised(spec.names))
         )
     else:
-        plot = plot + grammar.geom_line(grammar.aes(x=spec.x, y=spec.y), data=frame, color=spec.colours[0], size=width)
+        plot = plot + grammar.geom_line(
+            grammar.aes(x=spec.horizontal, y=spec.vertical), data=frame, color=spec.colours[0], size=width
+        )
     return grammar.finish(plot, setup.style, setup.titles, setup.width, setup.height, legend=bool(spec.by))
 
 
@@ -157,14 +161,16 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> A
         for (name, part), colour in zip(groups, spec.colours, strict=False):
             if spec.lower and spec.upper:
                 axes.fill_between(
-                    part[spec.x],
+                    part[spec.horizontal],
                     part[spec.lower],
                     part[spec.upper],
                     color=setup.style.palette.band,
                     alpha=0.8,
                     linewidth=0,
                 )
-            axes.plot(part[spec.x], part[spec.y], color=colour, label=capitalised([name])[0] if name else None)
+            axes.plot(
+                part[spec.horizontal], part[spec.vertical], color=colour, label=capitalised([name])[0] if name else None
+            )
         pyplot.apply_titles(axes, setup.titles)
         if spec.by:
             pyplot.legend_below(axes, len(spec.names))

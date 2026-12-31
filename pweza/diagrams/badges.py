@@ -4,7 +4,7 @@ from matplotlib.axes import Axes
 from matplotlib.patches import Circle, FancyBboxPatch
 
 from pweza.diagrams.icons import draw_icon
-from pweza.diagrams.shapes import FILL_TINT, ROUNDING, role_colour
+from pweza.diagrams.shapes import FILL_TINT, ROUNDING, role_colour, role_tint
 from pweza.engines.pyplot import installed_families
 from pweza.style import Style
 
@@ -14,6 +14,10 @@ BADGE_LINE_WIDTH = 1.2
 CARD_LINE_WIDTH = 0.6
 PILL_LINE_WIDTH = 1.0
 PILL_ROUNDING = 0.5  # share of the pill's height
+GROUP_TINT = 0.96
+GROUP_NAME_INSET = 0.1  # inches
+GROUP_NAME_DROP = 0.09  # inches from the top edge to the centre of the name
+DASH_PATTERN = (0, (3, 2))
 
 
 def draw_badge(
@@ -86,7 +90,7 @@ def draw_card(
         box[2],
         box[3],
         boxstyle=f"round,pad=0,rounding_size={ROUNDING * scale}",
-        facecolor=palette.background if role is None else palette.role_tint(role, FILL_TINT),
+        facecolor=palette.background if role is None else role_tint(style, role, FILL_TINT),
         edgecolor=palette.rule if role is None else "none",
         linewidth=CARD_LINE_WIDTH,
         zorder=1,
@@ -140,4 +144,48 @@ def draw_pill(
         va="center",
         zorder=3,
     )
+    return patch
+
+
+def draw_group(
+    axes: Axes, style: Style, box: tuple[float, float, float, float], name: str = "", *, scale: float = 1.0
+) -> FancyBboxPatch:
+    """A dashed outline with a pale tint around shapes that belong together, named at its top left.
+
+    Args:
+        axes: The canvas axes.
+        style: The style to draw.
+        box: Left, bottom, width and height, in axes units.
+        name: Text at the top left inside the outline; none by default.
+        scale: Axes units in one inch.
+
+    Returns:
+        The outline's patch.
+    """
+    palette = style.palette
+    patch = FancyBboxPatch(
+        (box[0], box[1]),
+        box[2],
+        box[3],
+        boxstyle=f"round,pad=0,rounding_size={ROUNDING * scale}",
+        facecolor=role_tint(style, "muted", GROUP_TINT),
+        edgecolor=palette.grey,
+        linewidth=CARD_LINE_WIDTH,
+        linestyle=DASH_PATTERN,
+        zorder=1,
+    )
+    axes.add_patch(patch)
+    if name:
+        axes.text(
+            box[0] + GROUP_NAME_INSET * scale,
+            box[1] + box[3] - GROUP_NAME_DROP * scale,
+            name,
+            fontsize=style.base_size - 3,
+            fontfamily=installed_families(style),
+            fontweight="bold",
+            color=palette.subject,
+            ha="left",
+            va="center",
+            zorder=5,
+        )
     return patch
