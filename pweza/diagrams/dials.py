@@ -64,7 +64,14 @@ def gauge_layout(
         raise ValueError(f"the band {band} lies outside the span {span}")
 
     def angle(reading: float) -> float:
-        """Degrees anticlockwise from the right for a reading: the low end is at the left."""
+        """Degrees anticlockwise from the right for a reading: the low end is at the left.
+
+        Args:
+            reading: A value on the scale.
+
+        Returns:
+            The angle in degrees, 180 at the low end and 0 at the high end.
+        """
         return 180.0 - 180.0 * (reading - low) / (high - low)
 
     radius = width / 2 - MARGIN
