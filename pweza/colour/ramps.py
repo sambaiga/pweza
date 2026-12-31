@@ -141,3 +141,32 @@ def diverging(low: str, high: str, steps: int = 7, middle: str = "#FFFFFF") -> l
         raise ValueError("steps must be odd and at least 3")
     half = steps // 2 + 1
     return [*ramp(low, middle, half)[:-1], check_hex(middle), *ramp(middle, high, half)[1:]]
+
+
+def sample(colours: Sequence[str], share: float) -> str:
+    """The colour at a position along a scale whose anchors are spread evenly, mixed in OKLab.
+
+    A tile of a heatmap is drawn by the engine from the same anchors, so this is the colour a reader sees there and
+    the one a label on the tile must contrast with.
+
+    Args:
+        colours: The anchors of the scale, at least two.
+        share: Position from 0 (first anchor) to 1 (last); values outside are clipped.
+
+    Returns:
+        The colour as a hex string.
+
+    Raises:
+        ValueError: If fewer than two anchors are given.
+
+    Examples:
+        >>> sample(["#000000", "#FFFFFF"], 0.0), sample(["#000000", "#FFFFFF"], 1.0)
+        ('#000000', '#FFFFFF')
+    """
+    if len(colours) < 2:
+        raise ValueError("a scale needs at least two colours")
+    position = float(np.clip(share, 0.0, 1.0)) * (len(colours) - 1)
+    index = min(int(position), len(colours) - 2)
+    fraction = position - index
+    low, high = to_oklab(colours[index]), to_oklab(colours[index + 1])
+    return from_oklab(low + (high - low) * fraction)
