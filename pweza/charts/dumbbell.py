@@ -27,6 +27,10 @@ class DumbbellSpec:
     rows: list[str]
 
 
+ROW_HEIGHT = 0.3  # inches of plotting area for each row of a dumbbell
+MINIMUM_HEIGHT = 1.2  # inches, so that two rows are not squashed
+
+
 def dumbbell(
     frame: pd.DataFrame,
     label: str,
@@ -36,7 +40,8 @@ def dumbbell(
     title: str | None = None,
     xlabel: str = "Value",
     ylabel: str = "",
-    size: str = "column",
+    size: str | float = "column",
+    aspect: float | None = None,
     backend: str | None = None,
     style: str | Style | None = None,
 ) -> Any:
@@ -53,7 +58,9 @@ def dumbbell(
         title: The figure title.
         xlabel: The horizontal axis title; ``""`` hides it.
         ylabel: The vertical axis title; hidden by default, because the row names speak for themselves.
-        size: ``"column"``, ``"half"``, ``"slide"`` or ``"phone"``.
+        size: A size name (``"column"``, ``"two_thirds"``, ``"half"``, ``"third"``, ``"slide"`` or ``"phone"``) or
+            a fraction of the text width.
+        aspect: Width over height of the plotting area; the style's aspect for this chart when omitted.
         backend: ``"letsplot"``, ``"plotnine"`` or ``"matplotlib"``; the current engine when omitted.
         style: A preset name or ``Style``; the current style when omitted.
 
@@ -75,6 +82,9 @@ def dumbbell(
         size=size,
         backend=backend,
         style=style,
+        kind="cloud",
+        aspect=aspect,
+        plot_height=None if aspect else max(frame[label].nunique() * ROW_HEIGHT, MINIMUM_HEIGHT),
     )
     spec = DumbbellSpec(label, left, right, first_seen(frame[label]))
     return draw_matplotlib(setup, frame, spec) if setup.backend == "matplotlib" else draw_grammar(setup, frame, spec)
@@ -123,7 +133,7 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: DumbbellSpec) 
     palette = setup.style.palette
     ordered = frame.assign(key=frame[spec.label].astype(str)).set_index("key").loc[spec.rows]
     positions = list(range(len(spec.rows) - 1, -1, -1))
-    with pyplot.styled_figure(setup.style, setup.width, setup.height) as (figure, axes):
+    with pyplot.styled_figure(setup.style, setup.width, setup.height, setup.panel) as (figure, axes):
         axes.hlines(positions, ordered[spec.left], ordered[spec.right], color=palette.grey, linewidth=2, zorder=1)
         axes.scatter(ordered[spec.left], positions, s=60, color=palette.grey, label=column_title(spec.left), zorder=3)
         axes.scatter(

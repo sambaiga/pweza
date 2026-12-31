@@ -49,7 +49,7 @@ def test_a_band_needs_both_edges(day):
 def test_an_unknown_engine_or_size_is_refused_with_the_valid_names(day):
     with pytest.raises(UnknownChoiceError, match="choose one of letsplot, plotnine, matplotlib"):
         pw.line(day, "hour", "load", backend="bokeh")
-    with pytest.raises(UnknownChoiceError, match="choose one of column, half, slide, phone"):
+    with pytest.raises(UnknownChoiceError, match="choose one of column, two_thirds, half, third, slide, phone"):
         pw.line(day, "hour", "load", size="poster", backend="matplotlib")
 
 

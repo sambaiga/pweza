@@ -63,7 +63,8 @@ def strip(
     title: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
-    size: str = "column",
+    size: str | float = "column",
+    aspect: float | None = None,
     backend: str | None = None,
     style: str | Style | None = None,
 ) -> Any:
@@ -80,7 +81,9 @@ def strip(
         title: The figure title.
         xlabel: The horizontal axis title; the capitalised column name by default, ``""`` to hide it.
         ylabel: The vertical axis title; the capitalised column name by default, ``""`` to hide it.
-        size: ``"column"``, ``"half"``, ``"slide"`` or ``"phone"``.
+        size: A size name (``"column"``, ``"two_thirds"``, ``"half"``, ``"third"``, ``"slide"`` or ``"phone"``) or
+            a fraction of the text width.
+        aspect: Width over height of the plotting area; the style's aspect for this chart when omitted.
         backend: ``"letsplot"``, ``"plotnine"`` or ``"matplotlib"``; the current engine when omitted.
         style: A preset name or ``Style``; the current style when omitted.
 
@@ -102,6 +105,8 @@ def strip(
         size=size,
         backend=backend,
         style=style,
+        aspect=aspect,
+        kind="strip",
     )
     spec = StripSpec(group, value, first_seen(frame[group]), seed)
     return draw_matplotlib(setup, frame, spec) if setup.backend == "matplotlib" else draw_grammar(setup, frame, spec)
@@ -157,7 +162,7 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: StripSpec) -> 
     palette = setup.style.palette
     dots = jittered_positions(frame, spec)
     means = dots.groupby("position")["y"].mean()
-    with pyplot.styled_figure(setup.style, setup.width, setup.height) as (figure, axes):
+    with pyplot.styled_figure(setup.style, setup.width, setup.height, setup.panel) as (figure, axes):
         axes.scatter(dots["scattered"], dots["y"], s=14, color=palette.grey_dark, alpha=0.8)
         axes.hlines(
             means.to_numpy(),

@@ -25,6 +25,7 @@ LETSPLOT_TEXT_LAYER_SCALE = 0.75
 LETSPLOT_POINT_SCALE = 1.25
 #: A small marker of a numeric size is drawn about this many times smaller by lets-plot than by plotnine.
 LETSPLOT_SMALL_MARKER_SCALE = 0.45
+PLOTNINE_SMALL_MARKER_SCALE = 0.5
 #: A line of one numeric size looks as heavy as a matplotlib line this many times wider, in points.
 GRAMMAR_LINE_RATIO = 1.5
 
@@ -118,12 +119,12 @@ class Grammar:
             panel_grid_minor=blank,
             panel_grid_major_x=blank,
             panel_grid_major_y=major_y,
-            axis_text=self.element_text(color=palette.grey_dark, size=style.base_size * unit, family=style.font),
-            axis_title=self.element_text(color=palette.ink, size=(style.base_size + 1) * unit, family=style.font),
+            axis_text=self.element_text(color=palette.grey_dark, size=style.label_size * unit, family=style.font),
+            axis_title=self.element_text(color=palette.ink, size=style.label_size * unit, family=style.font),
             axis_line=self.element_line(color=palette.grey, size=0.5),
             legend_position="bottom" if legend else "none",
             legend_title=blank,
-            legend_text=self.element_text(color=palette.ink, size=style.base_size * unit, family=style.font),
+            legend_text=self.element_text(color=palette.ink, size=style.note_size * unit, family=style.font),
             plot_title=self.element_text(
                 color=palette.ink, size=style.title_size * unit, family=style.heading_font, **bold
             ),
@@ -156,10 +157,10 @@ class Grammar:
             The value to pass as ``size`` to ``geom_point``.
 
         Examples:
-            >>> Grammar("plotnine").marker_size(2.2)
-            2.2
+            >>> Grammar("plotnine").marker_size(2.0)
+            1.0
         """
-        return points * LETSPLOT_SMALL_MARKER_SCALE if self.pixels else points
+        return points * LETSPLOT_SMALL_MARKER_SCALE if self.pixels else points * PLOTNINE_SMALL_MARKER_SCALE
 
     @property
     def hollow_circle(self) -> int | str:

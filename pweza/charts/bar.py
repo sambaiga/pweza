@@ -45,7 +45,8 @@ def bar(
     title: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
-    size: str = "column",
+    size: str | float = "column",
+    aspect: float | None = None,
     backend: str | None = None,
     style: str | Style | None = None,
 ) -> Any:
@@ -62,7 +63,9 @@ def bar(
         title: The figure title.
         xlabel: The horizontal axis title; the capitalised column name by default, ``""`` to hide it.
         ylabel: The vertical axis title; the capitalised column name by default, ``""`` to hide it.
-        size: ``"column"``, ``"half"``, ``"slide"`` or ``"phone"``.
+        size: A size name (``"column"``, ``"two_thirds"``, ``"half"``, ``"third"``, ``"slide"`` or ``"phone"``) or
+            a fraction of the text width.
+        aspect: Width over height of the plotting area; the style's aspect for this chart when omitted.
         backend: ``"letsplot"``, ``"plotnine"`` or ``"matplotlib"``; the current engine when omitted.
         style: A preset name or ``Style``; the current style when omitted.
 
@@ -84,6 +87,9 @@ def bar(
         size=size,
         backend=backend,
         style=style,
+        aspect=aspect,
+        kind="bar",
+        legend=bool(by),
     )
     names = first_seen(frame[by]) if by else []
     chosen = list(colours) if colours else list(setup.style.palette.categories(max(len(names), 1)))
@@ -132,7 +138,7 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: BarSpec) -> An
     positions = np.arange(len(spec.categories))
     groups = spec.names or [""]
     width = GROUP_WIDTH / len(groups)
-    with pyplot.styled_figure(setup.style, setup.width, setup.height) as (figure, axes):
+    with pyplot.styled_figure(setup.style, setup.width, setup.height, setup.panel) as (figure, axes):
         for index, (name, colour) in enumerate(zip(groups, spec.colours, strict=False)):
             part = frame[frame[spec.by].astype(str) == name] if spec.by else frame
             heights = (

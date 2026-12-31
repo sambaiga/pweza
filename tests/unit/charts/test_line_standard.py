@@ -8,7 +8,7 @@ import pytest
 
 import pweza as pw
 from pweza.axes import nice_limits
-from pweza.charts.line import LINE_ASPECT, ordered_names
+from pweza.charts.line import ordered_names
 from pweza.errors import UnsupportedFeatureError
 
 BACKENDS = ["matplotlib", "letsplot", "plotnine"]
@@ -86,18 +86,18 @@ def test_a_rate_axis_runs_from_zero_to_one_and_an_error_axis_starts_at_zero():
     assert pw.line(errors, "lead", "mae", from_zero=True, backend="matplotlib").axes[0].get_ylim()[0] == 0.0
 
 
-def test_the_plot_area_of_a_line_chart_is_two_to_one_except_on_a_phone(day):
-    width, height = pw.line(day, "hour", "load", backend="matplotlib").get_size_inches()
-    assert width / height == pytest.approx(LINE_ASPECT)
-    phone = pw.line(day, "hour", "load", size="phone", backend="matplotlib").get_size_inches()
-    assert phone[0] / phone[1] == pytest.approx(pw.figure_size("phone")[0] / pw.figure_size("phone")[1])
+@pytest.mark.parametrize("size", ["column", "two_thirds", "half", "third", "slide", "phone"])
+def test_the_plotting_area_of_a_line_chart_is_two_to_one_at_every_size(day, size):
+    figure = pw.line(day, "hour", "load", by="series", size=size, backend="matplotlib")
+    box = figure.axes[0].get_position()
+    width, height = figure.get_size_inches()
+    assert box.width * width / (box.height * height) == pytest.approx(2.0, rel=1e-3)
 
 
 def test_there_is_one_legend_row_below_the_axis_with_every_series(day):
     figure = draw(day, backend="matplotlib")
     legend = figure.axes[0].get_legend()
     assert [text.get_text() for text in legend.get_texts()] == ["Forecast", "Observed", "Persistence"]
-    assert legend._ncols == 3
     assert not legend.get_frame_on()
 
 

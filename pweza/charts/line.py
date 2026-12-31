@@ -1,7 +1,7 @@
 """The line chart: one or several series over an ordered axis, with an optional band and reference lines."""
 
 from collections.abc import Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import Any
 
 import pandas as pd
@@ -12,7 +12,6 @@ from pweza.engines.grammar import Grammar
 from pweza.errors import UnsupportedFeatureError
 from pweza.style import Style
 
-LINE_ASPECT = 2.0  # width over height of a line chart's plot, after the book
 MARKER_SIZE = 3.0  # diameter in points of a hollow observation marker
 MARKER_EDGE = 0.5  # points
 REFERENCE_PATTERN = "dotted"
@@ -67,7 +66,8 @@ def line(
     title: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
-    size: str = "column",
+    size: str | float = "column",
+    aspect: float | None = None,
     backend: str | None = None,
     style: str | Style | None = None,
 ) -> Any:
@@ -94,7 +94,9 @@ def line(
         title: The figure title.
         xlabel: The horizontal axis title; the capitalised column name by default, ``""`` to hide it.
         ylabel: The vertical axis title; the capitalised column name by default, ``""`` to hide it.
-        size: ``"column"``, ``"half"``, ``"slide"`` or ``"phone"``.
+        size: A size name (``"column"``, ``"two_thirds"``, ``"half"``, ``"third"``, ``"slide"`` or ``"phone"``) or
+            a fraction of the text width.
+        aspect: Width over height of the plotting area; the style's aspect for this chart when omitted.
         backend: ``"letsplot"``, ``"plotnine"`` or ``"matplotlib"``; the current engine when omitted.
         style: A preset name or ``Style``; the current style when omitted.
 
@@ -119,8 +121,10 @@ def line(
         size=size,
         backend=backend,
         style=style,
+        aspect=aspect,
+        kind="line",
+        legend=bool(by),
     )
-    setup = replace(setup, height=setup.width / LINE_ASPECT) if size != "phone" else setup
     names = ordered_names(first_seen(frame[by]) if by else [], subject)
     for group, listed in (("subject", [subject] if subject else []), ("dashed", dashed), ("points", points)):
         unknown = [name for name in listed if name not in names]
@@ -273,7 +277,7 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> A
     from pweza.engines import pyplot
 
     style = setup.style
-    with pyplot.styled_figure(style, setup.width, setup.height) as (figure, axes):
+    with pyplot.styled_figure(style, setup.width, setup.height, setup.panel) as (figure, axes):
         groups = (
             [(name, frame[frame[spec.by].astype(str) == name]) for name in spec.names] if spec.by else [("", frame)]
         )

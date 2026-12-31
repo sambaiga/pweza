@@ -44,7 +44,8 @@ def heatmap(
     title: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
-    size: str = "column",
+    size: str | float = "column",
+    aspect: float | None = None,
     backend: str | None = None,
     style: str | Style | None = None,
 ) -> Any:
@@ -62,7 +63,9 @@ def heatmap(
         title: The figure title.
         xlabel: The horizontal axis title; the capitalised column name by default, ``""`` to hide it.
         ylabel: The vertical axis title; the capitalised column name by default, ``""`` to hide it.
-        size: ``"column"``, ``"half"``, ``"slide"`` or ``"phone"``.
+        size: A size name (``"column"``, ``"two_thirds"``, ``"half"``, ``"third"``, ``"slide"`` or ``"phone"``) or
+            a fraction of the text width.
+        aspect: Width over height of the plotting area; the style's aspect for this chart when omitted.
         backend: ``"letsplot"``, ``"plotnine"`` or ``"matplotlib"``; the current engine when omitted.
         style: A preset name or ``Style``; the current style when omitted.
 
@@ -84,11 +87,33 @@ def heatmap(
         size=size,
         backend=backend,
         style=style,
+        aspect=aspect or cell_aspect(frame[horizontal].nunique(), frame[vertical].nunique()),
     )
     spec = HeatmapSpec(
         horizontal, vertical, value, first_seen(frame[horizontal]), first_seen(frame[vertical]), decimals
     )
     return draw_matplotlib(setup, frame, spec) if setup.backend == "matplotlib" else draw_grammar(setup, frame, spec)
+
+
+CELL_SHAPE = 1.7  # width over height of a labelled cell, wide enough for a three-decimal number
+CELL_ASPECTS = (1.0, 3.0)  # the flattest and the tallest matrix the chart draws
+
+
+def cell_aspect(columns: int, rows: int) -> float:
+    """Width over height of the plotting area of a matrix whose cells are wider than they are tall.
+
+    Args:
+        columns: Number of columns.
+        rows: Number of rows.
+
+    Returns:
+        The aspect, kept between one and three so a long matrix stays readable.
+
+    Examples:
+        >>> cell_aspect(8, 4)
+        3.0
+    """
+    return min(max(columns * CELL_SHAPE / max(rows, 1), CELL_ASPECTS[0]), CELL_ASPECTS[1])
 
 
 def text_colours(values: pd.Series, ink: str, light: str) -> pd.Series:
@@ -165,7 +190,7 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: HeatmapSpec) -
     colour_map = LinearSegmentedColormap.from_list(
         "pweza", [palette.role_tint("subject", LIGHT_TILE_TINT), palette.subject]
     )
-    with pyplot.styled_figure(setup.style, setup.width, setup.height) as (figure, axes):
+    with pyplot.styled_figure(setup.style, setup.width, setup.height, setup.panel) as (figure, axes):
         axes.imshow(grid.to_numpy(), cmap=colour_map, aspect="auto")
         if spec.decimals is not None:
             for row, column in np.ndindex(grid.shape):

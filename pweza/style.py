@@ -1,9 +1,14 @@
 """A style: the palette, fonts and sizes of every figure, and the presets that name them."""
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 from pweza.errors import UnknownChoiceError
 from pweza.palette import BOOK, PWEZA, Palette
+
+#: Width over height of the plotting area of each kind of chart, after the book's figures. A line chart is wide so
+#: that a trend reads at a shallow slope; a cloud of points is closer to a square; a matrix and a dumbbell take their
+#: height from their rows, so they are sized separately.
+DEFAULT_ASPECTS: dict[str, float] = {"line": 2.0, "bar": 1.6, "strip": 1.8, "cloud": 1.5}
 
 
 @dataclass(frozen=True, slots=True)
@@ -16,8 +21,12 @@ class Style:
         font: Font family of body text, labels and ticks.
         heading_font: Font family of titles and panel tags.
         fallback: Fonts tried when ``font`` is not installed, in order.
-        base_size: Size in points of tick and legend text.
+        base_size: Size in points of the text of diagrams and tables.
+        label_size: Size in points of axis titles and tick labels, as printed at ``"column"`` width.
+        note_size: Size in points of legends and annotations.
         title_size: Size in points of titles.
+        aspects: Width over height of the plotting area of each kind of chart (``line``, ``bar``, ``strip``,
+            ``cloud``); a chart's ``aspect`` argument overrides it.
         line_width: Width in points of data lines.
         subject_width: Width in points of the one subject line of a panel.
         second_width: Width in points of a second series, drawn dashed.
@@ -32,13 +41,16 @@ class Style:
     heading_font: str = "Jost"
     fallback: tuple[str, ...] = ("Helvetica Neue", "Arial", "sans-serif")
     base_size: float = 10.0
-    title_size: float = 12.0
+    label_size: float = 8.0
+    note_size: float = 7.0
+    title_size: float = 9.5
     line_width: float = 1.0
     subject_width: float = 1.7
     second_width: float = 0.85
     context_width: float = 0.5
     point_size: float = 3.0
     grid: bool = False
+    aspects: dict[str, float] = field(default_factory=lambda: dict(DEFAULT_ASPECTS))
 
     def __post_init__(self) -> None:
         """Check that sizes are positive.
@@ -46,8 +58,10 @@ class Style:
         Raises:
             ValueError: If a size or width is not positive.
         """
-        for field in (
+        for name in (
             "base_size",
+            "label_size",
+            "note_size",
             "title_size",
             "line_width",
             "subject_width",
@@ -55,8 +69,11 @@ class Style:
             "context_width",
             "point_size",
         ):
-            if getattr(self, field) <= 0:
-                raise ValueError(f"{field} must be positive, got {getattr(self, field)}")
+            if getattr(self, name) <= 0:
+                raise ValueError(f"{name} must be positive, got {getattr(self, name)}")
+        for kind, ratio in self.aspects.items():
+            if ratio <= 0:
+                raise ValueError(f"the aspect of {kind!r} must be positive, got {ratio}")
 
     def modified(self, **changes: object) -> "Style":
         """A copy with some fields changed, leaving this style as it is.
@@ -77,17 +94,58 @@ class Style:
         """
         return replace(self, **changes)  # type: ignore[arg-type]
 
+    def scaled(self, factor: float) -> "Style":
+        """A copy whose type is ``factor`` times as large, for a figure printed larger or smaller than a page.
+
+        Line weights stay as they are: a heavier line on a slide comes from the size, not from the scale.
+
+        Args:
+            factor: The multiplier of the type sizes; 1 returns an equal style.
+
+        Returns:
+            The scaled style.
+
+        Raises:
+            ValueError: If ``factor`` is not positive.
+
+        Examples:
+            >>> from pweza.style import BOOK_STYLE
+            >>> BOOK_STYLE.scaled(2.0).label_size
+            16.0
+        """
+        if factor <= 0:
+            raise ValueError(f"factor must be positive, got {factor}")
+        return replace(
+            self,
+            base_size=self.base_size * factor,
+            label_size=self.label_size * factor,
+            note_size=self.note_size * factor,
+            title_size=self.title_size * factor,
+        )
+
 
 BOOK_STYLE = Style(name="book", palette=BOOK)
 PWEZA_STYLE = Style(name="pweza", palette=PWEZA, font="Inter", heading_font="Poppins")
-PRESETS: dict[str, Style] = {style.name: style for style in (BOOK_STYLE, PWEZA_STYLE)}
+#: The thesis figures: serif type at the body size of the page, a smaller legend, and a plot area a little squarer.
+THESIS_STYLE = Style(
+    name="thesis",
+    palette=BOOK,
+    font="Times New Roman",
+    heading_font="Times New Roman",
+    fallback=("DejaVu Serif", "serif"),
+    label_size=10.0,
+    note_size=8.0,
+    title_size=10.0,
+    aspects={**DEFAULT_ASPECTS, "line": 1.7},
+)
+PRESETS: dict[str, Style] = {style.name: style for style in (BOOK_STYLE, PWEZA_STYLE, THESIS_STYLE)}
 
 
 def preset(name: str) -> Style:
     """The preset style of a name.
 
     Args:
-        name: ``"book"`` or ``"pweza"``.
+        name: ``"book"``, ``"pweza"`` or ``"thesis"``.
 
     Returns:
         The style.
