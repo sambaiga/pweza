@@ -1,4 +1,4 @@
-.PHONY: help sync hooks lint fmt typecheck test deps docker-build check
+.PHONY: help sync hooks lint fmt typecheck test deps layers docker-build check
 
 help:  ## Show the targets
 	@grep -E '^[a-z-]+:.*##' Makefile | sed 's/:.*##/\t/'
@@ -26,7 +26,10 @@ test:  ## Run the tests with coverage
 deps:  ## Unused and missing dependencies
 	uv run deptry .
 
+layers:  ## Imports point one way (import-linter contracts in pyproject.toml)
+	uv run lint-imports
+
 docker-build:  ## Build the lightweight image (docker/Dockerfile)
 	docker build $(DOCKER_FLAGS) -f docker/Dockerfile -t pweza .
 
-check: lint typecheck deps test  ## Everything CI runs
+check: lint typecheck deps layers test  ## Everything CI runs

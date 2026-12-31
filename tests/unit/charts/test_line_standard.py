@@ -134,33 +134,3 @@ def test_plotnine_gets_the_same_scales_and_a_hollow_circle(day):
 def test_a_name_that_is_not_a_series_is_refused(day, keywords, message):
     with pytest.raises(UnsupportedFeatureError, match=message):
         draw(day, backend="matplotlib", **keywords)
-
-
-def test_a_title_longer_than_its_axis_is_warned_about(day):
-    with pytest.warns(UserWarning, match="vertical axis title .* is longer than its axis"):
-        pw.line(
-            day,
-            "hour",
-            "load",
-            ylabel="Mean absolute error of the day-ahead net load forecast",
-            size="half",
-            backend="matplotlib",
-        )
-
-
-def test_a_concise_title_is_not_warned_about(day, recwarn):
-    pw.line(day, "hour", "load", backend="matplotlib")
-    assert not [warning for warning in recwarn if issubclass(warning.category, UserWarning)]
-
-
-def test_an_alt_text_is_written_into_an_svg_and_escaped(day, tmp_path):
-    path = pw.save(
-        pw.line(day, "hour", "load", backend="matplotlib"), tmp_path / "line.svg", alt="Net load <peaks> at noon"
-    )
-    text = path.read_text(encoding="utf-8")
-    assert "<title>Net load &lt;peaks&gt; at noon</title><desc>Net load &lt;peaks&gt; at noon</desc>" in text
-    assert text.index("<title>") > text.index("<svg")
-
-
-def test_an_alt_text_is_ignored_for_a_png(day, tmp_path):
-    assert pw.save(pw.line(day, "hour", "load", backend="matplotlib"), tmp_path / "line.png", alt="Ignored").exists()

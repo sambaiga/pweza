@@ -1,4 +1,9 @@
-"""pweza: one standard for figures, tables and diagrams, drawn with lets-plot, plotnine or matplotlib."""
+"""pweza: one standard for figures, tables and diagrams, drawn with lets-plot, plotnine or matplotlib.
+
+The package is layered, lowest first: ``colour`` (pure numpy), ``palette`` and ``typefaces``, ``style``, ``sizes``,
+``labels`` and ``axes``, ``settings``, ``engines``, ``export``, then ``charts``, ``tables`` and ``diagrams``. An import
+never points up the list; ``make layers`` checks it.
+"""
 
 from importlib.metadata import PackageNotFoundError, version
 from typing import Any

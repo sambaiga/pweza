@@ -62,6 +62,7 @@ dev = [
     "great-tables>=0.17",
     "pillow>=13.0.0",
     "cairosvg>=2.9.1",
+    "import-linter>=2.18",
 ]
 docs = [
     "myst-nb>=1.2.0",
@@ -165,3 +166,29 @@ tag_format = "v$version"
 version_scheme = "semver"
 update_changelog_on_bump = true
 style = "keepachangelog"
+
+# Imports point one way, from the drawing layers down to the colour maths. A lower layer never imports a higher one.
+[tool.importlinter]
+root_package = "pweza"
+include_external_packages = false
+
+[[tool.importlinter.contracts]]
+name = "Layers: colour maths, then palette and style, then sizes, then engines, then charts, tables and diagrams"
+type = "layers"
+layers = [
+    "pweza.charts | pweza.tables | pweza.diagrams",
+    "pweza.export",
+    "pweza.engines",
+    "pweza.settings",
+    "pweza.sizes | pweza.labels | pweza.axes",
+    "pweza.style",
+    "pweza.palette | pweza.typefaces",
+    "pweza.colour",
+]
+exhaustive = false
+
+[[tool.importlinter.contracts]]
+name = "The colour maths needs only numpy"
+type = "forbidden"
+source_modules = ["pweza.colour"]
+forbidden_modules = ["pweza.palette", "pweza.style", "pweza.engines", "pweza.charts", "pweza.diagrams", "pweza.tables"]
