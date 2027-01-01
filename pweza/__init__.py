@@ -18,6 +18,7 @@ from pweza.charts import (
     heatmap,
     line,
     pit_ecdf,
+    ridgeline,
     significance,
     strip,
 )
@@ -57,6 +58,7 @@ __all__ = [
     "preset",
     "procedure",
     "reset",
+    "ridgeline",
     "save",
     "significance",
     "stack",

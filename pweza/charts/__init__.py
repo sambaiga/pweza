@@ -8,6 +8,7 @@ from pweza.charts.dumbbell import dumbbell
 from pweza.charts.fan import fan
 from pweza.charts.heatmap import heatmap
 from pweza.charts.line import line
+from pweza.charts.ridgeline import ridgeline
 from pweza.charts.significance import significance
 from pweza.charts.strip import strip
 
@@ -21,6 +22,7 @@ __all__ = [
     "heatmap",
     "line",
     "pit_ecdf",
+    "ridgeline",
     "significance",
     "strip",
 ]

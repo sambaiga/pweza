@@ -7,6 +7,7 @@ All notable changes. The format follows [Keep a Changelog](https://keepachangelo
 
 ### Added
 
+- `pw.ridgeline`: one density ridge for each group, ordered by median with a dashed median line, an optional `band=` for the region that matters and a column printing the share of each group inside it.
 - `spans=` and `notes=` on `pw.line` and `pw.fan` shade a window of the horizontal axis in a pale wash of the highlight colour and write halo text at data positions; `reference=` draws dotted levels and is also on `pw.bar` and `pw.strip`. `ticks="hours"` gives the ticks of one day.
 - A validated dark palette and the `night` preset (`pw.NIGHT`, `pw.preset("night")`): subject and highlight re-stepped into the dark lightness band, a danger colour apart from every category, pale ink, and washes for bands and fills. `Palette.wash` mixes towards the background, `Palette.dark` says whether it is dark, `Palette.readable` lightens text on a dark surface, and `colour.lighten_to_contrast` is the counterpart of `darken_to_contrast`.
 - `pw.significance`: a matrix of pairwise tests where a tile is blue when the row method is significantly better, orange when significantly worse and light grey when the pair cannot be told apart, with the adjusted p-value printed on it; the diagonal is empty.

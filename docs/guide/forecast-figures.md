@@ -100,6 +100,21 @@ pw.density(samples, "load", by="sky", unit="kW", xlabel="Net load at 14:00, kW",
 :class: pw-figure
 ```
 
+## The error across levels of the grid
+
+`pw.ridgeline` stacks one density for each group and orders them by median, the highest at the top, with a dashed
+line at each median. `band=` shades the region that matters, such as the errors a decision can tolerate, and a column
+at the right prints the share of each group inside it. Rows with no value are named in the error, not smoothed.
+
+```python
+pw.ridgeline(errors, "error", "level", band=(-0.5, 0.5), xlabel="Forecast error, kW", size="half")
+```
+
+```{image} ../_static/guide/forecast-ridgeline.svg
+:alt: Four stacked density ridges of forecast error, wide for households and narrow for substations, with the tolerable band shaded and the share inside it printed
+:class: pw-figure
+```
+
 ## Methods against a reference
 
 `pw.change_bars` compares methods with one reference on one measure. The name of the reference sits above the zero

@@ -25,6 +25,7 @@ REFERENCED = (
     "forecast-bars",
     "forecast-widths",
     "forecast-density",
+    "forecast-ridgeline",
     "forecast-heads",
     "forecast-levels",
     "forecast-dispersion",
