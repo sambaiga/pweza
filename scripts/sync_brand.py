@@ -14,7 +14,7 @@ import yaml
 
 TARGET = Path(__file__).resolve().parents[1] / "pweza" / "brand" / "tokens.py"
 DEFAULT_BRAND = Path(__file__).resolve().parents[2] / "kinyonga" / "brand" / "brand.yml"
-HEADER = '"""Colour tokens of the book family, generated from the kinyonga brand file: do not edit by hand."""\n'
+HEADER = '"""Colour tokens of the standard preset, generated from the kinyonga brand file: do not edit by hand."""\n'
 #: The tokens pweza uses; the brand file holds many more that only documents need.
 REQUIRED_TOKENS = (
     "white", "ink", "ink-2", "slate", "slate-light", "rule", "panel", "blue", "blue-deep", "blue-soft", "orange",

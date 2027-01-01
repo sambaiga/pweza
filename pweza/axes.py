@@ -60,7 +60,7 @@ def nice_limits(
     floor: float | None = None,
     cap: float | None = None,
 ) -> AxisLimits:
-    """Limits and ticks for the data of an axis, after the book's rule.
+    """Limits and ticks for the data of an axis, by rule.
 
     With ``low`` and ``high`` the data's extremes, each widened by ``padding`` of the range, the tick step is a round
     step giving about four intervals; the top is ``high`` rounded up to the step and the bottom ``low`` rounded

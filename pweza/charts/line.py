@@ -84,7 +84,7 @@ def line(
 ) -> Any:
     """Draw ``vertical`` against ``horizontal`` as a line, one line per value of ``by``, with an optional band.
 
-    The book's rules are applied: one subject line at the heavy weight in the subject colour, other series at the
+    The standard rules are applied: one subject line at the heavy weight in the subject colour, other series at the
     light weight, a second series of the same role dashed, observations as small hollow markers, a dotted
     reference line, round limits with about four ticks, and a plot area of about 2:1.
 

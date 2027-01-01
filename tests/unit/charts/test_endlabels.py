@@ -16,7 +16,7 @@ from pweza.errors import UnsupportedFeatureError
 pytestmark = pytest.mark.unit
 
 BACKENDS = ["matplotlib", "letsplot", "plotnine"]
-BOOK = pw.preset("book").palette
+STANDARD = pw.preset("standard").palette
 
 
 @pytest.fixture
@@ -57,19 +57,19 @@ def test_a_negative_gap_is_refused():
 
 
 def test_the_label_of_each_series_is_at_its_last_point_in_its_own_readable_colour(series):
-    colours = list(BOOK.series[:3])
-    labels = end_labels(series, "hour", "load", "series", ["forecast", "observed", "baseline"], colours, BOOK, 0.1)
+    colours = list(STANDARD.series[:3])
+    labels = end_labels(series, "hour", "load", "series", ["forecast", "observed", "baseline"], colours, STANDARD, 0.1)
     assert [label.text for label in labels] == ["Forecast", "Observed", "Baseline"]
     assert [label.x for label in labels] == [9, 9, 9]
     assert [label.y for label in labels] == pytest.approx([39.0, 39.5, 69.0])
-    assert labels[1].colour == BOOK.readable(colours[1])
+    assert labels[1].colour == STANDARD.readable(colours[1])
 
 
 def test_a_series_with_no_value_has_no_label_and_a_missing_last_value_uses_the_last_known(series):
     series.loc[(series["series"] == "forecast") & (series["hour"] == 9), "load"] = np.nan
     without = series[series["series"] != "baseline"]
     labels = end_labels(
-        without, "hour", "load", "series", ["forecast", "observed", "baseline"], ["#000000"] * 3, BOOK, 0.1
+        without, "hour", "load", "series", ["forecast", "observed", "baseline"], ["#000000"] * 3, STANDARD, 0.1
     )
     assert [label.text for label in labels] == ["Forecast", "Observed"]
     assert labels[0].x == 8
@@ -77,7 +77,7 @@ def test_a_series_with_no_value_has_no_label_and_a_missing_last_value_uses_the_l
 
 def test_labels_that_would_touch_are_separated_by_the_gap(series):
     labels = end_labels(
-        series, "hour", "load", "series", ["forecast", "observed", "baseline"], ["#000000"] * 3, BOOK, 2.0
+        series, "hour", "load", "series", ["forecast", "observed", "baseline"], ["#000000"] * 3, STANDARD, 2.0
     )
     assert labels[1].y - labels[0].y == pytest.approx(2.0)
 
@@ -147,7 +147,7 @@ def test_matplotlib_names_each_line_in_readable_ink_and_extends_the_axis(series)
     axes = figure.axes[0]
     texts = {text.get_text(): text for text in axes.texts}
     assert set(texts) == {"Forecast", "Observed", "Baseline"}
-    assert texts["Forecast"].get_color() == BOOK.readable(BOOK.subject)
+    assert texts["Forecast"].get_color() == STANDARD.readable(STANDARD.subject)
     assert axes.get_xlim()[1] > 9
     assert all(tick <= 9 for tick in axes.get_xticks())
 

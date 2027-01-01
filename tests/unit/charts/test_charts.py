@@ -75,7 +75,7 @@ def test_matplotlib_lines_use_the_palette_series_in_order_of_first_appearance(da
     from matplotlib.colors import to_hex
 
     colours = [to_hex(line.get_color()).upper() for line in axes.get_lines()]
-    assert colours == list(pw.BOOK.categories(2))
+    assert colours == list(pw.STANDARD.categories(2))
     assert [text.get_text() for text in axes.get_legend().get_texts()] == ["Observed", "Forecast"]
 
 

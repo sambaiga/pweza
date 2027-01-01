@@ -46,7 +46,7 @@ def simulate(colour: str, deficiency: str) -> str:
 def colour_distance(first: str, second: str, deficiency: str | None = None) -> float:
     """Distance between two colours in OKLab, times 100; with ``deficiency``, as seen with that deficiency.
 
-    The book's rule is a distance of at least 10 for every pair of categories under each of the three deficiencies.
+    The rule is a distance of at least 10 for every pair of categories under each of the three deficiencies.
 
     Args:
         first: A hex colour.

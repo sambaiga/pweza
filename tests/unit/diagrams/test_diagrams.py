@@ -8,7 +8,7 @@ import pytest
 import pweza as pw
 from pweza.diagrams.layout import characters_per_line, share_row, text_height, wrap_text
 from pweza.diagrams.shapes import role_colour
-from pweza.style import BOOK_STYLE
+from pweza.style import STANDARD_STYLE
 
 STEPS = ["Smart meter readings", "Feature engineering", "Quantile regression forest", "Calibrated forecast"]
 
@@ -59,7 +59,7 @@ def test_highlight_uses_the_highlight_colour():
     accents = [patch.get_facecolor() for patch in figure.axes[0].patches if type(patch).__name__ == "Rectangle"]
     from matplotlib.colors import to_hex
 
-    assert [to_hex(colour).upper() for colour in accents].count(BOOK_STYLE.palette.highlight.upper()) == 1
+    assert [to_hex(colour).upper() for colour in accents].count(STANDARD_STYLE.palette.highlight.upper()) == 1
 
 
 def test_arguments_are_checked():
@@ -72,7 +72,7 @@ def test_arguments_are_checked():
     with pytest.raises(ValueError, match="not a step index"):
         pw.flow(["a", "b"], highlight=5)
     with pytest.raises(ValueError, match="unknown diagram role"):
-        role_colour(BOOK_STYLE, "danger")
+        role_colour(STANDARD_STYLE, "danger")
 
 
 def test_arrows_must_be_straight():
@@ -131,7 +131,7 @@ def test_a_layout_moves_and_draws_into_an_axes_the_caller_owns():
     layout = flow_layout(["Data", "Model"], width=3.0, title="Panel")
     shifted = layout.moved(4.5, 0.5)
     assert shifted.blocks[0].box[0] == layout.blocks[0].box[0] + 4.5 and layout.blocks[0].box[0] < 1
-    draw_layout(axes, BOOK_STYLE, shifted)
+    draw_layout(axes, STANDARD_STYLE, shifted)
     returned = pw.flow(["Data", "Model"], width=3.0, axes=axes, origin=(0.2, 0.2))
     assert returned is axes and len([patch for patch in axes.patches if isinstance(patch, FancyBboxPatch)]) == 4
     plt.close(figure)

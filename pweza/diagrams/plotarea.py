@@ -64,8 +64,8 @@ class PlotArea:
             The horizontal and vertical positions on the canvas.
 
         Examples:
-            >>> from pweza.style import BOOK_STYLE
-            >>> area = PlotArea(None, BOOK_STYLE, (1.0, 2.0, 4.0, 2.0), (0.0, 10.0), (0.0, 1.0))
+            >>> from pweza.style import STANDARD_STYLE
+            >>> area = PlotArea(None, STANDARD_STYLE, (1.0, 2.0, 4.0, 2.0), (0.0, 10.0), (0.0, 1.0))
             >>> [values.tolist() for values in area.map([0, 5, 10], [0, 0.5, 1])]
             [[1.0, 3.0, 5.0], [2.0, 3.0, 4.0]]
         """
