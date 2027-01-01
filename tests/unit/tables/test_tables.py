@@ -1,3 +1,4 @@
+import re
 import subprocess
 import sys
 
@@ -31,6 +32,9 @@ def test_table_formats_numbers_and_capitalises(runs):
 def test_table_blank_missing_and_footnote(runs):
     runs.loc[1, "skill"] = float("nan")
     html = table(runs, notes={"mae": "mean absolute error"}, source="Source: test").as_raw_html()
+    found = re.search(r'<div id="([^"]+)"', html)
+    assert found is not None
+    html = html.replace(found.group(1), "")  # the id is random letters, which can spell "nan"
     assert "nan" not in html.lower() and "mean absolute error" in html and "Source: test" in html
 
 

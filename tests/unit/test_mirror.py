@@ -17,7 +17,6 @@ WITHOUT_MIRROR = frozenset(
         "colour/vision.py",
         "diagrams/arrange.py",
         "diagrams/badges.py",
-        "diagrams/builders.py",
         "diagrams/captions.py",
         "diagrams/components.py",
         "diagrams/fills.py",
