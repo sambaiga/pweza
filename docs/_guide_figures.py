@@ -1,0 +1,312 @@
+"""The figures that illustrate the guide pages: one small figure for each feature that a page describes."""
+
+from pathlib import Path
+
+from _gallery import feeder_day, skill_change, skill_matrix
+from matplotlib.patches import Rectangle
+import numpy as np
+import pandas as pd
+
+import pweza as pw
+from pweza.colour import contrast_ratio, simulate
+from pweza.style import DEFAULT_ASPECTS
+
+DEFICIENCIES = ("protanopia", "deuteranopia", "tritanopia")
+
+
+def three_series() -> pd.DataFrame:
+    """Forecast, persistence and observed load of one synthetic feeder day.
+
+    Returns:
+        One row per hour and series.
+    """
+    day = feeder_day()
+    forecast = day[day["series"] == "forecast"]
+    persistence = forecast.assign(
+        series="persistence", load=forecast["load"].shift(3).bfill() + 1.5, lower=None, upper=None
+    )
+    return pd.concat([day, persistence], ignore_index=True)
+
+
+def coverage_by_hour() -> pd.DataFrame:
+    """Empirical coverage of a 90 % interval by hour for two models.
+
+    Returns:
+        One row per tile.
+    """
+    generator = np.random.default_rng(3)
+    hours = [f"{hour:02d}" for hour in range(0, 24, 4)]
+    rows = [
+        (model, hour, float(np.clip(generator.normal(centre, 0.04), 0.7, 1.0)))
+        for model, centre in (("linear", 0.84), ("neural", 0.90))
+        for hour in hours
+    ]
+    return pd.DataFrame(rows, columns=["model", "hour", "coverage"])
+
+
+def line_figures() -> dict[str, object]:
+    """Figures for the line chart options.
+
+    Returns:
+        Figure name to figure.
+    """
+    day = three_series()
+    args = ("hour", "load")
+    common = {"by": "series", "ylabel": "Net load (kW)", "xlabel": "Hour", "size": "half"}
+    return {
+        "line-subject": pw.line(day, *args, subject="forecast", title="One subject line", **common),
+        "line-dashed-points": pw.line(
+            day,
+            *args,
+            subject="forecast",
+            dashed=["persistence"],
+            points=["observed"],
+            title="Dashed and marked",
+            **common,
+        ),
+        "line-interval": pw.line(
+            day[day["series"] != "persistence"],
+            *args,
+            by="series",
+            subject="forecast",
+            lower="lower",
+            upper="upper",
+            title="Interval around the subject",
+            ylabel="Net load (kW)",
+            xlabel="Hour",
+            size="half",
+        ),
+        "line-reference": pw.line(
+            day[day["series"] != "persistence"],
+            *args,
+            by="series",
+            subject="forecast",
+            reference=80.0,
+            title="A reference level",
+            ylabel="Net load (kW)",
+            xlabel="Hour",
+            size="half",
+        ),
+    }
+
+
+def size_figures() -> dict[str, object]:
+    """One chart at the sizes and aspects the guide describes.
+
+    Returns:
+        Figure name to figure.
+    """
+    day = feeder_day()
+    day = day[day["series"] == "forecast"]
+    base = {"ylabel": "Net load (kW)", "xlabel": "Hour", "backend": "matplotlib"}
+    return {
+        "size-half": pw.line(day, "hour", "load", size="half", title="Half of the text width", **base),
+        "size-phone": pw.line(day, "hour", "load", size="phone", title="Phone width", **base),
+        "aspect-tall": pw.line(day, "hour", "load", size="half", aspect=1.2, title="Aspect 1.2, taller", **base),
+        "aspect-wide": pw.line(
+            day, "hour", "load", size="half", aspect=DEFAULT_ASPECTS["line"] * 1.5, title="Aspect 3, wider", **base
+        ),
+    }
+
+
+def heatmap_figures() -> dict[str, object]:
+    """One heatmap for each colour scale.
+
+    Returns:
+        Figure name to figure.
+    """
+    shared = {"xlabel": "Forecast horizon", "ylabel": "", "size": "half"}
+    return {
+        "scale-sequential": pw.heatmap(
+            skill_matrix(), "horizon", "model", "skill", title="Sequential: a magnitude", **shared
+        ),
+        "scale-diverging": pw.heatmap(
+            skill_change(),
+            "horizon",
+            "model",
+            "change",
+            scale="diverging",
+            title="Diverging: a signed change",
+            **shared,
+        ),
+        "scale-coverage": pw.heatmap(
+            coverage_by_hour(),
+            "hour",
+            "model",
+            "coverage",
+            scale="coverage",
+            centre=0.9,
+            title="Coverage against the nominal 0.90",
+            xlabel="Hour",
+            ylabel="",
+            size="half",
+        ),
+        "scale-worst-best": pw.heatmap(
+            skill_matrix(), "horizon", "model", "skill", scale="worst_best", title="Worst to best: a score", **shared
+        ),
+    }
+
+
+def swatch_figure(rows: dict[str, list[str]], title: str, size: str = "column"):
+    """Rows of colour swatches, one row for each named list of colours.
+
+    Args:
+        rows: Row label to its colours.
+        title: The figure title.
+        size: Size name of the figure.
+
+    Returns:
+        A matplotlib figure.
+    """
+    from pweza.engines import pyplot
+    from pweza.settings import current_style
+    from pweza.sizes import figure_size
+
+    style = current_style()
+    width = figure_size(size)[0]
+    height = 0.42 * len(rows) + 0.55
+    columns = 7  # every row has the same cell width, so a short row does not stretch its swatches
+    with pyplot.styled_figure(style, width, height) as (figure, axes):
+        for row, (label, colours) in enumerate(rows.items()):
+            for column, colour in enumerate(colours):
+                axes.add_patch(
+                    Rectangle(
+                        (column, -row),
+                        0.94,
+                        0.82,
+                        facecolor=colour,
+                        edgecolor=style.palette.grey,
+                        linewidth=style.context_width,
+                    )
+                )
+                ink = max(
+                    (style.palette.ink, style.palette.background), key=lambda shade: contrast_ratio(shade, colour)
+                )
+                axes.text(
+                    column + 0.47,
+                    -row + 0.41,
+                    colour.upper(),
+                    ha="center",
+                    va="center",
+                    fontsize=style.note_size * 0.85,
+                    color=ink,
+                )
+            axes.text(
+                -0.2, -row + 0.41, label, ha="right", va="center", fontsize=style.label_size, color=style.palette.ink
+            )
+        axes.set_xlim(-0.2, columns)
+        axes.set_ylim(-len(rows) + 0.7, 1.0)
+        axes.axis("off")
+        figure.subplots_adjust(left=0.2, right=0.99, top=0.84, bottom=0.03)
+        figure.text(
+            0.01,
+            0.94,
+            title,
+            ha="left",
+            va="top",
+            fontsize=style.title_size,
+            color=style.palette.ink,
+            fontweight="semibold",
+        )
+    return figure
+
+
+def palette_figures() -> dict[str, object]:
+    """Swatch figures of the palette, its ramps and what it looks like under colour-vision deficiency.
+
+    Returns:
+        Figure name to figure.
+    """
+    palette = pw.preset("standard").palette
+    categories = list(palette.series)
+    return {
+        "palette-roles": swatch_figure(
+            {
+                "Subject": [palette.subject],
+                "Highlight": [palette.highlight],
+                "Ink": [palette.ink],
+                "Support": [palette.support],
+                "Grey": [palette.grey, palette.grey_dark],
+            },
+            "Roles of the standard preset",
+        ),
+        "palette-ramps": swatch_figure(
+            {
+                "Sequential": pw.colour.sequential(palette.subject, 7),
+                "Diverging": pw.colour.diverging(palette.subject, palette.highlight, 7),
+            },
+            "Ramps in OKLab",
+        ),
+        "palette-vision": swatch_figure(
+            {
+                "Normal": categories,
+                **{name.capitalize(): [simulate(colour, name) for colour in categories] for name in DEFICIENCIES},
+            },
+            "The four categories under colour-vision deficiency",
+        ),
+    }
+
+
+def preset_figures() -> dict[str, object]:
+    """The same line chart in each preset.
+
+    Returns:
+        Figure name to figure.
+    """
+    day = three_series()
+    day = day[day["series"] != "persistence"]
+    return {
+        f"preset-{name}": pw.line(
+            day,
+            "hour",
+            "load",
+            by="series",
+            subject="forecast",
+            style=name,
+            title=f"The {name} preset",
+            ylabel="Net load (kW)",
+            xlabel="Hour",
+            size="half",
+            backend="matplotlib",
+        )
+        for name in ("standard", "pweza", "thesis")
+    }
+
+
+def table_html() -> dict[str, str]:
+    """The HTML of the tables shown in the guide.
+
+    Returns:
+        File name to HTML.
+    """
+    runs = pd.DataFrame(
+        {
+            "model": ["persistence", "linear", "neural"],
+            "mae": [4.21, 3.10, 2.64],
+            "crps": [3.02, 2.35, 1.98],
+            "skill": [0.0, 0.26, 0.37],
+        }
+    )
+    return {
+        "table.html": pw.table(
+            runs, title="Skill by model", stub="model", notes={"mae": "mean absolute error"}
+        ).as_raw_html(),
+        "metrics.html": pw.metrics(
+            runs, lower_is_better=["mae", "crps"], higher_is_better=["skill"], stub="model", title="Best value marked"
+        ).as_raw_html(),
+    }
+
+
+def write_guide_figures(target: Path) -> None:
+    """Write every guide figure as an SVG and every table as an HTML file.
+
+    Args:
+        target: The folder to write into, created when missing.
+    """
+    target.mkdir(parents=True, exist_ok=True)
+    groups = (line_figures, size_figures, heatmap_figures, palette_figures, preset_figures)
+    for group in groups:
+        for name, figure in group().items():
+            pw.save(figure, target / f"{name}.svg")
+    for name, html in table_html().items():
+        (target / name).write_text(html, encoding="utf-8")

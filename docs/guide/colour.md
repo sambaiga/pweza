@@ -20,6 +20,13 @@ simulate("#D62728", "deuteranopia")  # how a deuteranope sees red
 
 A test checks each rule for both presets, so a changed colour that breaks one fails the build.
 
+The four categories of the standard preset as a viewer with each deficiency sees them; the steps in lightness keep them apart even where the hue is lost:
+
+```{image} ../_static/guide/palette-vision.svg
+:alt: The four categorical colours under normal vision, protanopia, deuteranopia and tritanopia
+:class: pw-figure
+```
+
 ## Functions
 
 | Function | Answers |

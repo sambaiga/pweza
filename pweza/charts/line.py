@@ -330,7 +330,10 @@ def series_layers(grammar: Grammar, setup: ChartSetup, frame: pd.DataFrame, spec
     ]
     if marked.any():
         shapes = [grammar.hollow_circle if name in spec.points else grammar.no_shape for name in spec.names]
-        components.append(grammar.guides(color=grammar.guide_legend(override_aes={"shape": shapes})))
+        # lets-plot cannot hide the line stub of a marker key, so the key gets a hairline and a small marker
+        key_size = grammar.line_size(style.context_width * 2) if grammar.pixels else grammar.marker_size(MARKER_SIZE)
+        sizes = [key_size if name in spec.points else width for name, width in zip(spec.names, widths, strict=True)]
+        components.append(grammar.guides(color=grammar.guide_legend(override_aes={"shape": shapes, "size": sizes})))
     if marked.any():
         components.append(
             grammar.geom_point(

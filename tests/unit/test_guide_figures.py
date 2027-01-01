@@ -1,0 +1,52 @@
+"""Tests of the figures that illustrate the guide pages."""
+
+import _guide_figures
+import pytest
+
+pytestmark = pytest.mark.integration
+
+REFERENCED = (
+    "line-subject",
+    "line-dashed-points",
+    "line-interval",
+    "line-reference",
+    "size-half",
+    "size-phone",
+    "aspect-tall",
+    "aspect-wide",
+    "scale-sequential",
+    "scale-diverging",
+    "scale-coverage",
+    "scale-worst-best",
+    "palette-roles",
+    "palette-ramps",
+    "palette-vision",
+    "preset-standard",
+    "preset-pweza",
+    "preset-thesis",
+)
+
+
+def test_every_figure_a_guide_page_shows_is_written_and_every_table_too(tmp_path):
+    _guide_figures.write_guide_figures(tmp_path / "guide")
+    written = {path.name for path in (tmp_path / "guide").iterdir()}
+    assert {f"{name}.svg" for name in REFERENCED} <= written
+    assert {"table.html", "metrics.html"} <= written
+    assert all((tmp_path / "guide" / f"{name}.svg").stat().st_size > 2000 for name in REFERENCED)
+
+
+def test_the_coverage_data_has_the_columns_the_heatmap_uses():
+    frame = _guide_figures.coverage_by_hour()
+    assert {"model", "hour", "coverage"} <= set(frame.columns)
+    assert frame["coverage"].between(0.7, 1.0).all()
+
+
+def test_every_image_a_guide_page_names_is_a_figure_the_generator_writes():
+    from pathlib import Path
+    import re
+
+    pages = Path(__file__).resolve().parents[2] / "docs" / "guide"
+    named = {
+        name for page in pages.glob("*.md") for name in re.findall(r"_static/guide/([\w-]+)\.svg", page.read_text())
+    }
+    assert named <= set(REFERENCED)

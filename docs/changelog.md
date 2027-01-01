@@ -33,6 +33,8 @@ All notable changes. The format follows [Keep a Changelog](https://keepachangelo
 
 ### Changed
 
+- Every guide page shows its features: line options, sizes and aspects, the four heatmap scales, the palette roles and ramps, the palette under colour-vision deficiency, the presets side by side and the tables, drawn when the documentation is built (`docs/_guide_figures.py`). The legend key of a marker series is a small marker on a hairline on lets-plot and a small marker on plotnine.
+
 - The default preset is named `standard` (`pw.STANDARD`, `STANDARD_STYLE`, `pw.preset("standard")`) instead of `book`, and the documentation no longer refers to books.
 
 - `tests/unit/test_mirror.py` fails when a new module has no test module at its mirrored path; the modules that predate the rule are listed and the list may only shrink.
