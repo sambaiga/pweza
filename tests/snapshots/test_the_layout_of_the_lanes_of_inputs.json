@@ -1,0 +1,29 @@
+{
+ "badges": [],
+ "blocks": [],
+ "cards": [],
+ "groups": [],
+ "height": 3.7,
+ "labels": [],
+ "links": [],
+ "origin": [
+  0.0,
+  0.0
+ ],
+ "regions": [
+  {
+   "box": [
+    0.1,
+    0.1,
+    6.8,
+    2.95
+   ],
+   "name": "information"
+  }
+ ],
+ "rules": [],
+ "shapes": [],
+ "subtitle": "",
+ "title": "Inputs",
+ "width": 7.0
+}

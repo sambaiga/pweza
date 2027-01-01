@@ -1,0 +1,129 @@
+{
+ "badges": [
+  {
+   "centre": [
+    1.3,
+    0.9
+   ],
+   "filled": false,
+   "icon": "truck",
+   "role": "subject"
+  },
+  {
+   "centre": [
+    3.7,
+    0.9
+   ],
+   "filled": false,
+   "icon": "building",
+   "role": "subject"
+  }
+ ],
+ "blocks": [],
+ "cards": [],
+ "groups": [],
+ "height": 1.6,
+ "labels": [
+  {
+   "align": "center",
+   "bold": true,
+   "position": [
+    1.3,
+    0.52
+   ],
+   "size": -1.0,
+   "text": "Short term",
+   "tone": "ink",
+   "valign": "top"
+  },
+  {
+   "align": "center",
+   "bold": false,
+   "position": [
+    1.3,
+    0.31
+   ],
+   "size": -3.0,
+   "text": "Weeks",
+   "tone": "muted",
+   "valign": "top"
+  },
+  {
+   "align": "center",
+   "bold": true,
+   "position": [
+    3.7,
+    0.52
+   ],
+   "size": -1.0,
+   "text": "Long term",
+   "tone": "ink",
+   "valign": "top"
+  },
+  {
+   "align": "center",
+   "bold": false,
+   "position": [
+    3.7,
+    0.31
+   ],
+   "size": -3.0,
+   "text": "Years",
+   "tone": "muted",
+   "valign": "top"
+  }
+ ],
+ "links": [
+  {
+   "label": null,
+   "points": [
+    [
+     3.9,
+     0.9
+    ],
+    [
+     4.95,
+     0.9
+    ]
+   ],
+   "role": null
+  }
+ ],
+ "origin": [
+  0.0,
+  0.0
+ ],
+ "regions": [],
+ "rules": [
+  {
+   "dashed": false,
+   "end": [
+    1.1,
+    0.9
+   ],
+   "role": null,
+   "start": [
+    0.05,
+    0.9
+   ],
+   "width": 1.0
+  },
+  {
+   "dashed": false,
+   "end": [
+    3.5,
+    0.9
+   ],
+   "role": null,
+   "start": [
+    1.5,
+    0.9
+   ],
+   "width": 1.0
+  }
+ ],
+ "shapes": [],
+ "subtitle": "",
+ "title": null,
+ "width": 5.0
+}

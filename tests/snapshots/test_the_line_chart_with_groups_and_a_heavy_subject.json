@@ -1,0 +1,197 @@
+{
+ "data_meta": {},
+ "ggsize": {
+  "height": 361,
+  "width": 630
+ },
+ "guides": {
+  "x": {
+   "title": "Hour"
+  },
+  "y": {
+   "title": "Load"
+  }
+ },
+ "kind": "plot",
+ "layers": [
+  {
+   "data": "    hour      load     lower     upper    series\n0      0  5.000000  4.000000  6.000000  observed\n1      1  5.517638  4.517638  6.517638  observed\n2      2  6.000000  5.000000  7.000000  observed\n3      3  6.414214  5.414214  7.414214  observed\n4      4  6.732051  5.732051  7.732051  observed\n5      5  6.931852  5.931852  7.931852  observed\n6      6  7.000000  6.000000  8.000000  observed\n7      7  6.931852  5.931852  7.931852  observed\n8      8  6.732051  5.732051  7.732051  observed\n9      9  6.414214  5.414214  7.414214  observed\n10    10  6.000000  5.000000  7.000000  observed\n11    11  5.517638  4.517638  6.517638  observed\n12    12  5.000000  4.000000  6.000000  observed\n13    13  4.482362  3.482362  5.482362  observed\n14    14  4.000000  3.000000  5.000000  observed\n15    15  3.585786  2.585786  4.585786  observed\n16    16  3.267949  2.267949  4.267949  observed\n17    17  3.068148  2.068148  4.068148  observed\n18    18  3.000000  2.000000  4.000000  observed\n19    19  3.068148  2.068148  4.068148  observed\n20    20  3.267949  2.267949  4.267949  observed\n21    21  3.585786  2.585786  4.585786  observed\n22    22  4.000000  3.000000  5.000000  observed\n23    23  4.482362  3.482362  5.482362  observed\n24     0  5.300000  4.300000  6.300000  forecast\n25     1  5.817638  4.817638  6.817638  forecast\n26     2  6.300000  5.300000  7.300000  forecast\n27     3  6.714214  5.714214  7.714214  forecast\n28     4  7.032051  6.032051  8.032051  forecast\n29     5  7.231852  6.231852  8.231852  forecast\n30     6  7.300000  6.300000  8.300000  forecast\n31     7  7.231852  6.231852  8.231852  forecast\n32     8  7.032051  6.032051  8.032051  forecast\n33     9  6.714214  5.714214  7.714214  forecast\n34    10  6.300000  5.300000  7.300000  forecast\n35    11  5.817638  4.817638  6.817638  forecast\n36    12  5.300000  4.300000  6.300000  forecast\n37    13  4.782362  3.782362  5.782362  forecast\n38    14  4.300000  3.300000  5.300000  forecast\n39    15  3.885786  2.885786  4.885786  forecast\n40    16  3.567949  2.567949  4.567949  forecast\n41    17  3.368148  2.368148  4.368148  forecast\n42    18  3.300000  2.300000  4.300000  forecast\n43    19  3.368148  2.368148  4.368148  forecast\n44    20  3.567949  2.567949  4.567949  forecast\n45    21  3.885786  2.885786  4.885786  forecast\n46    22  4.300000  3.300000  5.300000  forecast\n47    23  4.782362  3.782362  5.782362  forecast",
+   "data_meta": {
+    "series_annotations": [
+     {
+      "column": "hour",
+      "type": "int"
+     },
+     {
+      "column": "load",
+      "type": "float"
+     },
+     {
+      "column": "lower",
+      "type": "float"
+     },
+     {
+      "column": "upper",
+      "type": "float"
+     },
+     {
+      "column": "series",
+      "type": "str"
+     }
+    ]
+   },
+   "geom": "line",
+   "mapping": {
+    "color": "series",
+    "linetype": "series",
+    "size": "series",
+    "x": "hour",
+    "y": "load"
+   }
+  }
+ ],
+ "mapping": {},
+ "metainfo_list": [],
+ "scales": [
+  {
+   "aesthetic": "color",
+   "labels": [
+    "Forecast",
+    "Observed"
+   ],
+   "limits": [
+    "forecast",
+    "observed"
+   ],
+   "values": [
+    "#0369A1",
+    "#E26029"
+   ]
+  },
+  {
+   "aesthetic": "linetype",
+   "labels": [
+    "Forecast",
+    "Observed"
+   ],
+   "limits": [
+    "forecast",
+    "observed"
+   ],
+   "values": [
+    "solid",
+    "solid"
+   ]
+  },
+  {
+   "aesthetic": "size",
+   "labels": [
+    "Forecast",
+    "Observed"
+   ],
+   "limits": [
+    "forecast",
+    "observed"
+   ],
+   "values": [
+    1.13333,
+    0.56667
+   ]
+  },
+  {
+   "aesthetic": "y",
+   "breaks": [
+    2.0,
+    4.0,
+    6.0,
+    8.0
+   ],
+   "limits": [
+    2.0,
+    8.0
+   ]
+  },
+  {
+   "aesthetic": "x",
+   "breaks": [
+    0.0,
+    5.0,
+    10.0,
+    15.0,
+    20.0,
+    25.0
+   ]
+  }
+ ],
+ "theme": {
+  "axis_line": {
+   "blank": false,
+   "color": "#CED4DA",
+   "size": 0.5
+  },
+  "axis_text": {
+   "blank": false,
+   "color": "#6B7280",
+   "family": "Libre Franklin",
+   "size": 11.11111
+  },
+  "axis_title": {
+   "blank": false,
+   "color": "#1E293B",
+   "family": "Libre Franklin",
+   "size": 11.11111
+  },
+  "legend_background": {
+   "blank": false,
+   "color": "#FFFFFF",
+   "fill": "#FFFFFF"
+  },
+  "legend_position": "bottom",
+  "legend_text": {
+   "blank": false,
+   "color": "#1E293B",
+   "family": "Libre Franklin",
+   "size": 9.72222
+  },
+  "legend_title": {
+   "blank": true
+  },
+  "name": "minimal",
+  "panel_grid_major_x": {
+   "blank": true
+  },
+  "panel_grid_major_y": {
+   "blank": true
+  },
+  "panel_grid_minor": {
+   "blank": true
+  },
+  "plot_background": {
+   "blank": false,
+   "color": "#FFFFFF",
+   "fill": "#FFFFFF"
+  },
+  "plot_caption": {
+   "blank": false,
+   "color": "#6B7280",
+   "family": "Libre Franklin",
+   "hjust": 0,
+   "size": 9.72222
+  },
+  "plot_subtitle": {
+   "blank": false,
+   "color": "#6B7280",
+   "family": "Libre Franklin",
+   "hjust": 0,
+   "size": 11.11111
+  },
+  "plot_title": {
+   "blank": false,
+   "color": "#1E293B",
+   "face": "bold",
+   "family": "Jost",
+   "hjust": 0,
+   "size": 13.19444
+  }
+ }
+}

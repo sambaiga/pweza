@@ -1,0 +1,194 @@
+{
+ "badges": [
+  {
+   "centre": [
+    3.6,
+    2.575
+   ],
+   "filled": false,
+   "icon": "lightning-charge",
+   "role": "subject"
+  },
+  {
+   "centre": [
+    3.6,
+    1.475
+   ],
+   "filled": false,
+   "icon": "plug",
+   "role": "subject"
+  },
+  {
+   "centre": [
+    5.13333,
+    0.375
+   ],
+   "filled": true,
+   "icon": "house",
+   "role": "subject"
+  },
+  {
+   "centre": [
+    3.6,
+    0.375
+   ],
+   "filled": true,
+   "icon": "house",
+   "role": "subject"
+  },
+  {
+   "centre": [
+    2.06667,
+    0.375
+   ],
+   "filled": true,
+   "icon": "house",
+   "role": "subject"
+  }
+ ],
+ "blocks": [],
+ "cards": [],
+ "groups": [],
+ "height": 2.95,
+ "labels": [
+  {
+   "align": "left",
+   "bold": true,
+   "position": [
+    0.1,
+    2.575
+   ],
+   "size": -2.0,
+   "text": "Substation",
+   "tone": "ink",
+   "valign": "center"
+  },
+  {
+   "align": "left",
+   "bold": true,
+   "position": [
+    0.1,
+    1.475
+   ],
+   "size": -2.0,
+   "text": "Transformer",
+   "tone": "ink",
+   "valign": "center"
+  },
+  {
+   "align": "left",
+   "bold": true,
+   "position": [
+    0.1,
+    0.375
+   ],
+   "size": -2.0,
+   "text": "Customer",
+   "tone": "ink",
+   "valign": "center"
+  }
+ ],
+ "links": [],
+ "origin": [
+  0.0,
+  0.0
+ ],
+ "regions": [],
+ "rules": [
+  {
+   "dashed": false,
+   "end": [
+    3.6,
+    0.925
+   ],
+   "role": null,
+   "start": [
+    3.6,
+    1.305
+   ],
+   "width": 0.8
+  },
+  {
+   "dashed": false,
+   "end": [
+    5.13333,
+    0.925
+   ],
+   "role": null,
+   "start": [
+    2.06667,
+    0.925
+   ],
+   "width": 0.8
+  },
+  {
+   "dashed": false,
+   "end": [
+    2.06667,
+    0.545
+   ],
+   "role": null,
+   "start": [
+    2.06667,
+    0.925
+   ],
+   "width": 0.8
+  },
+  {
+   "dashed": false,
+   "end": [
+    3.6,
+    0.545
+   ],
+   "role": null,
+   "start": [
+    3.6,
+    0.925
+   ],
+   "width": 0.8
+  },
+  {
+   "dashed": false,
+   "end": [
+    5.13333,
+    0.545
+   ],
+   "role": null,
+   "start": [
+    5.13333,
+    0.925
+   ],
+   "width": 0.8
+  },
+  {
+   "dashed": false,
+   "end": [
+    3.6,
+    2.025
+   ],
+   "role": null,
+   "start": [
+    3.6,
+    2.405
+   ],
+   "width": 0.8
+  },
+  {
+   "dashed": false,
+   "end": [
+    3.6,
+    1.645
+   ],
+   "role": null,
+   "start": [
+    3.6,
+    2.025
+   ],
+   "width": 0.8
+  }
+ ],
+ "shapes": [],
+ "subtitle": "",
+ "title": null,
+ "width": 6.0
+}
