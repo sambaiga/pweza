@@ -235,10 +235,6 @@ class Palette:
         return tint(getattr(self, role), amount)
 
 
-#: The colour of a violated limit. It is darker than the brand's red (``#DC2626``), which sat 9 units from the
-#: highlight orange in OKLab and collapsed onto it under deuteranopia; this one is 19 apart and stays 17 apart.
-DANGER = "#A31515"
-
 STANDARD = Palette(
     ink=TOKENS["ink"],
     subject=TOKENS["blue"],
@@ -252,7 +248,7 @@ STANDARD = Palette(
     rule=TOKENS["rule"],
     panel=TOKENS["panel"],
     background=TOKENS["white"],
-    danger=DANGER,
+    danger=TOKENS["danger"],
 )
 
 PWEZA = Palette(
@@ -268,5 +264,5 @@ PWEZA = Palette(
     rule=TOKENS["rule"],
     panel=TOKENS["panel"],
     background=TOKENS["white"],
-    danger=DANGER,
+    danger=TOKENS["danger"],
 )
