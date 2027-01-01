@@ -2,14 +2,14 @@
 
 import pytest
 
-from pweza.diagrams import Site, chain_layout
+from pweza.diagrams import Station, chain_layout
 
 pytestmark = pytest.mark.unit
 
 SITES = [
-    Site("Supplier", "box-seam"),
-    Site("Factory", "building-gear", "Orders of the factory", "units"),
-    Site("Shop", "shop", "Orders of the shops", "units"),
+    Station("Supplier", "box-seam"),
+    Station("Factory", "building-gear", "Orders of the factory", "units"),
+    Station("Shop", "shop", "Orders of the shops", "units"),
 ]
 
 
@@ -43,7 +43,7 @@ def test_the_lead_word_is_written_under_each_goods_arrow_and_the_goods_run_above
 
 
 def test_a_chain_without_demands_is_shorter_and_a_title_adds_a_header():
-    plain = chain_layout([Site("a", "box"), Site("b", "shop")], width=3.0)
+    plain = chain_layout([Station("a", "box"), Station("b", "shop")], width=3.0)
     assert plain.height < chain_layout(SITES, width=5.0).height
     assert chain_layout(SITES, width=5.0, title="T").height > chain_layout(SITES, width=5.0).height
 
@@ -52,6 +52,6 @@ def test_too_few_or_too_many_sites_and_a_long_word_are_refused():
     with pytest.raises(ValueError, match="between 2 and 6"):
         chain_layout(SITES[:1], width=5.0)
     with pytest.raises(ValueError, match="between 2 and 6"):
-        chain_layout([Site(str(index), "box") for index in range(7)], width=9.0)
+        chain_layout([Station(str(index), "box") for index in range(7)], width=9.0)
     with pytest.raises(ValueError, match="word"):
-        chain_layout([Site("Extraordinarily", "box"), Site("b", "shop")], width=2.0)
+        chain_layout([Station("Extraordinarily", "box"), Station("b", "shop")], width=2.0)

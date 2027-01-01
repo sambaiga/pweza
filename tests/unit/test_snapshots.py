@@ -12,12 +12,12 @@ import pandas as pd
 import pytest
 
 import pweza as pw
-from pweza.diagrams import Input, Node, Site, Term
+from pweza.diagrams import Node, Station, Track, Waypoint
 from pweza.diagrams.chains import chain_layout
+from pweza.diagrams.cutoffs import cutoff_layout
 from pweza.diagrams.hierarchies import tree_layout
-from pweza.diagrams.origins import information_layout
-from pweza.diagrams.strategies import strategies_layout
-from pweza.diagrams.terms import horizons_layout
+from pweza.diagrams.progressions import progression_layout
+from pweza.diagrams.rollouts import rollout_layout
 
 pytestmark = pytest.mark.unit
 
@@ -59,21 +59,24 @@ def test_the_layout_of_a_tree_with_icons_and_named_levels(snapshot):
     snapshot(layout_data(tree_layout(root, width=6.0, levels=("Substation", "Transformer", "Customer"))))
 
 
-def test_the_layout_of_a_chain_of_sites(snapshot):
-    sites = [Site("Factory", "building-gear", "Orders of the factory", "units"), Site("Shop", "shop", "Sales", "units")]
-    snapshot(layout_data(chain_layout(sites, width=5.0, lead="lead time", title="Chain")))
+def test_the_layout_of_a_chain_of_stations(snapshot):
+    stations = [
+        Station("Factory", "building-gear", "Orders of the factory", "units"),
+        Station("Shop", "shop", "Sales", "units"),
+    ]
+    snapshot(layout_data(chain_layout(stations, width=5.0, lead="lead time", title="Chain")))
 
 
-def test_the_layout_of_the_lanes_of_inputs(snapshot):
-    lanes = [Input("History", "load", "graph-up"), Input("Calendar", "known", "calendar3", after="seen")]
-    snapshot(layout_data(information_layout(lanes, width=7.0, title="Inputs")))
+def test_the_layout_of_a_cutoff(snapshot):
+    lanes = [Track("History", "load", "graph-up"), Track("Calendar", "known", "calendar3", after="known")]
+    snapshot(layout_data(cutoff_layout(lanes, width=7.0, title="Inputs")))
 
 
 @pytest.mark.parametrize("kind", ["direct", "recursive"])
-def test_the_layout_of_a_strategy(kind, snapshot):
-    snapshot(layout_data(strategies_layout(kind, horizons=3, width=5.0, title=kind)))
+def test_the_layout_of_a_rollout(kind, snapshot):
+    snapshot(layout_data(rollout_layout(kind, steps=3, width=5.0, title=kind)))
 
 
-def test_the_layout_of_the_horizons(snapshot):
-    terms = [Term("Short term", "Weeks", "truck"), Term("Long term", "Years", "building")]
-    snapshot(layout_data(horizons_layout(terms, width=5.0)))
+def test_the_layout_of_a_progression(snapshot):
+    terms = [Waypoint("Short term", "Weeks", "truck"), Waypoint("Long term", "Years", "building")]
+    snapshot(layout_data(progression_layout(terms, width=5.0)))

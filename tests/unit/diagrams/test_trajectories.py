@@ -30,7 +30,7 @@ def test_the_recursive_forecast_starts_at_the_outcome_at_the_origin():
 
 
 def figure_of(kind: str, horizons: int = 3) -> matplotlib.figure.Figure:
-    figure = pw.strategy(kind, horizons=horizons, width=5.0)
+    figure = pw.rollout(kind, steps=horizons, width=5.0)
     assert isinstance(figure, matplotlib.figure.Figure)
     return figure
 

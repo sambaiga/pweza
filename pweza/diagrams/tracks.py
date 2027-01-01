@@ -1,4 +1,4 @@
-"""The sketch of the lanes of inputs at a forecast origin, drawn with matplotlib."""
+"""The sketch of the lanes of tracks at a forecast origin, drawn with matplotlib."""
 
 from collections.abc import Sequence
 
@@ -7,9 +7,9 @@ import numpy as np
 from pweza.diagrams.badges import draw_badge
 from pweza.diagrams.captions import draw_label, tone_colour
 from pweza.diagrams.components import Box
+from pweza.diagrams.cutoffs import FOOTER_HEIGHT, HEADER_HEIGHT, ROW_HEIGHT, Track
 from pweza.diagrams.icons import draw_icon
 from pweza.diagrams.lines import draw_line
-from pweza.diagrams.origins import FOOTER_HEIGHT, HEADER_HEIGHT, ROW_HEIGHT, Input
 from pweza.diagrams.rendering import Sketch
 from pweza.diagrams.shapes import role_colour, role_tint
 from pweza.diagrams.sheet import Canvas
@@ -41,15 +41,15 @@ def wave(index: int, position: np.ndarray) -> np.ndarray:
     return np.sin(2 * np.pi * cycles * position + index)
 
 
-def draw_header(sheet: Canvas, box: Box, window: str, horizon: str, origin_name: str) -> tuple[float, float, float]:
-    """Draw the legend, the brackets over the window and the horizon, and the clock at the origin.
+def draw_header(sheet: Canvas, box: Box, before: str, after: str, cut: str) -> tuple[float, float, float]:
+    """Draw the legend, the brackets over the spans before and after the cut, and the clock at the cut.
 
     Args:
         sheet: The canvas.
         box: The region.
-        window: Name of the span before the origin.
-        horizon: Name of the span after the origin.
-        origin_name: Name of the origin.
+        before: Name of the span before the cut.
+        after: Name of the span after the cut.
+        cut: Name of the cut.
 
     Returns:
         The left edge of the panels, the place of the origin and the right edge of the panels, in axes units.
@@ -61,7 +61,7 @@ def draw_header(sheet: Canvas, box: Box, window: str, horizon: str, origin_name:
     origin = first + WINDOW_SHARE * (last - first)
     top = bottom + height
     bracket = top - 0.18 * inch
-    for start, end, name in ((first, origin - 0.03 * inch, window), (origin + 0.03 * inch, last, horizon)):
+    for start, end, name in ((first, origin - 0.03 * inch, before), (origin + 0.03 * inch, last, after)):
         draw_line(axes, style, (start, bracket), (end, bracket), width=0.8)
         for x in (start, end):
             draw_line(axes, style, (x, bracket - 0.05 * inch), (x, bracket + 0.05 * inch), width=0.8)
@@ -77,12 +77,12 @@ def draw_header(sheet: Canvas, box: Box, window: str, horizon: str, origin_name:
         )
     clock = (origin, top - 0.52 * inch)
     draw_badge(axes, style, clock, "clock-fill", role="muted", filled=False, radius=0.12 * inch, scale=inch)
-    draw_label(axes, style, (origin + 0.2 * inch, clock[1]), origin_name, size=-2.0, bold=True)
+    draw_label(axes, style, (origin + 0.2 * inch, clock[1]), cut, size=-2.0, bold=True)
     return first, origin, last
 
 
 def draw_lane(
-    sheet: Canvas, lane: Input, index: int, top: float, edges: tuple[float, float, float], text_left: float
+    sheet: Canvas, lane: Track, index: int, top: float, edges: tuple[float, float, float], text_left: float
 ) -> None:
     """Draw one lane: its icon and names at the left and its panels and curve at the right.
 
@@ -111,10 +111,10 @@ def draw_lane(
     for name, start, end, state in spans:
         if state == "none":
             continue
-        seen = state in ("seen", "forecast")
-        tint = role_tint(style, "subject", 0.86) if seen else role_tint(style, "grey", 0.93)
+        known = state in ("known", "predicted")
+        tint = role_tint(style, "subject", 0.86) if known else role_tint(style, "grey", 0.93)
         axes.fill_between([start, end], [middle - half] * 2, [middle + half] * 2, color=tint, linewidth=0, zorder=1)
-        edge = subject if seen else muted
+        edge = subject if known else muted
         axes.plot(
             [start, end, end, start, start],
             [middle - half, middle - half, middle + half, middle + half, middle - half],
@@ -128,8 +128,8 @@ def draw_lane(
         keep = (x >= start) & (x <= end)
         y = middle + 0.14 * half + 0.42 * half * wave(index, share)
         heavy = index == 0 and name == "before"
-        colour = tone_colour(style, "ink") if heavy else subject if seen else muted
-        dashed = state in ("forecast", "unseen")
+        colour = tone_colour(style, "ink") if heavy else subject if known else muted
+        dashed = state in ("predicted", "unknown")
         axes.plot(
             x[keep],
             y[keep],
@@ -151,20 +151,20 @@ def draw_lane(
             )
 
 
-def information_sketch(inputs: Sequence[Input], window: str, horizon: str, origin_name: str) -> Sketch:
-    """A function that draws the lanes of inputs, the window, the horizon and the origin into a region.
+def cutoff_sketch(tracks: Sequence[Track], before: str, after: str, cut: str) -> Sketch:
+    """A function that draws the lanes of tracks, the two spans and the cut into a region.
 
     Args:
-        inputs: The kinds of input from the top.
-        window: Name of the span before the origin.
-        horizon: Name of the span after the origin.
-        origin_name: Name of the origin.
+        tracks: The kinds of input from the top.
+        before: Name of the span before the cut.
+        after: Name of the span after the cut.
+        cut: Name of the cut.
 
     Returns:
         The sketch, for the ``sketches`` argument of ``render``.
 
     Examples:
-        >>> callable(information_sketch([], "W", "H", "t"))
+        >>> callable(cutoff_sketch([], "W", "H", "t"))
         True
     """
 
@@ -176,10 +176,10 @@ def information_sketch(inputs: Sequence[Input], window: str, horizon: str, origi
             box: Left, bottom, width and height of the region.
         """
         axes, style, inch = sheet.axes, sheet.style, sheet.scale
-        edges = draw_header(sheet, box, window, horizon, origin_name)
+        edges = draw_header(sheet, box, before, after, cut)
         left, bottom, _, height = box
         top = bottom + height - HEADER_HEIGHT * inch
-        for index, lane in enumerate(inputs):
+        for index, lane in enumerate(tracks):
             draw_lane(sheet, lane, index, top - index * ROW_HEIGHT * inch, edges, left)
         floor = bottom + FOOTER_HEIGHT * inch
         draw_line(axes, style, (edges[1], floor), (edges[1], bottom + height - 0.66 * inch), role=None, width=1.6)

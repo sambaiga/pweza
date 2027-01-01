@@ -1,4 +1,4 @@
-"""Layout of a chain of sites: goods move from left to right and orders, each a demand to forecast, move back.
+"""Layout of a chain of stations: one flow moves from left to right and another, each with a quantity, moves back.
 
 A pure function that returns a ``Layout`` of inch positions; nothing here draws.
 """
@@ -11,14 +11,14 @@ from pweza.diagrams.components import Badge, Label, Layout, Link, Rule, Shape
 from pweza.diagrams.layout import check_words_fit, wrap_text
 from pweza.diagrams.procedures import CAPTION_LINE, CAPTION_POINTS, TITLE_POINTS
 
-MINIMUM_SITES = 2
-MAXIMUM_SITES = 6
+MINIMUM_STATIONS = 2
+MAXIMUM_STATIONS = 6
 BADGE_RADIUS = 0.17
-NAME_ROW = 0.3  # height of the row of site names
+NAME_ROW = 0.3  # height of the row of station names
 GROUND_ROW = 0.2  # height of the ground line above the names
 GOODS_ROW = 0.42  # height of the icons and goods arrows above the ground line
 ORDERS_ROW = 1.5  # height of the centre of the order arrows above the names
-HEADING_BASE = 1.72  # height where the demand headings start
+HEADING_BASE = 1.72  # height where the quantity headings start
 HEADING_LINES = 3
 DOT = 0.1
 GROUND_WIDTH = 5.0  # points
@@ -26,24 +26,24 @@ ARROW_INSET = 0.08
 
 
 @dataclass(frozen=True, slots=True)
-class Site:
-    """One site of a chain.
+class Station:
+    """One station of a chain.
 
     Attributes:
-        name: Name of the site, written under its icon.
+        name: Name of the station, written under its icon.
         icon: Name of a Bootstrap icon.
-        demand: The demand that the site places or receives, written over its dot; empty for none.
-        unit: The unit of that demand, under its name.
+        quantity: The quantity that the station places or receives, written over its dot; empty for none.
+        unit: The unit of that quantity, under its name.
     """
 
     name: str
     icon: str
-    demand: str = ""
+    quantity: str = ""
     unit: str = ""
 
 
 def chain_layout(
-    sites: Sequence[Site],
+    stations: Sequence[Station],
     *,
     width: float,
     goods: str = "goods",
@@ -52,10 +52,10 @@ def chain_layout(
     title: str | None = None,
     subtitle: str = "",
 ) -> Layout:
-    """Lay sites out on a ground line, with goods arrows forward and order arrows back over demand headings.
+    """Lay stations out on a ground line, with goods arrows forward and order arrows back over quantity headings.
 
     Args:
-        sites: The sites from the source of the goods to the customer, two to six.
+        stations: The stations from the source of the goods to the customer, two to six.
         width: Width of the diagram, inches.
         goods: Name of the flow from left to right.
         orders: Name of the flow from right to left, written on its first arrow.
@@ -67,22 +67,22 @@ def chain_layout(
         The layout.
 
     Raises:
-        ValueError: If the number of sites is not between two and six, or a name or demand does not fit.
+        ValueError: If the number of stations is not between two and six, or a name or quantity does not fit.
 
     Examples:
-        >>> sites = [Site("Factory", "building-gear", "Orders of the factory", "units"), Site("Shop", "shop")]
-        >>> layout = chain_layout(sites, width=5.0)
+        >>> stations = [Station("Factory", "building-gear", "Orders of the factory", "units"), Station("Shop", "shop")]
+        >>> layout = chain_layout(stations, width=5.0)
         >>> len(layout.badges), len(layout.links)
         (2, 1)
     """
-    count = len(sites)
-    if not MINIMUM_SITES <= count <= MAXIMUM_SITES:
-        raise ValueError(f"a chain shows between {MINIMUM_SITES} and {MAXIMUM_SITES} sites, got {count}")
+    count = len(stations)
+    if not MINIMUM_STATIONS <= count <= MAXIMUM_STATIONS:
+        raise ValueError(f"a chain shows between {MINIMUM_STATIONS} and {MAXIMUM_STATIONS} stations, got {count}")
     slot = (width - 2 * MARGIN) / count
-    check_words_fit([site.name for site in sites], slot, CAPTION_POINTS, "site")
-    check_words_fit([site.demand for site in sites], slot * 0.9, TITLE_POINTS, "demand")
+    check_words_fit([station.name for station in stations], slot, CAPTION_POINTS, "station")
+    check_words_fit([station.quantity for station in stations], slot * 0.9, TITLE_POINTS, "quantity")
     header = TITLE_SPACE if title else 0.0
-    headings = any(site.demand for site in sites)
+    headings = any(station.quantity for station in stations)
     height = MARGIN + (HEADING_BASE + HEADING_LINES * CAPTION_LINE if headings else ORDERS_ROW + 0.3) + header
     centres = [MARGIN + (index + 0.5) * slot for index in range(count)]
     ground_y = NAME_ROW + GROUND_ROW
@@ -92,9 +92,9 @@ def chain_layout(
     links: list[Link] = []
     rules: list[Rule] = [Rule((MARGIN, ground_y), (width - MARGIN, ground_y), False, "grey", GROUND_WIDTH)]
     shapes: list[Shape] = []
-    for index, (site, centre) in enumerate(zip(sites, centres, strict=True)):
-        badges.append(Badge((centre, goods_y), site.icon, "subject", False))
-        labels.append(Label((centre, NAME_ROW), site.name, "ink", -3.0, True, "center", "center"))
+    for index, (station, centre) in enumerate(zip(stations, centres, strict=True)):
+        badges.append(Badge((centre, goods_y), station.icon, "subject", False))
+        labels.append(Label((centre, NAME_ROW), station.name, "ink", -3.0, True, "center", "center"))
         if index < count - 1:
             left, right = centre + BADGE_RADIUS + ARROW_INSET, centres[index + 1] - BADGE_RADIUS - ARROW_INSET
             links.append(Link(((left, goods_y), (right, goods_y)), goods if index == 0 else None))
@@ -102,15 +102,15 @@ def chain_layout(
                 labels.append(
                     Label(((left + right) / 2, goods_y - 0.17), lead, "muted", -3.0, False, "center", "center")
                 )
-        if site.demand:
+        if station.quantity:
             shapes.append(Shape("ellipse", (centre - DOT / 2, ORDERS_ROW - DOT / 2, DOT, DOT), "subject", 0.0, False))
             rules.append(Rule((centre, ORDERS_ROW + DOT / 2), (centre, HEADING_BASE - 0.04), True, "subject", 0.8))
-            text = wrap_text(site.demand, slot * 0.9, TITLE_POINTS)
-            lift = CAPTION_LINE * 1.2 if site.unit else 0.0
+            text = wrap_text(station.quantity, slot * 0.9, TITLE_POINTS)
+            lift = CAPTION_LINE * 1.2 if station.unit else 0.0
             labels.append(Label((centre, HEADING_BASE + lift), text, "subject", -2.0, True, "center", "bottom"))
-            if site.unit:
-                labels.append(Label((centre, HEADING_BASE), site.unit, "muted", -3.0, False, "center", "bottom"))
-        if index < count - 1 and site.demand and sites[index + 1].demand:
+            if station.unit:
+                labels.append(Label((centre, HEADING_BASE), station.unit, "muted", -3.0, False, "center", "bottom"))
+        if index < count - 1 and station.quantity and stations[index + 1].quantity:
             links.append(
                 Link(
                     ((centres[index + 1] - DOT, ORDERS_ROW), (centre + DOT, ORDERS_ROW)),

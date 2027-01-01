@@ -7,19 +7,19 @@ another library can place a diagram inside its own figure.
 
 from typing import Any
 
-from pweza.diagrams.chains import Site, chain_layout
+from pweza.diagrams.chains import Station, chain_layout
 from pweza.diagrams.components import Badge, Block, Card, Group, Label, Layout, Link, Region, Rule, Shape
 from pweza.diagrams.containment import nested_layout
+from pweza.diagrams.cutoffs import Track, cutoff_layout
 from pweza.diagrams.dials import gauge_layout
 from pweza.diagrams.hierarchies import Node, tree_layout
 from pweza.diagrams.layout import inches_to_millimetres, millimetres_to_inches
-from pweza.diagrams.origins import Input, information_layout
 from pweza.diagrams.pathways import Lane, lanes_layout
 from pweza.diagrams.procedures import Stage, Step, flowchart_layout, procedure_layout
+from pweza.diagrams.progressions import Waypoint, progression_layout
+from pweza.diagrams.rollouts import rollout_layout
 from pweza.diagrams.schedules import Bar, Milestone, timeline_layout
 from pweza.diagrams.sidebyside import contrast_layout
-from pweza.diagrams.strategies import strategies_layout
-from pweza.diagrams.terms import Term, horizons_layout
 
 __all__ = [
     "Badge",
@@ -28,7 +28,6 @@ __all__ = [
     "Canvas",
     "Card",
     "Group",
-    "Input",
     "Label",
     "Lane",
     "Layout",
@@ -39,15 +38,18 @@ __all__ = [
     "Region",
     "Rule",
     "Shape",
-    "Site",
     "Stage",
+    "Station",
     "Step",
-    "Term",
+    "Track",
+    "Waypoint",
     "canvas",
     "chain",
     "chain_layout",
     "contrast",
     "contrast_layout",
+    "cutoff",
+    "cutoff_layout",
     "draw_badge",
     "draw_bracket",
     "draw_card",
@@ -65,13 +67,9 @@ __all__ = [
     "flowchart_layout",
     "gauge",
     "gauge_layout",
-    "horizons",
-    "horizons_layout",
     "icon",
     "icon_names",
     "inches_to_millimetres",
-    "information",
-    "information_layout",
     "lanes",
     "lanes_layout",
     "millimetres_to_inches",
@@ -79,10 +77,12 @@ __all__ = [
     "nested_layout",
     "procedure",
     "procedure_layout",
+    "progression",
+    "progression_layout",
+    "rollout",
+    "rollout_layout",
     "stack",
     "stack_layout",
-    "strategies_layout",
-    "strategy",
     "timeline",
     "timeline_layout",
     "tree",
@@ -106,12 +106,12 @@ DRAWING = {
     "draw_layout": "scene",
     "icon": "icons",
     "icon_names": "icons",
-    "chain": "concepts",
+    "chain": "illustrations",
     "contrast": "comparisons",
-    "horizons": "concepts",
-    "information": "concepts",
-    "strategy": "concepts",
-    "tree": "concepts",
+    "progression": "illustrations",
+    "cutoff": "illustrations",
+    "rollout": "illustrations",
+    "tree": "illustrations",
     "flow": "sequences",
     "gauge": "measures",
     "lanes": "comparisons",
