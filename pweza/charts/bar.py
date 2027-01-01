@@ -55,6 +55,8 @@ def bar(
     reference: float | Sequence[float] | None = None,
     colours: Sequence[str] | None = None,
     title: str | None = None,
+    subtitle: str | None = None,
+    source: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
     size: str | float = "column",
@@ -77,6 +79,8 @@ def bar(
             of the bars.
         colours: Hex colours for the groups in order of first appearance; the palette series when omitted.
         title: The figure title.
+        subtitle: A line under the title that says what is plotted, or ``None`` for none.
+        source: Where the data come from, written under the plot after ``Source:``, or ``None`` for none.
         xlabel: The horizontal axis title; the capitalised column name by default, ``""`` to hide it.
         ylabel: The vertical axis title; the capitalised column name by default, ``""`` to hide it.
         size: A size name (``"column"``, ``"two_thirds"``, ``"half"``, ``"third"``, ``"slide"`` or ``"phone"``) or
@@ -99,6 +103,8 @@ def bar(
         frame,
         {"category": category, "value": value, "by": by, "lower": lower, "upper": upper},
         title=title,
+        subtitle=subtitle,
+        source=source,
         xlabel=xlabel,
         ylabel=ylabel,
         default_horizontal=column_title(category),

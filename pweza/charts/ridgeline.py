@@ -55,6 +55,8 @@ def ridgeline(
     band_title: str = "In band",
     bandwidth: float | None = None,
     title: str | None = None,
+    subtitle: str | None = None,
+    source: str | None = None,
     xlabel: str | None = None,
     size: str | float = "column",
     aspect: float | None = None,
@@ -75,6 +77,8 @@ def ridgeline(
         band_title: The header of the column of shares.
         bandwidth: The kernel's standard deviation; Silverman's rule for each group when omitted.
         title: The figure title.
+        subtitle: A line under the title that says what is plotted, or ``None`` for none.
+        source: Where the data come from, written under the plot after ``Source:``, or ``None`` for none.
         xlabel: The horizontal axis title; the capitalised column name by default, ``""`` to hide it.
         size: A size name or a fraction of the text width.
         aspect: Width over height of the plotting area; the height follows the number of groups when omitted.
@@ -94,6 +98,8 @@ def ridgeline(
         frame,
         {"value": value, "by": by},
         title=title,
+        subtitle=subtitle,
+        source=source,
         xlabel=xlabel,
         ylabel="",
         default_horizontal=column_title(value),

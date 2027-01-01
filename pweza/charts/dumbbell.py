@@ -38,6 +38,8 @@ def dumbbell(
     right: str,
     *,
     title: str | None = None,
+    subtitle: str | None = None,
+    source: str | None = None,
     xlabel: str = "Value",
     ylabel: str = "",
     size: str | float = "column",
@@ -56,6 +58,8 @@ def dumbbell(
         left: Column of the reference values.
         right: Column of the values of interest.
         title: The figure title.
+        subtitle: A line under the title that says what is plotted, or ``None`` for none.
+        source: Where the data come from, written under the plot after ``Source:``, or ``None`` for none.
         xlabel: The horizontal axis title; ``""`` hides it.
         ylabel: The vertical axis title; hidden by default, because the row names speak for themselves.
         size: A size name (``"column"``, ``"two_thirds"``, ``"half"``, ``"third"``, ``"slide"`` or ``"phone"``) or
@@ -76,6 +80,8 @@ def dumbbell(
         frame,
         {"label": label, "left": left, "right": right},
         title=title,
+        subtitle=subtitle,
+        source=source,
         xlabel=xlabel,
         ylabel=ylabel,
         default_horizontal=xlabel,

@@ -89,6 +89,8 @@ def prepare(
     legend: bool = False,
     plot_height: float | None = None,
     row_names: Iterable[object] = (),
+    subtitle: str | None = None,
+    source: str | None = None,
 ) -> ChartSetup:
     """Check the columns and gather the style, engine, size and titles of a chart.
 
@@ -108,6 +110,8 @@ def prepare(
         legend: Whether a legend row sits under the axis.
         plot_height: Height of the plotting area in inches, for a chart whose height follows its rows.
         row_names: The names written left of the axis, so that the margin holds the longest.
+        subtitle: A line under the title, or ``None`` for none.
+        source: The origin of the data, written under the plot, or ``None`` for none.
 
     Returns:
         The setup.
@@ -131,12 +135,16 @@ def prepare(
         title=bool(title),
         plot_height=plot_height,
         row_characters=max((len(str(name)) for name in row_names), default=0),
+        subtitle=bool(subtitle),
+        source=bool(source),
     )
     width, height = shape.width, shape.height
     titles = Titles(
         title=title,
         horizontal=default_horizontal if xlabel is None else xlabel,
         vertical=default_vertical if ylabel is None else ylabel,
+        subtitle=subtitle or None,
+        source=source or None,
     )
     points = chosen_style.label_size
     for role, text, length in (

@@ -48,6 +48,8 @@ def folds(
     *,
     colours: list[str] | None = None,
     title: str | None = None,
+    subtitle: str | None = None,
+    source: str | None = None,
     xlabel: str = "",
     ylabel: str = "Fold",
     size: str | float = "column",
@@ -70,6 +72,8 @@ def folds(
         colours: One hex colour for each window name in order of first appearance; derived from the palette when
             omitted.
         title: The figure title.
+        subtitle: A line under the title that says what is plotted, or ``None`` for none.
+        source: Where the data come from, written under the plot after ``Source:``, or ``None`` for none.
         xlabel: The horizontal axis title; hidden by default because the tick labels are dates.
         ylabel: The vertical axis title.
         size: A size name or a fraction of the text width.
@@ -93,6 +97,8 @@ def folds(
         frame,
         {"fold": fold, "part": part, "start": start, "end": end},
         title=title,
+        subtitle=subtitle,
+        source=source,
         xlabel=xlabel,
         ylabel=ylabel,
         default_horizontal=xlabel,

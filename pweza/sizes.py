@@ -26,6 +26,7 @@ TYPE_SCALE: dict[str, float] = {"slide": round(10.0 / TEXT_WIDTH, 2), "phone": 1
 LEFT_ROOM, RIGHT_ROOM, BOTTOM_ROOM = 4.2, 1.0, 3.4
 #: Room for a one-row legend under the axis title, in units of the note size, and above the plot for a title.
 LEGEND_ROOM, TITLE_ROOM, TOP_ROOM = 3.0, 1.9, 0.8
+SUBTITLE_ROOM, SOURCE_ROOM = 1.7, 2.3  # in type heights of the label size and the note size
 POINTS_PER_INCH = 72.0
 #: Width of one character of a row name, and the gap to the axis, in units of the label size.
 ROW_CHARACTER_WIDTH, ROW_GAP = 0.56, 0.9
@@ -107,6 +108,8 @@ def panel(
     title: bool = False,
     plot_height: float | None = None,
     row_characters: int = 0,
+    subtitle: bool = False,
+    source: bool = False,
 ) -> Panel:
     """The figure size that gives a plotting area of a chosen shape.
 
@@ -122,6 +125,8 @@ def panel(
         plot_height: Height of the plotting area in inches, which replaces ``aspect`` for a chart whose height
             follows its rows.
         row_characters: Length of the longest row name written left of the axis; the left margin grows to hold it.
+        subtitle: Leave room for a line under the title.
+        source: Leave room for a source line under the axis title.
 
     Returns:
         The figure size and the margins of the plotting area.
@@ -147,10 +152,13 @@ def panel(
     sized = style.scaled(scale)
     left = sized.label_size * max(LEFT_ROOM, row_characters * ROW_CHARACTER_WIDTH + ROW_GAP) / POINTS_PER_INCH
     right = sized.label_size * RIGHT_ROOM / POINTS_PER_INCH
-    bottom = sized.label_size * BOTTOM_ROOM / POINTS_PER_INCH + (
-        sized.note_size * LEGEND_ROOM / POINTS_PER_INCH if legend else 0
+    bottom = (
+        sized.label_size * BOTTOM_ROOM / POINTS_PER_INCH
+        + (sized.note_size * LEGEND_ROOM / POINTS_PER_INCH if legend else 0)
+        + (sized.note_size * SOURCE_ROOM / POINTS_PER_INCH if source else 0)
     )
     top = sized.title_size * TITLE_ROOM / POINTS_PER_INCH if title else sized.label_size * TOP_ROOM / POINTS_PER_INCH
+    top += sized.label_size * SUBTITLE_ROOM / POINTS_PER_INCH if subtitle else 0
     plot_width = width - left - right
     height_of_plot = plot_height if plot_height is not None else plot_width / aspect
     height = height_of_plot + bottom + top

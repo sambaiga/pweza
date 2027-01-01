@@ -94,6 +94,8 @@ def change_bars(
     reference: str = "the reference",
     axis: bool = False,
     title: str | None = None,
+    subtitle: str | None = None,
+    source: str | None = None,
     xlabel: str | None = None,
     size: str | float = "column",
     aspect: float | None = None,
@@ -118,6 +120,8 @@ def change_bars(
         axis: Whether to draw the horizontal axis with its ticks and title. The printed values make it unnecessary, so
             it is left out by default.
         title: The figure title.
+        subtitle: A line under the title that says what is plotted, or ``None`` for none.
+        source: Where the data come from, written under the plot after ``Source:``, or ``None`` for none.
         xlabel: The horizontal axis title; "Change against <reference>" when omitted, ``""`` to hide it.
         size: A size name or a fraction of the text width.
         aspect: Width over height of the plotting area; the height follows the rows when omitted.
@@ -141,6 +145,8 @@ def change_bars(
         frame,
         {"label": label, "change": change},
         title=title,
+        subtitle=subtitle,
+        source=source,
         xlabel=xlabel if axis else "",
         ylabel="",
         default_horizontal=f"Change against {reference}",
