@@ -1,7 +1,7 @@
 """Block diagrams for the documentation examples, of a workflow, a split, a gate, a screening and a procedure."""
 
 import pweza as pw
-from pweza.diagrams import Input, Node, Site, Stage, Step, Term
+from pweza.diagrams import Node, Stage, Station, Step, Track, Waypoint
 from pweza.diagrams.arrange import flow_layout
 
 
@@ -107,7 +107,7 @@ def house(name: str) -> Node:
 
 
 def concept_diagrams() -> dict[str, object]:
-    """Diagrams of forecasting ideas: a hierarchy, what is known at the origin, two strategies, a feeder and a chain.
+    """Structure and process diagrams: a tree, a cutoff, two rollouts, a feeder and a supply chain.
 
     Returns:
         Figure name to figure.
@@ -126,36 +126,39 @@ def concept_diagrams() -> dict[str, object]:
             title="Each node sums the nodes below",
             width=6.0,
         ),
-        "diagram-origin": pw.information(
+        "diagram-origin": pw.cutoff(
             [
-                Input("$y_{t-W+1:t}$", "History: load or sales", "graph-up", after_note="Unknown at the origin"),
-                Input(
+                Track("$y_{t-W+1:t}$", "History: load or sales", "graph-up", after_note="Unknown at the origin"),
+                Track(
                     "$u_{t-W+1:t}$",
                     "Observed: temperature or price",
                     "sliders",
                     after_note="Measured after $t$: unavailable",
                 ),
-                Input("$c_{t-W+1:t+H}$", "Known: calendar or plan", "calendar3", after="seen"),
-                Input(
+                Track("$c_{t-W+1:t+H}$", "Known: calendar or plan", "calendar3", after="known"),
+                Track(
                     "$\\hat{w}_{t+1:t+H|t}$",
                     "Forecast: weather or price",
                     "cloud-sun",
                     before="none",
-                    after="forecast",
+                    after="predicted",
                     after_note="Issued at $t$",
                 ),
             ],
+            before="Look-back window $W$",
+            after="Horizon $H$",
+            cut="Origin $t$",
             width=7.0,
         ),
-        "diagram-direct": pw.strategy("direct", title="Direct", subtitle="One model for each lead time", width=5.0),
-        "diagram-recursive": pw.strategy(
+        "diagram-direct": pw.rollout("direct", title="Direct", subtitle="One model for each lead time", width=5.0),
+        "diagram-recursive": pw.rollout(
             "recursive", title="Recursive", subtitle="One model, applied to its own forecast", width=5.0
         ),
         "diagram-feeder": pw.chain(
             [
-                Site("Substation", "lightning-charge", "Load of the substation", "kW"),
-                Site("Feeder", "plug", "Load of the feeder", "kW"),
-                Site("Houses", "house", "Load of the houses", "kW"),
+                Station("Substation", "lightning-charge", "Load of the substation", "kW"),
+                Station("Feeder", "plug", "Load of the feeder", "kW"),
+                Station("Houses", "house", "Load of the houses", "kW"),
             ],
             goods="power",
             orders="demand",
@@ -164,21 +167,21 @@ def concept_diagrams() -> dict[str, object]:
         ),
         "diagram-supply-chain": pw.chain(
             [
-                Site("Supplier", "box-seam"),
-                Site("Factory", "building-gear", "Orders of the factory", "units of material"),
-                Site("Depot", "boxes", "Orders of the depot", "units of product"),
-                Site("Shop", "shop", "Orders of the shops", "units of product"),
-                Site("Shoppers", "people", "Purchases of shoppers", "units of product"),
+                Station("Supplier", "box-seam"),
+                Station("Factory", "building-gear", "Orders of the factory", "units of material"),
+                Station("Depot", "boxes", "Orders of the depot", "units of product"),
+                Station("Shop", "shop", "Orders of the shops", "units of product"),
+                Station("Shoppers", "people", "Purchases of shoppers", "units of product"),
             ],
             lead="lead time",
             title="A retail supply chain",
             width=6.8,
         ),
-        "diagram-horizons": pw.horizons(
+        "diagram-progression": pw.progression(
             [
-                Term("Short term", "Weeks: replenishment", "truck"),
-                Term("Medium term", "Months: materials and production", "gear"),
-                Term("Long term", "Years: assortment and capacity", "building"),
+                Waypoint("Short term", "Weeks: replenishment", "truck"),
+                Waypoint("Medium term", "Months: materials and production", "gear"),
+                Waypoint("Long term", "Years: assortment and capacity", "building"),
             ],
             title="Horizon of the forecast",
             width=6.5,

@@ -5,20 +5,20 @@ import numpy as np
 import pytest
 
 import pweza as pw
-from pweza.diagrams import Input
-from pweza.diagrams.inputs import wave
+from pweza.diagrams import Track
+from pweza.diagrams.tracks import wave
 
 pytestmark = pytest.mark.unit
 
 LANES = [
-    Input("History", "load", "graph-up", after_note="Unknown at the origin"),
-    Input("Calendar", "known", "calendar3", after="seen"),
-    Input("Weather", "forecast", "cloud-sun", before="none", after="forecast", after_note="Issued"),
+    Track("History", "load", "graph-up", after_note="Unknown at the origin"),
+    Track("Calendar", "known", "calendar3", after="known"),
+    Track("Weather", "predicted", "cloud-sun", before="none", after="predicted", after_note="Issued"),
 ]
 
 
 def drawn() -> matplotlib.figure.Figure:
-    figure = pw.information(LANES, width=6.0)
+    figure = pw.cutoff(LANES, width=6.0)
     assert isinstance(figure, matplotlib.figure.Figure)
     return figure
 
@@ -32,7 +32,7 @@ def test_each_lane_wave_stays_within_one_and_differs_from_the_others():
 
 def test_the_sketch_names_the_window_the_horizon_and_the_origin():
     texts = {text.get_text() for text in drawn().axes[0].texts}
-    assert {"Look-back window $W$", "Horizon $H$", "Origin $t$", "Time"} <= texts
+    assert {"Past", "Future", "Now", "Time"} <= texts
 
 
 def test_a_lane_without_values_before_the_origin_has_no_panel_there():

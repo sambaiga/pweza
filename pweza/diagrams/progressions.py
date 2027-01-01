@@ -1,4 +1,4 @@
-"""Layout of forecast horizons along a line of time: a short, a medium and a long term, each with its use.
+"""Layout of forecast horizons along a line of time: a short, a medium and a long waypoint, each with its use.
 
 A pure function that returns a ``Layout`` of inch positions; nothing here draws.
 """
@@ -12,8 +12,8 @@ from pweza.diagrams.components import Badge, Label, Layout, Link, Rule
 from pweza.diagrams.layout import check_words_fit, wrap_text
 from pweza.diagrams.procedures import CAPTION_LINE, CAPTION_POINTS, TITLE_POINTS
 
-MINIMUM_TERMS = 2
-MAXIMUM_TERMS = 5
+MINIMUM_WAYPOINTS = 2
+MAXIMUM_WAYPOINTS = 5
 LINE_HEIGHT = 0.6  # height of the line above the names
 BADGE_RADIUS = 0.2
 NAME_GAP = 0.18
@@ -22,11 +22,11 @@ ARROW_ROOM = 0.35  # room after the last badge for the arrowhead
 
 
 @dataclass(frozen=True, slots=True)
-class Term:
+class Waypoint:
     """One horizon on the line of time.
 
     Attributes:
-        name: Name of the horizon, for example ``"Short term"``.
+        name: Name of the horizon, for example ``"Short waypoint"``.
         note: What the horizon is used for, for example ``"Weeks: replenishment"``.
         icon: Name of a Bootstrap icon.
     """
@@ -36,11 +36,13 @@ class Term:
     icon: str
 
 
-def horizons_layout(terms: Sequence[Term], *, width: float, title: str | None = None, subtitle: str = "") -> Layout:
-    """Lay horizons out along a line that ends in an arrow, each a ringed icon with its name and use under it.
+def progression_layout(
+    waypoints: Sequence[Waypoint], *, width: float, title: str | None = None, subtitle: str = ""
+) -> Layout:
+    """Lay waypoints out along a line that ends in an arrow, each a ringed icon with its name and note under it.
 
     Args:
-        terms: The horizons from the shortest, two to five.
+        waypoints: The waypoints in order, two to five.
         width: Width of the diagram, inches.
         title: Heading of the diagram.
         subtitle: One line under the heading.
@@ -49,21 +51,23 @@ def horizons_layout(terms: Sequence[Term], *, width: float, title: str | None = 
         The layout.
 
     Raises:
-        ValueError: If the number of terms is outside two to five or a word does not fit its column.
+        ValueError: If the number of waypoints is outside two to five or a word does not fit its column.
 
     Examples:
-        >>> terms = [Term("Short", "Weeks", "truck"), Term("Long", "Years", "building")]
-        >>> layout = horizons_layout(terms, width=5.0)
+        >>> waypoints = [Waypoint("Short", "Weeks", "truck"), Waypoint("Long", "Years", "building")]
+        >>> layout = progression_layout(waypoints, width=5.0)
         >>> len(layout.badges), len(layout.links)
         (2, 1)
     """
-    count = len(terms)
-    if not MINIMUM_TERMS <= count <= MAXIMUM_TERMS:
-        raise ValueError(f"horizons show between {MINIMUM_TERMS} and {MAXIMUM_TERMS} terms, got {count}")
+    count = len(waypoints)
+    if not MINIMUM_WAYPOINTS <= count <= MAXIMUM_WAYPOINTS:
+        raise ValueError(
+            f"a progression shows between {MINIMUM_WAYPOINTS} and {MAXIMUM_WAYPOINTS} waypoints, got {count}"
+        )
     slot = (width - 2 * MARGIN) / count
-    check_words_fit([term.name for term in terms], slot, TITLE_POINTS, "horizon")
-    check_words_fit([term.note for term in terms], slot, CAPTION_POINTS, "note")
-    notes = [wrap_text(term.note, slot * 0.95, CAPTION_POINTS) for term in terms]
+    check_words_fit([waypoint.name for waypoint in waypoints], slot, TITLE_POINTS, "name")
+    check_words_fit([waypoint.note for waypoint in waypoints], slot, CAPTION_POINTS, "note")
+    notes = [wrap_text(waypoint.note, slot * 0.95, CAPTION_POINTS) for waypoint in waypoints]
     note_lines = max(text.count("\n") + 1 for text in notes)
     header = TITLE_SPACE if title else 0.0
     text_height = 2 * CAPTION_LINE + note_lines * CAPTION_LINE
@@ -72,10 +76,10 @@ def horizons_layout(terms: Sequence[Term], *, width: float, title: str | None = 
     centres = [MARGIN + (index + 0.5) * slot for index in range(count)]
     labels: list[Label] = []
     badges: list[Badge] = []
-    for term, note, centre in zip(terms, notes, centres, strict=True):
-        badges.append(Badge((centre, line_y), term.icon, "subject", False))
+    for waypoint, note, centre in zip(waypoints, notes, centres, strict=True):
+        badges.append(Badge((centre, line_y), waypoint.icon, "subject", False))
         name_y = line_y - BADGE_RADIUS - NAME_GAP
-        labels.append(Label((centre, name_y), term.name, "ink", -1.0, True, "center", "top"))
+        labels.append(Label((centre, name_y), waypoint.name, "ink", -1.0, True, "center", "top"))
         labels.append(Label((centre, name_y - 1.5 * CAPTION_LINE), note, "muted", -3.0, False, "center", "top"))
     start = MARGIN * 0.5
     rules = [Rule((start, line_y), (centres[0] - BADGE_RADIUS, line_y), False, None, LINE_WIDTH)]

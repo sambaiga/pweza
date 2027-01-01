@@ -1,18 +1,18 @@
-"""Diagrams that explain a forecasting idea: ``tree``, ``information``, ``strategy``, ``chain`` and ``horizons``."""
+"""Structure and process diagrams: ``tree``, ``chain``, ``cutoff``, ``rollout`` and ``progression``."""
 
 from collections.abc import Sequence
 
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
-from pweza.diagrams.chains import Site, chain_layout
+from pweza.diagrams.chains import Station, chain_layout
+from pweza.diagrams.cutoffs import Track, cutoff_layout
 from pweza.diagrams.hierarchies import Node, tree_layout
-from pweza.diagrams.inputs import information_sketch
-from pweza.diagrams.origins import Input, information_layout
+from pweza.diagrams.progressions import Waypoint, progression_layout
 from pweza.diagrams.rendering import render
-from pweza.diagrams.strategies import strategies_layout
-from pweza.diagrams.terms import Term, horizons_layout
-from pweza.diagrams.trajectories import strategy_sketch
+from pweza.diagrams.rollouts import rollout_layout
+from pweza.diagrams.tracks import cutoff_sketch
+from pweza.diagrams.trajectories import rollout_sketch
 from pweza.sizes import figure_size
 from pweza.style import Style
 
@@ -60,12 +60,12 @@ def tree(
     return render(layout, style=style, axes=axes, origin=origin, scale=scale)
 
 
-def information(
-    inputs: Sequence[Input],
+def cutoff(
+    tracks: Sequence[Track],
     *,
-    window: str = "Look-back window $W$",
-    horizon: str = "Horizon $H$",
-    origin_name: str = "Origin $t$",
+    before: str = "Past",
+    after: str = "Future",
+    cut: str = "Now",
     title: str | None = None,
     subtitle: str = "",
     size: str = "column",
@@ -75,13 +75,13 @@ def information(
     scale: float = 1.0,
     style: str | Style | None = None,
 ) -> Figure | Axes:
-    """Draw what each kind of input of a model makes available at the moment a forecast is made.
+    """Draw which of several tracks are known before and after a cut in time, one lane for each track.
 
     Args:
-        inputs: The kinds of input from the top, two to five, each with what is available before and after the origin.
-        window: Name of the span before the origin.
-        horizon: Name of the span after the origin.
-        origin_name: Name of the origin.
+        tracks: The tracks from the top, two to five, each with what is known before and after the cut.
+        before: Name of the span before the cut.
+        after: Name of the span after the cut.
+        cut: Name of the cut.
         title: Heading of the diagram.
         subtitle: One line under the heading.
         size: A named figure size that sets the width when ``width`` is ``None``.
@@ -95,23 +95,23 @@ def information(
         The axes when ``axes`` was given, otherwise a matplotlib figure not registered with pyplot.
 
     Raises:
-        ValueError: If the number of inputs is outside two to five or a state is not known.
+        ValueError: If the number of tracks is outside two to five or a state is not known.
 
     Examples:
-        >>> kinds = [Input("History", "load", "graph-up"), Input("Calendar", "known", "calendar3", after="seen")]
-        >>> type(information(kinds)).__name__
+        >>> kinds = [Track("History", "load", "graph-up"), Track("Calendar", "known", "calendar3", after="known")]
+        >>> type(cutoff(kinds)).__name__
         'Figure'
     """
     wide = figure_size(size)[0] if width is None else width
-    layout = information_layout(inputs, width=wide, title=title, subtitle=subtitle)
-    sketch = information_sketch(inputs, window, horizon, origin_name)
+    layout = cutoff_layout(tracks, width=wide, title=title, subtitle=subtitle)
+    sketch = cutoff_sketch(tracks, before, after, cut)
     return render(layout, style=style, axes=axes, origin=origin, scale=scale, sketches=[sketch])
 
 
-def strategy(
+def rollout(
     kind: str,
     *,
-    horizons: int = 3,
+    steps: int = 3,
     title: str | None = None,
     subtitle: str = "",
     size: str = "column",
@@ -121,11 +121,12 @@ def strategy(
     scale: float = 1.0,
     style: str | Style | None = None,
 ) -> Figure | Axes:
-    """Draw how a forecast several steps ahead is produced, with one model for each horizon or one model reused.
+    """Draw a series followed by predictions of several steps made from a cut, one model for each step or one reused.
 
     Args:
-        kind: ``"direct"`` or ``"recursive"``.
-        horizons: Number of steps ahead drawn, two to five.
+        kind: ``"direct"`` (one model for each step, every one starting at the cut) or ``"recursive"`` (one model
+            whose prediction feeds the next step).
+        steps: Number of steps drawn, two to five.
         title: Heading of the diagram.
         subtitle: One line under the heading.
         size: A named figure size that sets the width when ``width`` is ``None``.
@@ -139,21 +140,19 @@ def strategy(
         The axes when ``axes`` was given, otherwise a matplotlib figure not registered with pyplot.
 
     Raises:
-        ValueError: If the kind is unknown, the number of horizons is outside two to five, or a label does not fit.
+        ValueError: If the kind is unknown, the number of steps is outside two to five, or a label does not fit.
 
     Examples:
-        >>> type(strategy("recursive")).__name__
+        >>> type(rollout("recursive")).__name__
         'Figure'
     """
     wide = figure_size(size)[0] if width is None else width
-    layout = strategies_layout(kind, horizons=horizons, width=wide, title=title, subtitle=subtitle)
-    return render(
-        layout, style=style, axes=axes, origin=origin, scale=scale, sketches=[strategy_sketch(kind, horizons)]
-    )
+    layout = rollout_layout(kind, steps=steps, width=wide, title=title, subtitle=subtitle)
+    return render(layout, style=style, axes=axes, origin=origin, scale=scale, sketches=[rollout_sketch(kind, steps)])
 
 
 def chain(
-    sites: Sequence[Site],
+    stations: Sequence[Station],
     *,
     goods: str = "goods",
     orders: str = "orders",
@@ -167,10 +166,10 @@ def chain(
     scale: float = 1.0,
     style: str | Style | None = None,
 ) -> Figure | Axes:
-    """Draw a chain of sites with goods moving forward and orders moving back, each order a demand to forecast.
+    """Draw a chain of stations on a ground line, with a flow moving forward and a flow moving back.
 
     Args:
-        sites: The sites from the source of the goods to the customer, two to six.
+        stations: The stations from the source to the end, two to six.
         goods: Name of the flow from left to right.
         orders: Name of the flow from right to left.
         lead: Word written under each goods arrow, for example ``"lead time"``.
@@ -187,19 +186,19 @@ def chain(
         The axes when ``axes`` was given, otherwise a matplotlib figure not registered with pyplot.
 
     Raises:
-        ValueError: If the number of sites is not between two and six, or a name or demand does not fit.
+        ValueError: If the number of stations is not between two and six, or a name or quantity does not fit.
 
     Examples:
-        >>> type(chain([Site("Factory", "building-gear"), Site("Shop", "shop", "Sales", "units")])).__name__
+        >>> type(chain([Station("Factory", "building-gear"), Station("Shop", "shop", "Sales", "units")])).__name__
         'Figure'
     """
     wide = figure_size(size)[0] if width is None else width
-    layout = chain_layout(sites, width=wide, goods=goods, orders=orders, lead=lead, title=title, subtitle=subtitle)
+    layout = chain_layout(stations, width=wide, goods=goods, orders=orders, lead=lead, title=title, subtitle=subtitle)
     return render(layout, style=style, axes=axes, origin=origin, scale=scale)
 
 
-def horizons(
-    terms: Sequence[Term],
+def progression(
+    waypoints: Sequence[Waypoint],
     *,
     title: str | None = None,
     subtitle: str = "",
@@ -210,10 +209,10 @@ def horizons(
     scale: float = 1.0,
     style: str | Style | None = None,
 ) -> Figure | Axes:
-    """Draw forecast horizons along a line of time, each with the decision it serves.
+    """Draw waypoints along a line that ends in an arrow, each with a name and a note.
 
     Args:
-        terms: The horizons from the shortest, two to five.
+        waypoints: The waypoints in order, two to five.
         title: Heading of the diagram.
         subtitle: One line under the heading.
         size: A named figure size that sets the width when ``width`` is ``None``.
@@ -227,12 +226,12 @@ def horizons(
         The axes when ``axes`` was given, otherwise a matplotlib figure not registered with pyplot.
 
     Raises:
-        ValueError: If the number of terms is outside two to five or a word does not fit its column.
+        ValueError: If the number of waypoints is outside two to five or a word does not fit its column.
 
     Examples:
-        >>> type(horizons([Term("Short", "Weeks", "truck"), Term("Long", "Years", "building")])).__name__
+        >>> type(progression([Waypoint("Short", "Weeks", "truck"), Waypoint("Long", "Years", "building")])).__name__
         'Figure'
     """
     wide = figure_size(size)[0] if width is None else width
-    layout = horizons_layout(terms, width=wide, title=title, subtitle=subtitle)
+    layout = progression_layout(waypoints, width=wide, title=title, subtitle=subtitle)
     return render(layout, style=style, axes=axes, origin=origin, scale=scale)

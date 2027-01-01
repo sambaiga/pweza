@@ -337,7 +337,7 @@ def draw_recursive(sheet: Canvas, frame: Frame, horizons: int, marks: np.ndarray
     )
 
 
-def strategy_sketch(kind: str, horizons: int) -> Sketch:
+def rollout_sketch(kind: str, horizons: int) -> Sketch:
     """A function that draws the series, the forecasts and the spans of a strategy into a region.
 
     Args:
@@ -348,7 +348,7 @@ def strategy_sketch(kind: str, horizons: int) -> Sketch:
         The sketch, for the ``sketches`` argument of ``render``.
 
     Examples:
-        >>> callable(strategy_sketch("direct", 3))
+        >>> callable(rollout_sketch("direct", 3))
         True
     """
 
