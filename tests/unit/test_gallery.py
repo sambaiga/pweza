@@ -11,12 +11,15 @@ def test_the_gallery_data_has_the_columns_the_charts_use():
     assert {"hour", "load", "lower", "upper", "series"} <= set(day.columns)
     assert day.loc[day["series"] == "observed", "lower"].isna().all()
     assert len(_gallery.fold_errors()) == 24
+    change = _gallery.skill_change()["change"]
+    assert change.min() < 0 < change.max()
 
 
 def test_a_figure_is_written_for_every_chart_and_engine(tmp_path):
     _gallery.write_gallery(tmp_path / "gallery")
     written = sorted(path.name for path in (tmp_path / "gallery").iterdir())
-    assert len(written) == 24
+    assert len(written) == 30
+    assert {"line-labelled-plotnine.svg", "heatmap-diverging-matplotlib.svg"} <= set(written)
     assert "line-letsplot.svg" in written
     assert "strip-matplotlib.svg" in written
     assert {
