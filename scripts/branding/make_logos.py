@@ -15,7 +15,7 @@ from matplotlib import rcParams
 from matplotlib.figure import Figure
 from PIL import Image
 
-from branding.logos import DARK_DISC, LIGHT_DISC, icon_figure, lockup, social_card
+from branding.logos import MONO_INK, MONO_WHITE, ON_DARK, ON_LIGHT, icon_figure, lockup, social_card, stacked
 
 ASSETS = Path(__file__).resolve().parents[2] / "assets" / "logo"
 FAVICON_SIZES = (16, 24, 32, 48)
@@ -61,18 +61,22 @@ def build() -> dict[str, bytes]:
         File name to content.
     """
     files = {
-        "icon.svg": svg_bytes(icon_figure(DARK_DISC)),
-        "icon-small.svg": svg_bytes(icon_figure(DARK_DISC, "small")),
-        "icon-light.svg": svg_bytes(icon_figure(LIGHT_DISC)),
-        "favicon.svg": svg_bytes(icon_figure(DARK_DISC, "small")),
+        "icon.svg": svg_bytes(icon_figure(ON_LIGHT)),
+        "icon-dark.svg": svg_bytes(icon_figure(ON_DARK)),
+        "icon-small.svg": svg_bytes(icon_figure(ON_LIGHT, "small")),
+        "favicon.svg": svg_bytes(icon_figure(ON_LIGHT, "small")),
+        "mono-ink.svg": svg_bytes(icon_figure(MONO_INK)),
+        "mono-white.svg": svg_bytes(icon_figure(MONO_WHITE)),
         "logo.svg": svg_bytes(lockup(dark=False)),
         "logo-dark.svg": svg_bytes(lockup(dark=True)),
+        "logo-stacked.svg": svg_bytes(stacked(dark=False)),
+        "logo-stacked-dark.svg": svg_bytes(stacked(dark=True)),
     }
-    for name, figure in (("icon-512.png", icon_figure(DARK_DISC, pixels=512)), ("social-card.png", social_card())):
+    for name, figure in (("icon-512.png", icon_figure(ON_LIGHT, pixels=512)), ("social-card.png", social_card())):
         buffer = io.BytesIO()
         png_image(figure, transparent=name != "social-card.png").save(buffer, format="PNG")
         files[name] = buffer.getvalue()
-    icons = [png_image(icon_figure(DARK_DISC, "small", pixels=size)) for size in FAVICON_SIZES]
+    icons = [png_image(icon_figure(ON_LIGHT, "small", pixels=size)) for size in FAVICON_SIZES]
     buffer = io.BytesIO()
     icons[-1].save(buffer, format="ICO", sizes=[(size, size) for size in FAVICON_SIZES], append_images=icons[:-1])
     files["favicon.ico"] = buffer.getvalue()
