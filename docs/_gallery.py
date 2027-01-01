@@ -78,6 +78,22 @@ def feeder_crps() -> pd.DataFrame:
     )
 
 
+def skill_change() -> pd.DataFrame:
+    """Change in skill of two models against the linear model, by forecast horizon.
+
+    Returns:
+        One row per tile, with negative and positive changes about zero.
+    """
+    horizons = ["1 h", "6 h", "12 h", "24 h"]
+    values = {"persistence": [-0.05, -0.10, -0.14, -0.20], "neural": [0.04, 0.08, 0.11, 0.11]}
+    rows = [
+        (model, horizon, value)
+        for model, changes in values.items()
+        for horizon, value in zip(horizons, changes, strict=True)
+    ]
+    return pd.DataFrame(rows, columns=["model", "horizon", "change"])
+
+
 def fold_errors() -> pd.DataFrame:
     """NRMSE of three models in each of eight validation folds.
 
@@ -111,6 +127,17 @@ def charts(backend: str) -> dict[str, object]:
             ylabel="Net load (kW)",
             backend=backend,
         ),
+        "line-labelled": pw.line(
+            feeder_day(),
+            "hour",
+            "load",
+            by="series",
+            label_ends=True,
+            legend=False,
+            title="Lines named at their ends",
+            ylabel="Net load (kW)",
+            backend=backend,
+        ),
         "bar": pw.bar(
             model_scores(),
             "model",
@@ -126,6 +153,17 @@ def charts(backend: str) -> dict[str, object]:
             "model",
             "skill",
             title="Skill over persistence grows with the horizon",
+            xlabel="Forecast horizon",
+            ylabel="",
+            backend=backend,
+        ),
+        "heatmap-diverging": pw.heatmap(
+            skill_change(),
+            "horizon",
+            "model",
+            "change",
+            scale="diverging",
+            title="Change in skill against the linear model",
             xlabel="Forecast horizon",
             ylabel="",
             backend=backend,
