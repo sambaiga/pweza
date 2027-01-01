@@ -32,7 +32,12 @@ def save(figure: Any, path: str | Path, *, dpi: int = DEFAULT_DPI, alt: str | No
     if engine == "lets_plot":
         from lets_plot import ggsave
 
+        from pweza.engines.fontfaces import embed_fonts, use_bundled_fonts
+
+        use_bundled_fonts()
         ggsave(figure, filename=target.name, path=str(target.parent), scale=LETSPLOT_SCALE)
+        if target.suffix.lower() == ".svg":
+            target.write_text(embed_fonts(target.read_text(encoding="utf-8")), encoding="utf-8")
     elif engine == "plotnine":
         figure.save(target, dpi=dpi, verbose=False)
     elif engine == "matplotlib":

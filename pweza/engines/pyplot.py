@@ -96,6 +96,10 @@ def rc_parameters(style: Style) -> dict[str, Any]:
         "axes.linewidth": style.context_width,
         "xtick.direction": "out",
         "ytick.direction": "out",
+        "xtick.major.size": 0.0,  # no tick marks, as in the grammar engines' minimal theme
+        "ytick.major.size": 0.0,
+        "xtick.major.pad": 4.0,
+        "ytick.major.pad": 4.0,
         "xtick.major.width": style.context_width,
         "ytick.major.width": style.context_width,
         "axes.labelsize": style.label_size,

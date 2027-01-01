@@ -17,7 +17,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-letsplot = ["lets-plot>=4.5", "pandas>=2.2"]
+letsplot = ["lets-plot>=4.5", "pandas>=2.2", "fonttools>=4.40"]
 plotnine = ["plotnine>=0.15", "pandas>=2.2"]
 matplotlib = ["matplotlib>=3.9", "pandas>=2.2"]
 tables = ["great-tables>=0.17", "pandas>=2.2"]
@@ -56,6 +56,7 @@ dev = [
     "pyyaml>=6.0.5",
     "types-pyyaml>=6.0.12.20261230",
     "lets-plot>=4.11.0",
+    "fonttools>=4.50",
     "plotnine>=0.15.9",
     "matplotlib>=3.11.2",
     "pandas>=3.1.2",

@@ -2241,6 +2241,7 @@ dependencies = [
 all = [
     { name = "adjusttext" },
     { name = "cairosvg" },
+    { name = "fonttools" },
     { name = "great-tables" },
     { name = "lets-plot" },
     { name = "matplotlib" },
@@ -2258,6 +2259,7 @@ labels = [
     { name = "matplotlib" },
 ]
 letsplot = [
+    { name = "fonttools" },
     { name = "lets-plot" },
     { name = "pandas" },
 ]
@@ -2285,6 +2287,7 @@ dev = [
     { name = "commitizen" },
     { name = "deptry" },
     { name = "diff-cover" },
+    { name = "fonttools" },
     { name = "great-tables" },
     { name = "hypothesis" },
     { name = "import-linter" },
@@ -2318,6 +2321,7 @@ docs = [
 requires-dist = [
     { name = "adjusttext", marker = "extra == 'labels'", specifier = ">=1.3" },
     { name = "cairosvg", marker = "extra == 'export'", specifier = ">=2.7" },
+    { name = "fonttools", marker = "extra == 'letsplot'", specifier = ">=4.40" },
     { name = "great-tables", marker = "extra == 'tables'", specifier = ">=0.17" },
     { name = "lets-plot", marker = "extra == 'letsplot'", specifier = ">=4.5" },
     { name = "matplotlib", marker = "extra == 'labels'", specifier = ">=3.9" },
@@ -2342,6 +2346,7 @@ dev = [
     { name = "commitizen", specifier = ">=4.0" },
     { name = "deptry", specifier = ">=0.20" },
     { name = "diff-cover", specifier = ">=9.0" },
+    { name = "fonttools", specifier = ">=4.50" },
     { name = "great-tables", specifier = ">=0.17" },
     { name = "hypothesis", specifier = ">=6.100" },
     { name = "import-linter", specifier = ">=2.18" },
