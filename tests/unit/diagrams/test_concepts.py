@@ -4,7 +4,7 @@ import matplotlib.figure
 import pytest
 
 import pweza as pw
-from pweza.diagrams import Node
+from pweza.diagrams import Node, Site
 
 pytestmark = pytest.mark.unit
 
@@ -15,6 +15,7 @@ def test_each_diagram_draws_a_figure():
         pw.information(("Past", "Load"), ("Planned", "Calendar"), ("Unknown", "Load"), width=6.0),
         pw.strategy("direct"),
         pw.strategy("recursive", horizons=4, width=5.0),
+        pw.chain([Site("Factory", "building-gear"), Site("Shop", "shop", "Sales", "units")], lead="lead time"),
     ]
     assert all(isinstance(figure, matplotlib.figure.Figure) for figure in drawn)
 
