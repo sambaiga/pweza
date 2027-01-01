@@ -4,7 +4,7 @@ from functools import cache
 from pathlib import Path
 
 FONT_DIRECTORY = Path(__file__).parent / "fonts"
-EMPHASIS_WEIGHT = "semibold"  # the heaviest weight that ships for Libre Franklin, Jost and Poppins
+EMPHASIS_WEIGHT = "semibold"  # shipped for every family: diagram labels and titles are set in it
 FAMILIES = {
     "Libre Franklin": "body text and labels of the book preset",
     "Jost": "headings and panel tags of the book preset",

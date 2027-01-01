@@ -62,12 +62,13 @@ def test_the_book_categories_are_the_books_four_in_the_books_order():
     assert BOOK.series == ("#0369A1", "#E26029", "#1E293B", "#81B4D0")
 
 
-def test_the_book_categories_keep_a_greyscale_and_colour_vision_distance():
+@pytest.mark.parametrize("palette", [BOOK, PWEZA], ids=["book", "pweza"])
+def test_the_four_categories_keep_a_greyscale_and_colour_vision_distance(palette):
     from pweza.colour import lightness, smallest_distance
 
-    steps = sorted(lightness(colour) for colour in BOOK.series)
+    steps = sorted(lightness(colour) for colour in palette.series)
     assert min(second - first for first, second in pairwise(steps)) >= 12
-    assert smallest_distance(list(BOOK.series)) >= 10
+    assert smallest_distance(list(palette.series)) >= 10
 
 
 def test_the_clusters_are_six_and_start_with_the_categories():
