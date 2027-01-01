@@ -4,7 +4,7 @@ import matplotlib.figure
 import pytest
 
 import pweza as pw
-from pweza.diagrams import Node, Site
+from pweza.diagrams import Input, Node, Site
 
 pytestmark = pytest.mark.unit
 
@@ -12,7 +12,7 @@ pytestmark = pytest.mark.unit
 def test_each_diagram_draws_a_figure():
     drawn = [
         pw.tree(Node("Total", (Node("a"), Node("b"))), title="Hierarchy"),
-        pw.information(("Past", "Load"), ("Planned", "Calendar"), ("Unknown", "Load"), width=6.0),
+        pw.information([Input("History", "load", "graph-up"), Input("Calendar", "known", "calendar3", after="seen")]),
         pw.strategy("direct"),
         pw.strategy("recursive", horizons=4, width=5.0),
         pw.chain([Site("Factory", "building-gear"), Site("Shop", "shop", "Sales", "units")], lead="lead time"),

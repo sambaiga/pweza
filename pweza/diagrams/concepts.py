@@ -7,7 +7,8 @@ from matplotlib.figure import Figure
 
 from pweza.diagrams.chains import Site, chain_layout
 from pweza.diagrams.hierarchies import Node, tree_layout
-from pweza.diagrams.origins import DEFAULT_SHARES, information_layout
+from pweza.diagrams.inputs import information_sketch
+from pweza.diagrams.origins import Input, information_layout
 from pweza.diagrams.rendering import render
 from pweza.diagrams.strategies import strategies_layout
 from pweza.diagrams.trajectories import strategy_sketch
@@ -59,12 +60,11 @@ def tree(
 
 
 def information(
-    history: tuple[str, str],
-    known: tuple[str, str],
-    unknown: tuple[str, str],
+    inputs: Sequence[Input],
     *,
-    origin_name: str = "Forecast origin",
-    shares: tuple[float, float, float] = DEFAULT_SHARES,
+    window: str = "Look-back window $W$",
+    horizon: str = "Horizon $H$",
+    origin_name: str = "Origin $t$",
     title: str | None = None,
     subtitle: str = "",
     size: str = "column",
@@ -74,14 +74,13 @@ def information(
     scale: float = 1.0,
     style: str | Style | None = None,
 ) -> Figure | Axes:
-    """Draw what is known, what is planned and what is unknown at the moment a forecast is made.
+    """Draw what each kind of input of a model makes available at the moment a forecast is made.
 
     Args:
-        history: ``(name, note)`` of the segment before the origin.
-        known: ``(name, note)`` of the known future after the origin.
-        unknown: ``(name, note)`` of the segment that is forecast.
-        origin_name: Name written above the dashed line at the origin.
-        shares: Share of the width of each segment; they must sum to one.
+        inputs: The kinds of input from the top, two to five, each with what is available before and after the origin.
+        window: Name of the span before the origin.
+        horizon: Name of the span after the origin.
+        origin_name: Name of the origin.
         title: Heading of the diagram.
         subtitle: One line under the heading.
         size: A named figure size that sets the width when ``width`` is ``None``.
@@ -95,17 +94,17 @@ def information(
         The axes when ``axes`` was given, otherwise a matplotlib figure not registered with pyplot.
 
     Raises:
-        ValueError: If the shares do not sum to one or a name or note does not fit its segment.
+        ValueError: If the number of inputs is outside two to five or a state is not known.
 
     Examples:
-        >>> type(information(("Past", "Load"), ("Planned", "Calendar"), ("Unknown", "Load"))).__name__
+        >>> kinds = [Input("History", "load", "graph-up"), Input("Calendar", "known", "calendar3", after="seen")]
+        >>> type(information(kinds)).__name__
         'Figure'
     """
     wide = figure_size(size)[0] if width is None else width
-    layout = information_layout(
-        history, known, unknown, width=wide, origin=origin_name, shares=shares, title=title, subtitle=subtitle
-    )
-    return render(layout, style=style, axes=axes, origin=origin, scale=scale)
+    layout = information_layout(inputs, width=wide, title=title, subtitle=subtitle)
+    sketch = information_sketch(inputs, window, horizon, origin_name)
+    return render(layout, style=style, axes=axes, origin=origin, scale=scale, sketches=[sketch])
 
 
 def strategy(
