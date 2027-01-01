@@ -367,7 +367,7 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> A
             [(name, frame[frame[spec.by].astype(str) == name]) for name in spec.names] if spec.by else [("", frame)]
         )
         for index, ((name, part), colour) in enumerate(zip(groups, spec.colours, strict=False)):
-            if spec.lower and spec.upper:
+            if spec.lower and spec.upper and part[spec.lower].notna().any():
                 axes.fill_between(
                     part[spec.horizontal],
                     part[spec.lower],
