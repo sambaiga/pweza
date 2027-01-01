@@ -1,11 +1,12 @@
 """The matplotlib engine: the family style as rc parameters, and figures that never touch pyplot's global state."""
 
-from collections.abc import Generator
+from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from typing import Any
 
 from pweza.engines.grammar import Titles
 from pweza.errors import EngineNotInstalledError
+from pweza.labels import LABEL_OFFSET
 from pweza.sizes import Panel
 from pweza.style import Style
 from pweza.typefaces import EMPHASIS_WEIGHT, register_typefaces
@@ -166,6 +167,38 @@ def legend_below(axes: Axes, columns: int, drop: float = 3.9) -> None:
 
     below = axes.transAxes + ScaledTranslation(0, -drop * rcParams["axes.labelsize"] / 72, axes.figure.dpi_scale_trans)
     axes.legend(loc="upper center", bbox_to_anchor=(0.5, 0), bbox_transform=below, ncol=columns)
+
+
+def end_labels(axes: Axes, labels: Sequence[Any], right: Any, style: Style) -> None:
+    """Write direct labels just right of the last points, with a white halo, and leave room for them.
+
+    Args:
+        axes: The axes to label.
+        labels: Objects with ``text``, ``x``, ``y`` and ``colour``.
+        right: The horizontal position the axis is extended to, so the labels are not clipped.
+        style: The style whose label size, font and background set the text.
+    """
+    from matplotlib.patheffects import withStroke
+    from matplotlib.transforms import ScaledTranslation
+
+    left, data_right = axes.get_xlim()
+    ticks = [tick for tick in axes.get_xticks() if left <= tick <= data_right]
+    axes.set_xlim(left, right)
+    axes.set_xticks(ticks)
+    nudge = ScaledTranslation(LABEL_OFFSET / 72, 0, axes.figure.dpi_scale_trans)
+    for label in labels:
+        axes.text(
+            label.x,
+            label.y,
+            label.text,
+            color=label.colour,
+            fontsize=style.label_size,
+            ha="left",
+            va="center",
+            transform=axes.transData + nudge,
+            path_effects=[withStroke(linewidth=2.0, foreground=style.palette.background)],
+            clip_on=False,
+        )
 
 
 def apply_titles(axes: Axes, titles: Titles, style: Style) -> None:

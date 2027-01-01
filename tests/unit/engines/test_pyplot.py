@@ -73,3 +73,17 @@ def test_the_titles_are_written_and_an_empty_axis_title_is_left_out():
         pyplot.apply_titles(axes, Titles(title="Load", horizontal="Hour", vertical=""), BOOK_STYLE)
         assert axes.get_title(loc="left") == "Load"
         assert axes.get_xlabel() == "Hour" and axes.get_ylabel() == ""
+
+
+def test_direct_labels_are_written_right_of_the_point_with_a_halo_and_the_axis_makes_room():
+    from types import SimpleNamespace
+
+    label = SimpleNamespace(text="Forecast", x=9, y=5.0, colour="#0369A1")
+    with pyplot.styled_figure(BOOK_STYLE, 3.0, 2.0) as (_, axes):
+        axes.plot([0, 9], [0, 5])
+        data_right = axes.get_xlim()[1]
+        pyplot.end_labels(axes, [label], 14.0, BOOK_STYLE)
+        text = axes.texts[0]
+        assert text.get_text() == "Forecast" and text.get_color() == "#0369A1"
+        assert text.get_horizontalalignment() == "left" and text.get_path_effects()
+        assert axes.get_xlim()[1] == 14.0 and all(tick <= data_right for tick in axes.get_xticks())

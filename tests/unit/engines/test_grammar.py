@@ -68,3 +68,42 @@ def test_a_value_axis_takes_its_limits_and_ticks_from_the_round_limits(backend):
 def test_a_size_is_pixels_for_lets_plot_and_inches_for_plotnine():
     assert Grammar("letsplot").size(3.0, 2.0).as_dict() == {"width": 300, "height": 200}
     assert Grammar("plotnine").size(3.0, 2.0) is not None
+
+
+def end_label_layer(backend: str):
+    import pandas as pd
+
+    grammar = Grammar(backend)
+    data = pd.DataFrame({"x": [1.0], "y": [2.0], "text": ["Forecast"]})
+    return grammar, grammar.end_label(
+        grammar.aes(x="x", y="y", label="text"), data, "#0369A1", 8.0, "Libre Franklin", "#FFFFFF"
+    )
+
+
+def test_lets_plot_keeps_a_direct_label_legible_with_a_borderless_background_box():
+    grammar, layer = end_label_layer("letsplot")
+    spec = (grammar.ggplot() + layer).as_dict()["layers"][0]
+    assert spec["geom"] == "label" and spec["fill"] == "#FFFFFF" and spec["label_size"] == 0
+    assert spec["hjust"] == 0
+
+
+def test_plotnine_outlines_a_direct_label_in_the_background_colour():
+    _, layer = end_label_layer("plotnine")
+    effect = layer.params["path_effects"][0]
+    assert effect.__class__.__name__ == "withStroke"
+    assert layer.aes_params["ha"] == "left"
+
+
+@pytest.mark.parametrize("backend", GRAMMARS)
+def test_a_direct_label_layer_draws_and_saves(backend, tmp_path):
+    import pweza as pw
+
+    grammar, layer = end_label_layer(backend)
+    figure = grammar.ggplot() + grammar.geom_blank(grammar.aes(x="x", y="y"), data=layer_data()) + layer
+    assert pw.save(figure, tmp_path / "label.png").stat().st_size > 500
+
+
+def layer_data():
+    import pandas as pd
+
+    return pd.DataFrame({"x": [0.0, 2.0], "y": [0.0, 4.0]})

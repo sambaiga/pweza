@@ -28,6 +28,9 @@ LETSPLOT_SMALL_MARKER_SCALE = 0.45
 PLOTNINE_SMALL_MARKER_SCALE = 0.5
 #: A line of one numeric size looks as heavy as a matplotlib line this many times wider, in points.
 GRAMMAR_LINE_RATIO = 1.5
+LETSPLOT_HALO_OPACITY = 0.85  # the background box behind a direct label, so the line shows faintly through
+LETSPLOT_HALO_PADDING = 0.1
+PLOTNINE_HALO_WIDTH = 2.0  # points of background outline around a direct label
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,6 +101,49 @@ class Grammar:
     def pixels(self) -> bool:
         """Whether this engine sizes figures and text in pixels (lets-plot) instead of inches and points."""
         return self.backend == "letsplot"
+
+    def end_label(self, mapping: Any, data: Any, colour: str, points: float, font: str, background: str) -> Any:
+        """A text layer for direct labels, left-aligned and kept legible over lines by a halo of the background.
+
+        lets-plot draws its halo option in SVG but fails to export it to PNG, so there the halo is a borderless,
+        nearly opaque label box in the background colour; plotnine outlines the text with a matplotlib path effect.
+
+        Args:
+            mapping: The aesthetics, with ``x``, ``y`` and ``label``.
+            data: One row per label.
+            colour: Text colour.
+            points: Text size in points.
+            font: Font family.
+            background: The colour of the halo.
+
+        Returns:
+            A layer to add to a plot.
+        """
+        if self.pixels:
+            return self.geom_label(
+                mapping,
+                data=data,
+                color=colour,
+                fill=background,
+                alpha=LETSPLOT_HALO_OPACITY,
+                label_size=0,
+                label_padding=LETSPLOT_HALO_PADDING,
+                label_r=0,
+                size=self.text_size(points),
+                family=font,
+                hjust=0,
+            )
+        from matplotlib.patheffects import withStroke
+
+        return self.geom_text(
+            mapping,
+            data=data,
+            color=colour,
+            size=self.text_size(points),
+            family=font,
+            ha="left",
+            path_effects=[withStroke(linewidth=PLOTNINE_HALO_WIDTH, foreground=background)],
+        )
 
     def theme(self, style: Style, hidden: tuple[str, ...] = (), *, legend: bool = True) -> Any:
         """The family theme in the spelling of this engine.
