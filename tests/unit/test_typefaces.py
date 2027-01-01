@@ -43,3 +43,18 @@ def test_the_title_of_a_matplotlib_chart_is_drawn_in_the_heading_font():
     assert axes.get_title(loc="left") == "Title"
     assert axes.title.get_fontfamily()[0] == "Jost" or axes._left_title.get_fontfamily()[0] == "Jost"
     plt.close("all")
+
+
+@pytest.mark.parametrize("family", ["Libre Franklin", "Jost", "Inter", "Poppins"])
+def test_every_bundled_family_resolves_the_emphasis_weight_to_its_own_file_without_a_warning(family):
+    import warnings
+
+    from matplotlib import font_manager
+
+    from pweza.typefaces import EMPHASIS_WEIGHT, register_typefaces
+
+    register_typefaces()
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        path = font_manager.findfont(font_manager.FontProperties(family=family, weight=EMPHASIS_WEIGHT))
+    assert family.replace(" ", "") in path and "SemiBold" in path
