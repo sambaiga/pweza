@@ -59,3 +59,9 @@ def test_the_density_chart_draws_on_every_engine(backend, tmp_path):
 def test_an_unknown_column_is_refused():
     with pytest.raises(MissingColumnError, match="'nope'"):
         pw.density(skies(), "nope", backend="matplotlib")
+
+
+def test_a_group_with_one_value_is_named_in_the_error():
+    frame = pd.DataFrame({"value": [1.0, 2.0, 3.0], "group": ["a", "a", "lonely"]})
+    with pytest.raises(ValueError, match="the group 'lonely' has 1 finite values"):
+        pw.density(frame, "value", by="group", backend="matplotlib")

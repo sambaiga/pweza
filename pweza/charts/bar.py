@@ -1,12 +1,13 @@
 """The bar chart: one bar per category, grouped side by side when a second column splits them."""
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
+from pweza.charts.annotations import Annotations, annotations, draw_levels_matplotlib, level_layers
 from pweza.charts.preparation import ChartSetup, capitalised, column_title, first_seen, prepare
 from pweza.engines.grammar import Grammar
 from pweza.errors import UnsupportedFeatureError
@@ -29,6 +30,7 @@ class BarSpec:
         colours: One colour per name, or one colour without ``by``.
         lower: Column of the lower end of an error bar, or ``None``.
         upper: Column of the upper end of an error bar, or ``None``.
+        marks: The dotted reference lines.
     """
 
     category: str
@@ -39,6 +41,7 @@ class BarSpec:
     colours: list[str]
     lower: str | None = None
     upper: str | None = None
+    marks: Annotations = field(default_factory=Annotations)
 
 
 def bar(
@@ -49,6 +52,7 @@ def bar(
     by: str | None = None,
     lower: str | None = None,
     upper: str | None = None,
+    reference: float | Sequence[float] | None = None,
     colours: Sequence[str] | None = None,
     title: str | None = None,
     xlabel: str | None = None,
@@ -69,6 +73,8 @@ def bar(
         by: Column whose values name the groups; at most four.
         lower: Column of the lower end of an error bar, such as the 5th percentile over folds; with ``upper``.
         upper: Column of the upper end of an error bar, such as the 95th percentile over folds; with ``lower``.
+        reference: Height or heights of dotted reference lines, such as a target or zero; keep them inside the range
+            of the bars.
         colours: Hex colours for the groups in order of first appearance; the palette series when omitted.
         title: The figure title.
         xlabel: The horizontal axis title; the capitalised column name by default, ``""`` to hide it.
@@ -106,7 +112,17 @@ def bar(
     )
     names = first_seen(frame[by]) if by else []
     chosen = list(colours) if colours else list(setup.style.palette.categories(max(len(names), 1)))
-    spec = BarSpec(category, value, by, first_seen(frame[category]), names, chosen, lower, upper)
+    spec = BarSpec(
+        category,
+        value,
+        by,
+        first_seen(frame[category]),
+        names,
+        chosen,
+        lower,
+        upper,
+        annotations(None, reference, None),
+    )
     return draw_matplotlib(setup, frame, spec) if setup.backend == "matplotlib" else draw_grammar(setup, frame, spec)
 
 
@@ -122,6 +138,7 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: BarSpec) -> Any:
         The finished plot.
     """
     grammar = Grammar(setup.backend)
+    plot_levels = level_layers(grammar, setup.style, spec.marks)
     shared = {"stat": "identity", "width": 0.7}
     if spec.by:
         plot = grammar.ggplot(frame, grammar.aes(x=spec.category, y=spec.value, fill=spec.by))
@@ -131,6 +148,8 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: BarSpec) -> Any:
         plot = grammar.ggplot(frame, grammar.aes(x=spec.category, y=spec.value)) + grammar.geom_bar(
             fill=spec.colours[0], **shared
         )
+    for layer in plot_levels:
+        plot = plot + layer
     if spec.lower and spec.upper:
         position = grammar.position_dodge(width=GROUP_WIDTH) if spec.by else "identity"
         whiskers = grammar.aes(
@@ -193,6 +212,7 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: BarSpec) -> An
                 label=capitalised([name])[0] if name else None,
             )
         axes.set_xticks(positions, capitalised(spec.categories))
+        draw_levels_matplotlib(axes, setup.style, spec.marks)
         pyplot.apply_titles(axes, setup.titles, setup.style)
         if spec.by:
             pyplot.legend_below(axes, len(spec.names))

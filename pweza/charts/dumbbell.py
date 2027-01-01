@@ -84,6 +84,7 @@ def dumbbell(
         backend=backend,
         style=style,
         kind="cloud",
+        row_names=frame[label],
         aspect=aspect,
         plot_height=None if aspect else max(frame[label].nunique() * ROW_HEIGHT, MINIMUM_HEIGHT),
     )

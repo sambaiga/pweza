@@ -51,12 +51,14 @@ def p_text(value: float) -> str:
         value: The p-value.
 
     Returns:
-        The text.
+        The text; ``n/a`` for a test that could not be run.
 
     Examples:
-        >>> p_text(0.0234), p_text(0.0004), p_text(1.0)
-        ('0.023', '<0.001', '1.000')
+        >>> p_text(0.0234), p_text(0.0004), p_text(1.0), p_text(float("nan"))
+        ('0.023', '<0.001', '1.000', 'n/a')
     """
+    if np.isnan(value):
+        return "n/a"
     return f"<{MINIMUM_P:.3f}" if value < MINIMUM_P else f"{value:.3f}"
 
 
@@ -143,6 +145,7 @@ def significance(
         backend=backend,
         style=style,
         aspect=aspect or 1.0,
+        row_names=frame[row],
     )
     palette = setup.style.palette
     verdicts = [

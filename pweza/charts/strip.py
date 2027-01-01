@@ -1,11 +1,13 @@
 """The strip chart: every observation of each category as a dot, with the mean marked."""
 
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
+from pweza.charts.annotations import Annotations, annotations, draw_levels_matplotlib, level_layers
 from pweza.charts.preparation import ChartSetup, capitalised, column_title, first_seen, prepare
 from pweza.engines.grammar import Grammar
 from pweza.style import Style
@@ -23,12 +25,14 @@ class StripSpec:
         value: Column of the observations.
         categories: The values of ``group`` in order of first appearance.
         seed: Seed of the horizontal scatter of the dots.
+        marks: The dotted reference lines.
     """
 
     group: str
     value: str
     categories: list[str]
     seed: int
+    marks: Annotations = field(default_factory=Annotations)
 
 
 def jittered_positions(frame: pd.DataFrame, spec: StripSpec) -> pd.DataFrame:
@@ -60,6 +64,7 @@ def strip(
     value: str,
     *,
     seed: int = 0,
+    reference: float | Sequence[float] | None = None,
     title: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
@@ -78,6 +83,8 @@ def strip(
         group: Column of the categories, left to right in order of first appearance.
         value: Column of the observations.
         seed: Seed of the sideways scatter.
+        reference: Height or heights of dotted reference lines, such as zero or a target; keep them inside the range
+            of the data.
         title: The figure title.
         xlabel: The horizontal axis title; the capitalised column name by default, ``""`` to hide it.
         ylabel: The vertical axis title; the capitalised column name by default, ``""`` to hide it.
@@ -108,7 +115,7 @@ def strip(
         aspect=aspect,
         kind="strip",
     )
-    spec = StripSpec(group, value, first_seen(frame[group]), seed)
+    spec = StripSpec(group, value, first_seen(frame[group]), seed, annotations(None, reference, None))
     return draw_matplotlib(setup, frame, spec) if setup.backend == "matplotlib" else draw_grammar(setup, frame, spec)
 
 
@@ -134,7 +141,10 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: StripSpec) -> Any
             right=lambda summary: summary["position"] + MEAN_HALF_WIDTH,
         )
     )
-    plot = grammar.ggplot() + grammar.geom_point(
+    plot = grammar.ggplot()
+    for layer in level_layers(grammar, setup.style, spec.marks):
+        plot = plot + layer
+    plot = plot + grammar.geom_point(
         grammar.aes(x="scattered", y="y"), data=dots, color=palette.grey_dark, size=grammar.point_size(2.2), alpha=0.8
     )
     plot = plot + grammar.geom_segment(
@@ -172,5 +182,6 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: StripSpec) -> 
             linewidth=2.5,
         )
         axes.set_xticks(range(1, len(spec.categories) + 1), capitalised(spec.categories))
+        draw_levels_matplotlib(axes, setup.style, spec.marks)
         pyplot.apply_titles(axes, setup.titles, setup.style)
     return figure

@@ -27,6 +27,8 @@ LEFT_ROOM, RIGHT_ROOM, BOTTOM_ROOM = 4.2, 1.0, 3.4
 #: Room for a one-row legend under the axis title, in units of the note size, and above the plot for a title.
 LEGEND_ROOM, TITLE_ROOM, TOP_ROOM = 3.0, 1.9, 0.8
 POINTS_PER_INCH = 72.0
+#: Width of one character of a row name, and the gap to the axis, in units of the label size.
+ROW_CHARACTER_WIDTH, ROW_GAP = 0.56, 0.9
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,6 +106,7 @@ def panel(
     legend: bool = False,
     title: bool = False,
     plot_height: float | None = None,
+    row_characters: int = 0,
 ) -> Panel:
     """The figure size that gives a plotting area of a chosen shape.
 
@@ -118,6 +121,7 @@ def panel(
         title: Leave room for a title above the plot.
         plot_height: Height of the plotting area in inches, which replaces ``aspect`` for a chart whose height
             follows its rows.
+        row_characters: Length of the longest row name written left of the axis; the left margin grows to hold it.
 
     Returns:
         The figure size and the margins of the plotting area.
@@ -141,7 +145,7 @@ def panel(
     if aspect <= 0 or (plot_height is not None and plot_height <= 0):
         raise ValueError("the aspect and the plot height must be positive")
     sized = style.scaled(scale)
-    left = sized.label_size * LEFT_ROOM / POINTS_PER_INCH
+    left = sized.label_size * max(LEFT_ROOM, row_characters * ROW_CHARACTER_WIDTH + ROW_GAP) / POINTS_PER_INCH
     right = sized.label_size * RIGHT_ROOM / POINTS_PER_INCH
     bottom = sized.label_size * BOTTOM_ROOM / POINTS_PER_INCH + (
         sized.note_size * LEGEND_ROOM / POINTS_PER_INCH if legend else 0

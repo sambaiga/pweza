@@ -7,7 +7,17 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from pweza.axes import AxisLimits, horizontal_ticks, nice_limits
+from pweza.axes import AxisLimits, horizontal_ticks, nice_limits, resolve_ticks
+from pweza.charts.annotations import (
+    Annotations,
+    annotations,
+    draw_front_matplotlib,
+    draw_levels_matplotlib,
+    draw_spans_matplotlib,
+    front_layers,
+    level_layers,
+    span_layers,
+)
 from pweza.charts.preparation import ChartSetup, check_columns, column_title, prepare
 from pweza.engines.grammar import Grammar
 from pweza.errors import UnsupportedFeatureError
@@ -49,7 +59,7 @@ class FanSpec:
         bands: The lower and upper column of each band, outermost first.
         observed: Column of the observed values, or ``None``.
         brackets: The rulers across the outer band.
-        levels: Heights of dotted reference lines.
+        marks: The shaded spans, dotted reference lines and written notes.
         limits: Limits and ticks of the vertical axis.
         ticks: Horizontal ticks, or empty for the engine's own.
         fills: The fill of each band, outermost first.
@@ -60,7 +70,7 @@ class FanSpec:
     bands: tuple[tuple[str, str], ...]
     observed: str | None
     brackets: tuple[Bracket, ...]
-    levels: tuple[float, ...]
+    marks: Annotations
     limits: AxisLimits
     ticks: tuple[float, ...]
     fills: tuple[str, ...]
@@ -100,7 +110,14 @@ def make_brackets(
 
     Returns:
         One bracket for each position.
+
+    Raises:
+        ValueError: If a position lies outside the data.
     """
+    low, high = float(frame[horizontal].min()), float(frame[horizontal].max())
+    outside = [position for position in positions if not low <= position <= high]
+    if outside:
+        raise ValueError(f"widths_at {outside} lie outside the data, which runs from {low} to {high}")
     brackets = []
     for position in positions:
         row = frame.iloc[int((frame[horizontal] - position).abs().to_numpy().argmin())]
@@ -120,7 +137,9 @@ def fan(
     widths_at: Sequence[float] = (),
     unit: str = "",
     reference: float | Sequence[float] | None = None,
-    ticks: Sequence[float] | None = None,
+    ticks: Sequence[float] | str | None = None,
+    spans: Sequence[tuple[float, float]] | None = None,
+    notes: Sequence[tuple[float, float, str]] | None = None,
     title: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
@@ -145,7 +164,9 @@ def fan(
         widths_at: Horizontal positions at which to draw a ruler across the outermost band.
         unit: The unit written after a ruler's width, such as ``"kW"``.
         reference: Height or heights of dotted reference lines, such as zero.
-        ticks: Horizontal tick positions, for example ``range(0, 25, 6)``.
+        ticks: Horizontal tick positions, for example ``range(0, 25, 6)``, or ``"hours"`` for one day.
+        spans: Horizontal ranges to shade behind the bands, each ``(start, end)``, for a window such as a peak.
+        notes: Text written on the plot in ink with a halo, each ``(x, y, text)`` at data positions.
         title: The figure title.
         xlabel: The horizontal axis title; the capitalised column name by default, ``""`` to hide it.
         ylabel: The vertical axis title; the capitalised median column by default, ``""`` to hide it.
@@ -160,6 +181,7 @@ def fan(
     Raises:
         MissingColumnError: If a named column is not in the frame.
         UnsupportedFeatureError: If no band is given.
+        ValueError: If a position in ``widths_at`` lies outside the data.
     """
     if not bands:
         raise UnsupportedFeatureError("a fan needs at least one band: pass bands=[(lower, upper), ...]")
@@ -186,22 +208,23 @@ def fan(
         kind="line",
         aspect=aspect,
     )
-    levels = tuple([reference] if isinstance(reference, int | float) else list(reference or []))
+    marks = annotations(spans, reference, notes)
+    levels = list(marks.levels) + [note.y for note in marks.notes]
     brackets = make_brackets(frame, horizontal, tuple(bands[0]), widths_at, unit)
     heights = [frame[median]] + [frame[column] for pair in bands for column in pair]
     heights += [frame[observed]] if observed else []
-    limits = nice_limits(*heights, list(levels), [bracket.upper for bracket in brackets])
+    limits = nice_limits(*heights, levels, [bracket.upper for bracket in brackets])
     if brackets:
         lift = (limits.top - limits.bottom) * 2.5 * LIFT_SHARE
-        limits = nice_limits(*heights, list(levels), [bracket.upper + lift for bracket in brackets])
-    x_ticks = tuple(ticks) if ticks is not None else horizontal_ticks(frame[horizontal])
+        limits = nice_limits(*heights, levels, [bracket.upper + lift for bracket in brackets])
+    x_ticks = resolved if (resolved := resolve_ticks(ticks)) is not None else horizontal_ticks(frame[horizontal])
     spec = FanSpec(
         horizontal,
         median,
         tuple(tuple(pair) for pair in bands),
         observed,
         brackets,
-        levels,
+        marks,
         limits,
         x_ticks,
         band_fills(setup.style.palette, setup.style.palette.subject, len(bands)),
@@ -242,16 +265,13 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: FanSpec) -> Any:
     style = setup.style
     palette = style.palette
     plot = grammar.ggplot()
+    for layer in span_layers(grammar, style, spec.marks, spec.limits.bottom, spec.limits.top):
+        plot = plot + layer
     for (lower, upper), fill in zip(spec.bands, spec.fills, strict=True):
         edges = grammar.aes(x=spec.horizontal, ymin=lower, ymax=upper)
         plot = plot + grammar.geom_ribbon(edges, data=frame, fill=fill, alpha=1.0, size=0)
-    for level in spec.levels:
-        plot = plot + grammar.geom_hline(
-            yintercept=level,
-            color=palette.grey_dark,
-            linetype="dotted",
-            size=grammar.line_size(style.context_width),
-        )
+    for layer in level_layers(grammar, style, spec.marks):
+        plot = plot + layer
     plot = plot + grammar.geom_line(
         grammar.aes(x=spec.horizontal, y=spec.median),
         data=frame,
@@ -288,6 +308,8 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: FanSpec) -> Any:
             palette.background,
             align="centre",
         )
+    for layer in front_layers(grammar, style, spec.marks):
+        plot = plot + layer
     plot = plot + grammar.value_axis(spec.limits)
     if spec.ticks:
         plot = plot + grammar.scale_x_continuous(breaks=list(spec.ticks))
@@ -313,10 +335,11 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: FanSpec) -> An
     palette = style.palette
     x = frame[spec.horizontal]
     with pyplot.styled_figure(style, setup.width, setup.height, setup.panel) as (figure, axes):
+        draw_spans_matplotlib(axes, style, spec.marks)
         for (lower, upper), fill in zip(spec.bands, spec.fills, strict=True):
             axes.fill_between(x, frame[lower], frame[upper], color=fill, linewidth=0, zorder=1)
-        for level in spec.levels:
-            axes.axhline(level, color=palette.grey_dark, linestyle=":", linewidth=style.context_width, zorder=1)
+        draw_levels_matplotlib(axes, style, spec.marks)
+        draw_front_matplotlib(axes, style, spec.marks)
         axes.plot(x, frame[spec.median], color=palette.subject, linewidth=style.subject_width, zorder=3)
         if spec.observed:
             axes.plot(

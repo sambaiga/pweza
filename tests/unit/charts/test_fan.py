@@ -84,3 +84,8 @@ def test_a_fan_needs_a_band_and_known_columns():
         pw.fan(forecast(), "hour", "median", bands=[], backend="matplotlib")
     with pytest.raises(MissingColumnError, match="'nope'"):
         pw.fan(forecast(), "hour", "median", bands=[("low", "nope")], backend="matplotlib")
+
+
+def test_a_ruler_outside_the_data_is_refused_and_not_drawn_at_the_nearest_end():
+    with pytest.raises(ValueError, match=r"widths_at \[99\] lie outside the data"):
+        pw.fan(forecast(), "hour", "median", bands=BANDS, widths_at=[99], backend="matplotlib")

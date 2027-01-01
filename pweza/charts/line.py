@@ -6,7 +6,17 @@ from typing import Any
 
 import pandas as pd
 
-from pweza.axes import AxisLimits, horizontal_ticks, nice_limits
+from pweza.axes import AxisLimits, horizontal_ticks, nice_limits, resolve_ticks
+from pweza.charts.annotations import (
+    Annotations,
+    annotations,
+    draw_front_matplotlib,
+    draw_levels_matplotlib,
+    draw_spans_matplotlib,
+    front_layers,
+    level_layers,
+    span_layers,
+)
 from pweza.charts.endlabels import EndLabel, plan_end_labels
 from pweza.charts.preparation import ChartSetup, capitalised, column_title, first_seen, prepare
 from pweza.engines.grammar import Grammar
@@ -15,7 +25,6 @@ from pweza.style import Style
 
 MARKER_SIZE = 3.0  # diameter in points of a hollow observation marker
 MARKER_EDGE = 0.5  # points
-REFERENCE_PATTERN = "dotted"
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,7 +41,7 @@ class LineSpec:
         colours: One colour per name, or one colour without ``by``.
         dashed: Names drawn dashed.
         points: Names drawn as small hollow markers instead of a line.
-        reference: Heights of dotted reference lines.
+        marks: The shaded spans, dotted reference lines and written notes.
         limits: Limits and ticks of the vertical axis.
         labels: Direct labels at the ends of the lines; empty for none.
         right: The horizontal position that leaves room for the labels, or ``None``.
@@ -51,7 +60,7 @@ class LineSpec:
     colours: list[str]
     dashed: tuple[str, ...]
     points: tuple[str, ...]
-    reference: tuple[float, ...]
+    marks: Annotations
     limits: AxisLimits
     labels: tuple[EndLabel, ...] = ()
     right: Any = None
@@ -73,10 +82,12 @@ def line(
     dashed: Sequence[str] = (),
     points: Sequence[str] = (),
     reference: float | Sequence[float] | None = None,
+    spans: Sequence[tuple[float, float]] | None = None,
+    notes: Sequence[tuple[float, float, str]] | None = None,
     from_zero: bool = False,
     unit_interval: bool = False,
     label_ends: bool = False,
-    ticks: Sequence[float] | None = None,
+    ticks: Sequence[float] | str | None = None,
     uniform: bool = False,
     markers: bool = False,
     legend: bool = True,
@@ -106,11 +117,15 @@ def line(
         dashed: Values of ``by`` drawn dashed, for a second series of the subject's colour.
         points: Values of ``by`` drawn as small hollow markers, for observations.
         reference: Height or heights of dotted reference lines, such as a nominal level or zero.
+        spans: Horizontal ranges to shade behind the data, each ``(start, end)``, for a window or a regime such as the
+            hours of a peak.
+        notes: Text written on the plot in ink with a halo, each ``(x, y, text)`` at data positions.
         from_zero: Start the vertical axis at 0, for an error or a width.
         unit_interval: Fix the vertical axis to 0 to 1, for a rate.
         label_ends: Name each line at its last point, in ink that reads on the background with a white halo, and leave
             room for the names on the right. Needs ``by``.
-        ticks: Horizontal tick positions, for example ``range(0, 25, 6)`` for hours of a day. Whole-number data gets
+        ticks: Horizontal tick positions, for example ``range(0, 25, 6)``, or ``"hours"`` for the
+            ticks of one day at 0, 6, 12, 18 and 24. Whole-number data gets
             whole-number ticks by default.
         uniform: Draw every series at the same light weight, with no subject, for many lines that carry one meaning,
             such as the quantile levels of a day.
@@ -162,14 +177,21 @@ def line(
             raise UnsupportedFeatureError(f"{group} {unknown} are not values of {by!r}: {names}")
     chosen = list(colours) if colours else list(setup.style.palette.categories(max(len(names), 1)))
     heights = [frame[vertical]] + ([frame[lower], frame[upper]] if lower and upper else [])
-    levels = [reference] if isinstance(reference, int | float) else list(reference or [])
+    marks = annotations(spans, reference, notes)
+    levels = list(marks.levels) + [note.y for note in marks.notes]
     limits = nice_limits(*heights, levels, from_zero=from_zero, unit_interval=unit_interval)
     plan = (
         plan_end_labels(setup, frame, horizontal, vertical, str(by), names, chosen, limits)
         if label_ends and by
         else None
     )
-    x_ticks = tuple(ticks) if ticks is not None else plan.ticks if plan else numeric_ticks(frame[horizontal])
+    x_ticks = (
+        resolved
+        if (resolved := resolve_ticks(ticks)) is not None
+        else plan.ticks
+        if plan
+        else numeric_ticks(frame[horizontal])
+    )
     spec = LineSpec(
         horizontal,
         vertical,
@@ -180,7 +202,7 @@ def line(
         chosen,
         tuple(dashed),
         tuple(points),
-        tuple(levels),
+        marks,
         plan.limits if plan else limits,
         plan.labels if plan else (),
         plan.right if plan else None,
@@ -257,6 +279,8 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> Any:
     grammar = Grammar(setup.backend)
     style = setup.style
     plot = grammar.ggplot()
+    for layer in span_layers(grammar, style, spec.marks, spec.limits.bottom, spec.limits.top):
+        plot = plot + layer
     if spec.lower:
         edges = {"x": spec.horizontal, "ymin": spec.lower, "ymax": spec.upper}
         if spec.by:
@@ -269,13 +293,8 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> Any:
             size=0,
         )
         plot = plot + band
-    for level in spec.reference:
-        plot = plot + grammar.geom_hline(
-            yintercept=level,
-            color=style.palette.grey_dark,
-            linetype=REFERENCE_PATTERN,
-            size=grammar.line_size(style.context_width),
-        )
+    for layer in level_layers(grammar, style, spec.marks):
+        plot = plot + layer
     if spec.by:
         for component in series_layers(grammar, setup, frame, spec):
             plot = plot + component
@@ -286,6 +305,8 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> Any:
             color=spec.colours[0],
             size=grammar.line_size(style.subject_width),
         )
+    for layer in front_layers(grammar, style, spec.marks):
+        plot = plot + layer
     plot = plot + grammar.value_axis(spec.limits)
     if spec.labels:
         for component in end_label_layers(grammar, setup, frame, spec):
@@ -410,6 +431,7 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> A
 
     style = setup.style
     with pyplot.styled_figure(style, setup.width, setup.height, setup.panel) as (figure, axes):
+        draw_spans_matplotlib(axes, style, spec.marks)
         groups = (
             [(name, frame[frame[spec.by].astype(str) == name]) for name in spec.names] if spec.by else [("", frame)]
         )
@@ -453,8 +475,8 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> A
                 label=label,
                 zorder=2,
             )
-        for level in spec.reference:
-            axes.axhline(level, color=style.palette.grey_dark, linestyle=":", linewidth=style.context_width, zorder=1)
+        draw_levels_matplotlib(axes, style, spec.marks)
+        draw_front_matplotlib(axes, style, spec.marks)
         axes.set_ylim(spec.limits.bottom, spec.limits.top)
         axes.set_yticks(list(spec.limits.ticks))
         if spec.ticks:
