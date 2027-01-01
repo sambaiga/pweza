@@ -33,8 +33,8 @@ def installed_families(style: Style) -> list[str]:
         The first installed family alone; the generic ``"sans-serif"`` when none is installed.
 
     Examples:
-        >>> from pweza.palette import STANDARD
-        >>> installed_families(Style(name="x", palette=STANDARD, font="No Such Font", fallback=()))
+        >>> from pweza.palette import OCEAN
+        >>> installed_families(Style(name="x", palette=OCEAN, font="No Such Font", fallback=()))
         ['sans-serif']
     """
     return available_families(style.font, style)
@@ -50,8 +50,8 @@ def heading_families(style: Style) -> list[str]:
         The first installed family alone; the generic ``"sans-serif"`` when none is installed.
 
     Examples:
-        >>> from pweza.style import STANDARD_STYLE
-        >>> heading_families(STANDARD_STYLE)[0]
+        >>> from pweza.style import OCEAN_STYLE
+        >>> heading_families(OCEAN_STYLE)[0]
         'Jost'
     """
     return available_families(style.heading_font, style)

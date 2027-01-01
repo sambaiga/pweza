@@ -18,7 +18,7 @@ from pweza.colour.convert import to_oklab
 
 pytestmark = pytest.mark.unit
 
-PRESETS = {"standard": pw.STANDARD, "pweza": pw.PWEZA}
+PRESETS = {"ocean": pw.OCEAN, "pweza": pw.PWEZA}
 LIGHTNESS_BAND = (0.43, 0.78)
 CHROMA_FLOOR = 0.10
 NEIGHBOUR_DISTANCE = 15.0

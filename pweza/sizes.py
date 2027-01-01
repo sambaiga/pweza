@@ -127,8 +127,8 @@ def panel(
         ValueError: If ``aspect``, a fraction or ``plot_height`` is not positive, or a fraction is above 1.
 
     Examples:
-        >>> from pweza.style import STANDARD_STYLE
-        >>> panel("half", STANDARD_STYLE, aspect=2.0).width
+        >>> from pweza.style import OCEAN_STYLE
+        >>> panel("half", OCEAN_STYLE, aspect=2.0).width
         3.09
     """
     if isinstance(size, str):

@@ -81,7 +81,7 @@ class Palette:
             ValueError: If ``count`` is outside 1..4; group the extra categories as "other" in ``grey``.
 
         Examples:
-            >>> len(STANDARD.categories(3))
+            >>> len(OCEAN.categories(3))
             3
         """
         if not 1 <= count <= len(self.series):
@@ -116,9 +116,9 @@ class Palette:
             ValueError: If more than six unordered groups are given without a focus, or ``focus`` is not a name.
 
         Examples:
-            >>> STANDARD.colouring(["a", "b"])["b"] == STANDARD.highlight
+            >>> OCEAN.colouring(["a", "b"])["b"] == OCEAN.highlight
             True
-            >>> STANDARD.colouring(list("abcdefgh"), focus="c")["c"] == STANDARD.subject
+            >>> OCEAN.colouring(list("abcdefgh"), focus="c")["c"] == OCEAN.subject
             True
         """
         names = list(names)
@@ -147,9 +147,9 @@ class Palette:
             The colour itself when it already reads, otherwise a darker shade of the same hue.
 
         Examples:
-            >>> STANDARD.readable(STANDARD.subject) == STANDARD.subject
+            >>> OCEAN.readable(OCEAN.subject) == OCEAN.subject
             True
-            >>> STANDARD.readable(STANDARD.highlight) != STANDARD.highlight
+            >>> OCEAN.readable(OCEAN.highlight) != OCEAN.highlight
             True
         """
         return darken_to_contrast(colour, self.background, minimum)
@@ -195,7 +195,7 @@ class Palette:
             UnknownChoiceError: If ``name`` is not a scale.
 
         Examples:
-            >>> STANDARD.scale("diverging")[1] == STANDARD.background
+            >>> OCEAN.scale("diverging")[1] == OCEAN.background
             True
         """
         if name not in SCALE_NAMES:
@@ -235,7 +235,7 @@ class Palette:
         return tint(getattr(self, role), amount)
 
 
-STANDARD = Palette(
+OCEAN = Palette(
     ink=TOKENS["ink"],
     subject=TOKENS["blue"],
     highlight=TOKENS["orange"],

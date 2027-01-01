@@ -28,8 +28,8 @@ def line_colour(style: Style, role: str | None) -> str:
         ValueError: If ``role`` is not a diagram role.
 
     Examples:
-        >>> from pweza.style import STANDARD_STYLE
-        >>> line_colour(STANDARD_STYLE, None) == STANDARD_STYLE.palette.grey_dark
+        >>> from pweza.style import OCEAN_STYLE
+        >>> line_colour(OCEAN_STYLE, None) == OCEAN_STYLE.palette.grey_dark
         True
     """
     return style.palette.grey_dark if role is None else role_colour(style, role)

@@ -28,9 +28,9 @@ from pweza.diagrams import (
 from pweza.diagrams.lines import line_colour
 from pweza.diagrams.sheet import overhangs
 from pweza.engines.pyplot import installed_families
-from pweza.style import STANDARD_STYLE
+from pweza.style import OCEAN_STYLE
 
-PALETTE = STANDARD_STYLE.palette
+PALETTE = OCEAN_STYLE.palette
 
 
 @pytest.fixture
@@ -48,29 +48,29 @@ def test_millimetres_and_inches_convert_both_ways():
 
 
 def test_line_colour_defaults_to_muted_grey_and_follows_a_role():
-    assert line_colour(STANDARD_STYLE, None) == PALETTE.grey_dark
-    assert line_colour(STANDARD_STYLE, "highlight") == PALETTE.highlight
+    assert line_colour(OCEAN_STYLE, None) == PALETTE.grey_dark
+    assert line_colour(OCEAN_STYLE, "highlight") == PALETTE.highlight
     with pytest.raises(ValueError, match="unknown diagram role"):
-        line_colour(STANDARD_STYLE, "danger")
+        line_colour(OCEAN_STYLE, "danger")
 
 
 def test_a_curved_arrow_bends_by_the_given_share(sheet):
-    draw_curved_arrow(sheet.axes, STANDARD_STYLE, (1, 1), (3, 2), bend=0.3, role="highlight")
+    draw_curved_arrow(sheet.axes, OCEAN_STYLE, (1, 1), (3, 2), bend=0.3, role="highlight")
     arrow = next(patch for patch in sheet.axes.patches if isinstance(patch, FancyArrowPatch))
     assert arrow.get_connectionstyle().rad == pytest.approx(0.3)
     assert hex_of(arrow.get_edgecolor()) == PALETTE.highlight.upper()
 
 
 def test_a_bracket_has_a_head_at_both_ends(sheet):
-    draw_bracket(sheet.axes, STANDARD_STYLE, (1, 1), (3, 1))
+    draw_bracket(sheet.axes, OCEAN_STYLE, (1, 1), (3, 1))
     annotation = sheet.axes.texts[0]
     assert annotation.arrow_patch.get_arrowstyle().__class__.__name__ == "CurveFilledAB"
 
 
 def test_leaders_and_lines_are_drawn_solid_or_dashed(sheet):
-    draw_leader(sheet.axes, STANDARD_STYLE, (1, 1), (2, 2))
-    draw_line(sheet.axes, STANDARD_STYLE, (1, 1), (3, 1), dashed=True)
-    draw_line(sheet.axes, STANDARD_STYLE, (1, 2), (3, 2), role="subject")
+    draw_leader(sheet.axes, OCEAN_STYLE, (1, 1), (2, 2))
+    draw_line(sheet.axes, OCEAN_STYLE, (1, 1), (3, 1), dashed=True)
+    draw_line(sheet.axes, OCEAN_STYLE, (1, 2), (3, 2), role="subject")
     leader, dashed, solid = sheet.axes.lines
     assert leader.get_linestyle() == "-" and dashed.get_linestyle() == "--" and solid.get_linestyle() == "-"
     assert hex_of(solid.get_color()) == PALETTE.subject.upper()
@@ -93,12 +93,12 @@ def test_a_filled_badge_is_solid_and_a_ring_is_white(sheet):
 
 def test_a_badge_rejects_an_unknown_icon(sheet):
     with pytest.raises(KeyError, match="no Bootstrap icon"):
-        draw_badge(sheet.axes, STANDARD_STYLE, (1, 1), "zzzzzzzz")
+        draw_badge(sheet.axes, OCEAN_STYLE, (1, 1), "zzzzzzzz")
 
 
 def test_a_card_is_white_with_an_edge_or_a_pale_tint_without_one(sheet):
-    white = draw_card(sheet.axes, STANDARD_STYLE, (0, 0, 2, 1))
-    tinted = draw_card(sheet.axes, STANDARD_STYLE, (2, 0, 2, 1), role="highlight")
+    white = draw_card(sheet.axes, OCEAN_STYLE, (0, 0, 2, 1))
+    tinted = draw_card(sheet.axes, OCEAN_STYLE, (2, 0, 2, 1), role="highlight")
     assert hex_of(white.get_facecolor()) == PALETTE.background.upper()
     assert hex_of(white.get_edgecolor()) == PALETTE.rule.upper()
     assert hex_of(tinted.get_facecolor()) == PALETTE.role_tint("highlight", 0.88).upper()
@@ -106,13 +106,13 @@ def test_a_card_is_white_with_an_edge_or_a_pale_tint_without_one(sheet):
 
 
 def test_a_pill_is_fully_rounded_and_labelled(sheet):
-    pill = draw_pill(sheet.axes, STANDARD_STYLE, (1, 1, 1.5, 0.4), "MAE 0.81", role="support")
+    pill = draw_pill(sheet.axes, OCEAN_STYLE, (1, 1, 1.5, 0.4), "MAE 0.81", role="support")
     assert isinstance(pill, FancyBboxPatch) and "MAE 0.81" in [drawn.get_text() for drawn in sheet.axes.texts]
     assert pill.get_boxstyle().rounding_size == pytest.approx(0.2)
 
 
 def test_the_plot_area_maps_data_to_the_canvas_with_arrays_or_lists():
-    area = PlotArea(None, STANDARD_STYLE, (1.0, 2.0, 4.0, 2.0), (0.0, 10.0), (0.0, 1.0))
+    area = PlotArea(None, OCEAN_STYLE, (1.0, 2.0, 4.0, 2.0), (0.0, 10.0), (0.0, 1.0))
     horizontal, vertical = area.map(np.array([0, 5, 10]), [0, 0.5, 1])
     assert horizontal.tolist() == [1.0, 3.0, 5.0] and vertical.tolist() == [2.0, 3.0, 4.0]
     below, _ = area.map([-10], [0])
@@ -121,7 +121,7 @@ def test_the_plot_area_maps_data_to_the_canvas_with_arrays_or_lists():
 
 def test_a_plot_area_needs_a_range_with_width():
     with pytest.raises(ValueError, match="range with width"):
-        PlotArea(None, STANDARD_STYLE, (0, 0, 1, 1), xlim=(2.0, 2.0))
+        PlotArea(None, OCEAN_STYLE, (0, 0, 1, 1), xlim=(2.0, 2.0))
 
 
 def test_the_plot_area_draws_frame_line_points_and_title(sheet):
@@ -162,11 +162,11 @@ def test_a_gradient_needs_two_steps(sheet):
 
 def test_fit_size_makes_the_ink_exactly_as_wide_as_asked_and_the_drawn_text_close_to_it(sheet):
     text = "Probabilistic forecasting"
-    size = fit_size(text, 3.0, STANDARD_STYLE)
-    font = FontProperties(family=installed_families(STANDARD_STYLE))
+    size = fit_size(text, 3.0, OCEAN_STYLE)
+    font = FontProperties(family=installed_families(OCEAN_STYLE))
     ink = TextPath((0, 0), text, size=size, prop=font).get_extents().width / 72.0
     assert ink == pytest.approx(3.0, rel=1e-6)
-    label = sheet.axes.text(0, 1, text, fontsize=size, fontfamily=installed_families(STANDARD_STYLE))
+    label = sheet.axes.text(0, 1, text, fontsize=size, fontfamily=installed_families(OCEAN_STYLE))
     FigureCanvasAgg(sheet.figure)
     drawn = label.get_window_extent(sheet.figure.canvas.get_renderer()).width / sheet.figure.dpi
     assert (
@@ -175,9 +175,9 @@ def test_fit_size_makes_the_ink_exactly_as_wide_as_asked_and_the_drawn_text_clos
 
 
 def test_fit_size_scales_with_the_width_and_the_unit():
-    assert fit_size("Title", 4.0, STANDARD_STYLE) == pytest.approx(2 * fit_size("Title", 2.0, STANDARD_STYLE))
-    assert fit_size("Title", 50.8, STANDARD_STYLE, scale=25.4) == pytest.approx(fit_size("Title", 2.0, STANDARD_STYLE))
-    assert fit_size("Title", 2.0, STANDARD_STYLE, bold=True) < fit_size("Title", 2.0, STANDARD_STYLE)
+    assert fit_size("Title", 4.0, OCEAN_STYLE) == pytest.approx(2 * fit_size("Title", 2.0, OCEAN_STYLE))
+    assert fit_size("Title", 50.8, OCEAN_STYLE, scale=25.4) == pytest.approx(fit_size("Title", 2.0, OCEAN_STYLE))
+    assert fit_size("Title", 2.0, OCEAN_STYLE, bold=True) < fit_size("Title", 2.0, OCEAN_STYLE)
 
 
 @pytest.mark.parametrize(
@@ -186,7 +186,7 @@ def test_fit_size_scales_with_the_width_and_the_unit():
 )
 def test_fit_size_rejects_nothing_to_fit(text, width, message):
     with pytest.raises(ValueError, match=message):
-        fit_size(text, width, STANDARD_STYLE)
+        fit_size(text, width, OCEAN_STYLE)
 
 
 def test_a_layout_scales_every_length():

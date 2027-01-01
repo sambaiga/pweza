@@ -41,7 +41,7 @@ def test_the_rows_are_ordered_best_first_and_the_best_is_on_top():
 
 def test_a_bar_is_blue_for_the_subject_orange_when_worse_and_grey_otherwise():
     figure = pw.change_bars(changes(), "model", "change", subject="proposed", backend="matplotlib")
-    palette = pw.preset("standard").palette
+    palette = pw.preset("ocean").palette
     colours = [patch.get_facecolor() for patch in figure.axes[0].patches]
     from matplotlib.colors import to_rgba
 
@@ -54,7 +54,7 @@ def test_when_a_higher_value_is_better_a_rise_is_the_good_side():
     figure = pw.change_bars(changes(), "model", "change", lower_is_better=False, backend="matplotlib")
     labels = [text.get_text() for text in figure.axes[0].get_yticklabels()]
     assert labels[0] == "Transformer"
-    palette = pw.preset("standard").palette
+    palette = pw.preset("ocean").palette
     from matplotlib.colors import to_rgba
 
     assert figure.axes[0].patches[-1].get_facecolor() == to_rgba(palette.highlight)  # the fall of -0.38 is worse

@@ -24,9 +24,9 @@ REFERENCED = (
     "palette-vision",
     "coverage-by-hour",
     "pit-ecdf",
-    "preset-standard",
+    "preset-ocean",
     "preset-pweza",
-    "preset-thesis",
+    "preset-journal",
 )
 
 
