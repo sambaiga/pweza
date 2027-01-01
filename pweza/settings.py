@@ -7,12 +7,12 @@ import os
 
 from pweza.choices import BACKENDS
 from pweza.errors import UnknownChoiceError
-from pweza.style import BOOK_STYLE, Style, preset
+from pweza.style import STANDARD_STYLE, Style, preset
 
 DEFAULT_BACKEND = "letsplot"
 ENVIRONMENT_VARIABLE = "PWEZA_BACKEND"
 
-style_variable: ContextVar[Style] = ContextVar("pweza_style", default=BOOK_STYLE)
+style_variable: ContextVar[Style] = ContextVar("pweza_style", default=STANDARD_STYLE)
 backend_variable: ContextVar[str | None] = ContextVar("pweza_backend", default=None)
 
 
@@ -41,7 +41,7 @@ def current_style() -> Style:
     """The style in force.
 
     Returns:
-        The style set by ``use`` or ``using``, else the book style.
+        The style set by ``use`` or ``using``, else the standard style.
     """
     return style_variable.get()
 
@@ -106,8 +106,8 @@ def use(style: str | Style | None = None, *, backend: str | None = None) -> None
 
 
 def reset() -> None:
-    """Return to the book style and the default engine."""
-    style_variable.set(BOOK_STYLE)
+    """Return to the standard style and the default engine."""
+    style_variable.set(STANDARD_STYLE)
     backend_variable.set(None)
 
 

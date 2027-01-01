@@ -81,7 +81,7 @@ class Palette:
             ValueError: If ``count`` is outside 1..4; group the extra categories as "other" in ``grey``.
 
         Examples:
-            >>> len(BOOK.categories(3))
+            >>> len(STANDARD.categories(3))
             3
         """
         if not 1 <= count <= len(self.series):
@@ -116,9 +116,9 @@ class Palette:
             ValueError: If more than six unordered groups are given without a focus, or ``focus`` is not a name.
 
         Examples:
-            >>> BOOK.colouring(["a", "b"])["b"] == BOOK.highlight
+            >>> STANDARD.colouring(["a", "b"])["b"] == STANDARD.highlight
             True
-            >>> BOOK.colouring(list("abcdefgh"), focus="c")["c"] == BOOK.subject
+            >>> STANDARD.colouring(list("abcdefgh"), focus="c")["c"] == STANDARD.subject
             True
         """
         names = list(names)
@@ -147,9 +147,9 @@ class Palette:
             The colour itself when it already reads, otherwise a darker shade of the same hue.
 
         Examples:
-            >>> BOOK.readable(BOOK.subject) == BOOK.subject
+            >>> STANDARD.readable(STANDARD.subject) == STANDARD.subject
             True
-            >>> BOOK.readable(BOOK.highlight) != BOOK.highlight
+            >>> STANDARD.readable(STANDARD.highlight) != STANDARD.highlight
             True
         """
         return darken_to_contrast(colour, self.background, minimum)
@@ -195,7 +195,7 @@ class Palette:
             UnknownChoiceError: If ``name`` is not a scale.
 
         Examples:
-            >>> BOOK.scale("diverging")[1] == BOOK.background
+            >>> STANDARD.scale("diverging")[1] == STANDARD.background
             True
         """
         if name not in SCALE_NAMES:
@@ -235,7 +235,7 @@ class Palette:
         return tint(getattr(self, role), amount)
 
 
-BOOK = Palette(
+STANDARD = Palette(
     ink=TOKENS["ink"],
     subject=TOKENS["blue"],
     highlight=TOKENS["orange"],

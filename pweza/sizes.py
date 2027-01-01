@@ -10,7 +10,7 @@ from pweza.choices import SIZE_NAMES
 from pweza.errors import UnknownChoiceError
 from pweza.style import Style
 
-TEXT_WIDTH = 6.30  # inches: one text column of the thesis and the book
+TEXT_WIDTH = 6.30  # inches: one text column of a printed report
 GOLDEN = 0.618
 FRACTIONS: dict[str, float] = {"column": 1.0, "two_thirds": 0.66, "half": 0.49, "third": 0.32}
 SIZES: dict[str, tuple[float, float]] = {
@@ -127,8 +127,8 @@ def panel(
         ValueError: If ``aspect``, a fraction or ``plot_height`` is not positive, or a fraction is above 1.
 
     Examples:
-        >>> from pweza.style import BOOK_STYLE
-        >>> panel("half", BOOK_STYLE, aspect=2.0).width
+        >>> from pweza.style import STANDARD_STYLE
+        >>> panel("half", STANDARD_STYLE, aspect=2.0).width
         3.09
     """
     if isinstance(size, str):

@@ -295,7 +295,7 @@ def canvas(
         size: A named figure size, used for whichever of ``width`` and ``height`` is ``None``.
         style: A style or preset name; the current style when ``None``.
         unit: ``"in"`` or ``"mm"``. The data coordinates of the axes are in this unit, so a diagram written in
-            millimetres, as a book's diagrams are, draws unchanged.
+            millimetres, as a printed report draws them, draws unchanged.
 
     Returns:
         The canvas.

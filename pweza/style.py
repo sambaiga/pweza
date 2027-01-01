@@ -3,9 +3,9 @@
 from dataclasses import dataclass, field, replace
 
 from pweza.errors import UnknownChoiceError
-from pweza.palette import BOOK, PWEZA, Palette
+from pweza.palette import PWEZA, STANDARD, Palette
 
-#: Width over height of the plotting area of each kind of chart, after the book's figures. A line chart is wide so
+#: Width over height of the plotting area of each kind of chart, for print figures. A line chart is wide so
 #: that a trend reads at a shallow slope; a cloud of points is closer to a square; a matrix and a dumbbell take their
 #: height from their rows, so they are sized separately.
 DEFAULT_ASPECTS: dict[str, float] = {"line": 2.0, "bar": 1.6, "strip": 1.8, "cloud": 1.5}
@@ -88,8 +88,8 @@ class Style:
             TypeError: If a name is not a field of the style.
 
         Examples:
-            >>> from pweza.style import BOOK_STYLE
-            >>> BOOK_STYLE.modified(base_size=12.0).base_size
+            >>> from pweza.style import STANDARD_STYLE
+            >>> STANDARD_STYLE.modified(base_size=12.0).base_size
             12.0
         """
         return replace(self, **changes)  # type: ignore[arg-type]
@@ -107,7 +107,7 @@ class Style:
             UnknownChoiceError: If ``kind`` is not a kind of chart.
 
         Examples:
-            >>> BOOK_STYLE.aspect_of("line")
+            >>> STANDARD_STYLE.aspect_of("line")
             2.0
         """
         if kind not in DEFAULT_ASPECTS:
@@ -129,8 +129,8 @@ class Style:
             ValueError: If ``factor`` is not positive.
 
         Examples:
-            >>> from pweza.style import BOOK_STYLE
-            >>> BOOK_STYLE.scaled(2.0).label_size
+            >>> from pweza.style import STANDARD_STYLE
+            >>> STANDARD_STYLE.scaled(2.0).label_size
             16.0
         """
         if factor <= 0:
@@ -144,12 +144,12 @@ class Style:
         )
 
 
-BOOK_STYLE = Style(name="book", palette=BOOK)
+STANDARD_STYLE = Style(name="standard", palette=STANDARD)
 PWEZA_STYLE = Style(name="pweza", palette=PWEZA, font="Inter", heading_font="Poppins")
 #: The thesis figures: serif type at the body size of the page, a smaller legend, and a plot area a little squarer.
 THESIS_STYLE = Style(
     name="thesis",
-    palette=BOOK,
+    palette=STANDARD,
     font="Times New Roman",
     heading_font="Times New Roman",
     fallback=("DejaVu Serif", "serif"),
@@ -158,14 +158,14 @@ THESIS_STYLE = Style(
     title_size=10.0,
     aspects={**DEFAULT_ASPECTS, "line": 1.7},
 )
-PRESETS: dict[str, Style] = {style.name: style for style in (BOOK_STYLE, PWEZA_STYLE, THESIS_STYLE)}
+PRESETS: dict[str, Style] = {style.name: style for style in (STANDARD_STYLE, PWEZA_STYLE, THESIS_STYLE)}
 
 
 def preset(name: str) -> Style:
     """The preset style of a name.
 
     Args:
-        name: ``"book"``, ``"pweza"`` or ``"thesis"``.
+        name: ``"standard"``, ``"pweza"`` or ``"thesis"``.
 
     Returns:
         The style.
@@ -174,7 +174,7 @@ def preset(name: str) -> Style:
         UnknownChoiceError: If ``name`` is not a preset.
 
     Examples:
-        >>> preset("book").palette.subject
+        >>> preset("standard").palette.subject
         '#0369A1'
     """
     if name not in PRESETS:

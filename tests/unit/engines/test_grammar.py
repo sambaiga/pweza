@@ -5,7 +5,7 @@ import pytest
 from pweza.axes import AxisLimits
 from pweza.engines.grammar import Grammar
 from pweza.errors import EngineNotInstalledError, UnknownChoiceError
-from pweza.style import BOOK_STYLE
+from pweza.style import STANDARD_STYLE
 
 pytestmark = pytest.mark.unit
 
@@ -55,7 +55,7 @@ def test_a_line_width_in_points_is_the_size_both_engines_draw():
 
 @pytest.mark.parametrize("backend", GRAMMARS)
 def test_the_text_of_a_theme_follows_the_style_type_sizes(backend):
-    theme = Grammar(backend).theme(BOOK_STYLE)
+    theme = Grammar(backend).theme(STANDARD_STYLE)
     assert theme is not None
 
 

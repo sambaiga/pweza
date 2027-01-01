@@ -5,7 +5,7 @@ import pytest
 
 import pweza as pw
 from pweza.errors import MissingColumnError
-from pweza.style import BOOK_STYLE, DEFAULT_ASPECTS
+from pweza.style import DEFAULT_ASPECTS, STANDARD_STYLE
 
 pytestmark = pytest.mark.unit
 
@@ -16,7 +16,7 @@ def first_tick_size(figure) -> float:
 
 def test_an_aspect_can_be_changed_for_a_style_and_for_one_chart():
     frame = pd.DataFrame({"hour": range(10), "load": range(10)})
-    squarer_style = BOOK_STYLE.modified(aspects={**DEFAULT_ASPECTS, "line": 1.2})
+    squarer_style = STANDARD_STYLE.modified(aspects={**DEFAULT_ASPECTS, "line": 1.2})
     default = pw.line(frame, "hour", "load", size="half", backend="matplotlib").get_size_inches()
     squarer = pw.line(frame, "hour", "load", size="half", backend="matplotlib", style=squarer_style).get_size_inches()
     single = pw.line(frame, "hour", "load", size="half", backend="matplotlib", aspect=1.2).get_size_inches()
@@ -72,4 +72,4 @@ def test_the_plotting_area_keeps_the_aspect_of_the_style_on_every_engine(backend
     )
     figure = pw.line(frame, "hour", "load", size="half", backend=backend, **options)
     measured = plot_area_aspect(pw.save(figure, tmp_path / "chart.png"))
-    assert measured == pytest.approx(BOOK_STYLE.aspect_of("line"), rel=tolerance)
+    assert measured == pytest.approx(STANDARD_STYLE.aspect_of("line"), rel=tolerance)

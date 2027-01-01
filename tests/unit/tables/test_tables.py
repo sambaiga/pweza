@@ -76,7 +76,7 @@ def test_themed_follows_style_and_stripes(runs):
 
 
 def test_highlight_text_is_readable_on_its_tint():
-    for name in ("book", "pweza"):
+    for name in ("standard", "pweza"):
         palette = pw.preset(name).palette
         assert contrast_ratio(palette.highlight_dark, palette.role_tint("highlight", BEST_TINT)) >= 4.5
         assert contrast_ratio(palette.background, palette.subject) >= 4.5

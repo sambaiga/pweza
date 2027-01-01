@@ -34,7 +34,7 @@
   <img src="https://sambaiga.github.io/pweza-docs/_static/gallery/flow.svg" alt="A block diagram of a forecasting pipeline" width="32%">
 </p>
 
-**pweza** draws figures, tables and diagrams so that every one of a thesis, a book or a post keeps the same colours, sizes and rules. *Pweza* is Swahili for octopus: one body, many arms.
+**pweza** draws figures, tables and diagrams so that every one of a report, an article or a post keeps the same colours, sizes and rules. *Pweza* is Swahili for octopus: one body, many arms.
 
 ### Built on
 
@@ -83,7 +83,7 @@ pw.line(frame, "hour", "load", backend="matplotlib")  # one chart
 with pw.using(backend="plotnine"):  # a block
     pw.line(frame, "hour", "load")
 
-pw.use("book")  # a preset for the whole session
+pw.use("standard")  # a preset for the whole session
 ```
 
 ### A table and a diagram in the same brand
@@ -108,7 +108,7 @@ pw.flow(
 | **Charts** | `pw.line`, `pw.bar`, `pw.heatmap`, `pw.dumbbell`, `pw.strip` | One call, three engines; the engine's own figure comes back |
 | **Tables** | `pw.table`, `pw.metrics` | Great Tables in palette roles, with the best value of each metric marked |
 | **Diagrams** | `pw.flow`, `pw.stack`, `pw.procedure`, `pw.flowchart`, `pw.contrast`, `pw.lanes`, `pw.timeline`, `pw.nested`, `pw.gauge` | Drawn at their final size, with Bootstrap icons |
-| **Style** | `pw.use`, `pw.using`, `pw.preset`, `pw.Style`, `pw.Palette` | Colour by role, with the `book` and `pweza` presets |
+| **Style** | `pw.use`, `pw.using`, `pw.preset`, `pw.Style`, `pw.Palette` | Colour by role, with the `standard` and `pweza` presets |
 | **Colour** | `pweza.colour` | OKLab, WCAG contrast and colour-vision simulation, in pure numpy |
 | **Export** | `pw.save`, `pw.figure_size` | SVG, PNG and PDF, at a named size: column, half, slide or phone |
 

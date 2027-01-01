@@ -96,9 +96,9 @@ def end_labels(
         One label per series that has a point.
 
     Examples:
-        >>> from pweza import BOOK
+        >>> from pweza import STANDARD
         >>> data = pd.DataFrame({"x": [0, 1, 0, 1], "y": [1.0, 2.0, 5.0, 6.0], "s": ["a", "a", "b", "b"]})
-        >>> [label.text for label in end_labels(data, "x", "y", "s", ["a", "b"], ["#000000"] * 2, BOOK, 1.0)]
+        >>> [label.text for label in end_labels(data, "x", "y", "s", ["a", "b"], ["#000000"] * 2, STANDARD, 1.0)]
         ['A', 'B']
     """
     keyed = frame.assign(**{by: frame[by].astype(str)}).dropna(subset=[vertical])

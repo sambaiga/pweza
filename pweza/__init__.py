@@ -10,14 +10,14 @@ from typing import Any
 
 from pweza.charts import bar, dumbbell, heatmap, line, strip
 from pweza.export import save
-from pweza.palette import BOOK, PWEZA, Palette
+from pweza.palette import PWEZA, STANDARD, Palette
 from pweza.settings import current_backend, current_style, reset, use, using
 from pweza.sizes import figure_size
 from pweza.style import Style, preset
 
 __all__ = [
-    "BOOK",
     "PWEZA",
+    "STANDARD",
     "Palette",
     "Style",
     "__version__",

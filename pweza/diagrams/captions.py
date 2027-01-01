@@ -23,8 +23,8 @@ def tone_colour(style: Style, tone: str) -> str:
         ValueError: If ``tone`` is not a text tone.
 
     Examples:
-        >>> from pweza.style import BOOK_STYLE
-        >>> tone_colour(BOOK_STYLE, "muted") == BOOK_STYLE.palette.grey_dark
+        >>> from pweza.style import STANDARD_STYLE
+        >>> tone_colour(STANDARD_STYLE, "muted") == STANDARD_STYLE.palette.grey_dark
         True
     """
     palette = style.palette
