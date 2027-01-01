@@ -23,6 +23,7 @@ All notable changes. The format follows [Keep a Changelog](https://keepachangelo
 ### Added
 
 - `ellipse=` on `pw.scatter` draws the covariance ellipse of each group that holds the chosen share (`pweza.charts.ellipses.covariance_ellipse`), widening the axes to hold it.
+- `pweza.summaries.correlations` reduces a table of errors to the correlation of every pair of columns for `pw.heatmap` with a diverging scale.
 - Snapshot tests of the specification of four charts and the layout of the tree, chain, lanes of inputs, strategies and horizons diagrams, updated with `PWEZA_UPDATE_SNAPSHOTS=1`.
 - `pweza.repel.repel` moves the text labels of a matplotlib figure apart with adjustText, behind the `labels` extra.
 - The `pweza` command: `presets`, `gallery` (one specimen chart for each preset) and `check` (the figure lint for a folder).

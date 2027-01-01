@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from pweza.summaries import MEAN_NAME, extremes, rescale, with_mean
+from pweza.summaries import MEAN_NAME, correlations, extremes, rescale, with_mean
 
 
 def daily_scores() -> pd.DataFrame:
@@ -99,3 +99,36 @@ def test_with_mean_averages_repeats_and_keeps_first_seen_order_without_a_target(
     long = with_mean(frame, "m", "fold", "v")
     assert list(dict.fromkeys(long["m"])) == ["b", "a"]
     assert long[(long["m"] == "b") & (long["fold"] == "1")]["v"].item() == 2.0
+
+
+def test_correlations_match_the_correlation_matrix_of_the_columns():
+    generator = np.random.default_rng(2)
+    first = generator.normal(size=200)
+    frame = pd.DataFrame(
+        {"a": first, "b": 0.8 * first + generator.normal(0, 0.6, 200), "c": generator.normal(size=200)}
+    )
+    long = correlations(frame, ["a", "b", "c"])
+    assert list(long.columns) == ["row", "column", "correlation"]
+    assert len(long) == 9
+    matrix = long["correlation"].to_numpy().reshape(3, 3)
+    assert long["row"].tolist() == ["a"] * 3 + ["b"] * 3 + ["c"] * 3
+    assert long["column"].tolist() == ["a", "b", "c"] * 3
+    np.testing.assert_allclose(matrix, np.corrcoef(frame.to_numpy().T), atol=1e-12)
+    assert (np.diag(matrix) == 1.0).all()
+
+
+def test_a_rank_correlation_ignores_a_monotone_transform():
+    frame = pd.DataFrame({"a": np.arange(1.0, 30.0)})
+    frame = frame.assign(b=np.exp(frame["a"]))
+    assert correlations(frame, ["a", "b"], method="spearman")["correlation"].min() == pytest.approx(1.0)
+    assert correlations(frame, ["a", "b"])["correlation"].min() < 0.9
+
+
+def test_correlations_refuse_one_column_and_an_unknown_method():
+    frame = pd.DataFrame({"a": [1.0, 2.0, 4.0], "b": [3.0, 1.0, 2.0]})
+    with pytest.raises(ValueError, match="at least two"):
+        correlations(frame, ["a"])
+    with pytest.raises(ValueError, match="method"):
+        correlations(frame, ["a", "b"], method="cosine")
+    with pytest.raises(KeyError):
+        correlations(frame, ["a", "z"])

@@ -11,7 +11,7 @@ import pandas as pd
 import pweza as pw
 from pweza.diagrams import Bar, Lane, Milestone, Stage, Step
 from pweza.diagrams.arrange import flow_layout
-from pweza.summaries import autocorrelation, rank_by_condition, rescale
+from pweza.summaries import autocorrelation, correlations, rank_by_condition, rescale
 
 BACKENDS = ("letsplot", "plotnine", "matplotlib")
 GALLERY_SIZE = "half"  # the size of the worked figures, so type is the same size on every page
@@ -249,6 +249,23 @@ def paired_errors() -> pd.DataFrame:
     return frame.assign(season=["winter"] * 150 + ["summer"] * 150)
 
 
+def feeder_errors(season: str) -> pd.DataFrame:
+    """Simulated day-ahead errors of four feeders of one substation, tied together more in winter than in summer.
+
+    Args:
+        season: ``"winter"`` or ``"summer"``.
+
+    Returns:
+        One row for each of 300 days, with the errors of the four feeders in kW.
+    """
+    strength = {"winter": 0.7, "summer": 0.15}[season]
+    shared = np.full((4, 4), strength) + np.diag([1 - strength] * 4)
+    shared[3, :3] = shared[:3, 3] = -0.3 * strength
+    generator = np.random.default_rng(23)
+    values = generator.multivariate_normal(np.zeros(4), 9.0 * shared, 300)
+    return pd.DataFrame(values, columns=["north", "market", "school", "farm"])
+
+
 def score_surface() -> pd.DataFrame:
     """A simulated score of a forecast over two dispersions, lowest where the forecast matches the reference.
 
@@ -357,6 +374,28 @@ def charts(backend: str) -> dict[str, object]:
             scale="diverging",
             xlabel="Forecast horizon",
             ylabel="",
+            backend=backend,
+            size=GALLERY_SIZE,
+        ),
+        "heatmap-correlation-winter": pw.heatmap(
+            correlations(feeder_errors("winter"), ["north", "market", "school", "farm"]),
+            "column",
+            "row",
+            "correlation",
+            scale="diverging",
+            xlabel="Feeder",
+            ylabel="Feeder",
+            backend=backend,
+            size=GALLERY_SIZE,
+        ),
+        "heatmap-correlation-summer": pw.heatmap(
+            correlations(feeder_errors("summer"), ["north", "market", "school", "farm"]),
+            "column",
+            "row",
+            "correlation",
+            scale="diverging",
+            xlabel="Feeder",
+            ylabel="Feeder",
             backend=backend,
             size=GALLERY_SIZE,
         ),
