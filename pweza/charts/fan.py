@@ -9,9 +9,9 @@ import pandas as pd
 
 from pweza.axes import AxisLimits, horizontal_ticks, nice_limits
 from pweza.charts.preparation import ChartSetup, check_columns, column_title, prepare
-from pweza.colour import tint
 from pweza.engines.grammar import Grammar
 from pweza.errors import UnsupportedFeatureError
+from pweza.palette import Palette
 from pweza.style import Style
 
 MARKER_SIZE = 3.0  # diameter in points of an observation
@@ -66,10 +66,11 @@ class FanSpec:
     fills: tuple[str, ...]
 
 
-def band_fills(colour: str, count: int) -> tuple[str, ...]:
+def band_fills(palette: Palette, colour: str, count: int) -> tuple[str, ...]:
     """Tints of a colour that deepen from the outermost band to the innermost.
 
     Args:
+        palette: The palette whose background the bands fade into.
         colour: The subject colour.
         count: The number of bands.
 
@@ -77,11 +78,12 @@ def band_fills(colour: str, count: int) -> tuple[str, ...]:
         One fill for each band, outermost first.
 
     Examples:
-        >>> len(band_fills("#0369A1", 3))
+        >>> from pweza.palette import OCEAN
+        >>> len(band_fills(OCEAN, "#0369A1", 3))
         3
     """
     shares = np.linspace(PALEST_BAND, DEEPEST_BAND, count) if count > 1 else np.array([0.8])
-    return tuple(tint(colour, float(share)) for share in shares)
+    return tuple(palette.wash(colour, float(share)) for share in shares)
 
 
 def make_brackets(
@@ -202,7 +204,7 @@ def fan(
         levels,
         limits,
         x_ticks,
-        band_fills(setup.style.palette.subject, len(bands)),
+        band_fills(setup.style.palette, setup.style.palette.subject, len(bands)),
     )
     return draw_matplotlib(setup, frame, spec) if setup.backend == "matplotlib" else draw_grammar(setup, frame, spec)
 

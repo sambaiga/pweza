@@ -22,12 +22,13 @@ from pweza.charts import (
     strip,
 )
 from pweza.export import save
-from pweza.palette import OCEAN, PWEZA, Palette
+from pweza.palette import NIGHT, OCEAN, PWEZA, Palette
 from pweza.settings import current_backend, current_style, reset, use, using
 from pweza.sizes import figure_size
 from pweza.style import Style, preset
 
 __all__ = [
+    "NIGHT",
     "OCEAN",
     "PWEZA",
     "Palette",

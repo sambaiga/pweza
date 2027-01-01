@@ -6,6 +6,7 @@ import pweza as pw
 from pweza.charts.fan import band_fills, make_brackets
 from pweza.colour import lightness
 from pweza.errors import MissingColumnError, UnsupportedFeatureError
+from pweza.palette import OCEAN
 
 
 def forecast() -> pd.DataFrame:
@@ -29,10 +30,10 @@ BANDS = [("low", "high"), ("inner_low", "inner_high")]
 
 
 def test_the_bands_deepen_from_the_outermost_to_the_innermost():
-    fills = band_fills("#0369A1", 4)
+    fills = band_fills(OCEAN, "#0369A1", 4)
     lightnesses = [lightness(fill) for fill in fills]
     assert lightnesses == sorted(lightnesses, reverse=True)
-    assert len(set(fills)) == 4 and len(band_fills("#0369A1", 1)) == 1
+    assert len(set(fills)) == 4 and len(band_fills(OCEAN, "#0369A1", 1)) == 1
 
 
 def test_a_bracket_reports_the_width_of_the_outer_band_at_the_nearest_row():

@@ -8,7 +8,6 @@ import pandas as pd
 
 from pweza.axes import nice_limits
 from pweza.charts.preparation import ChartSetup, capitalised, check_columns, column_title, prepare
-from pweza.colour import tint
 from pweza.densities import density_grid, gaussian_density
 from pweza.engines.grammar import Grammar
 from pweza.style import Style
@@ -260,7 +259,7 @@ def draw_grammar(
         plot = plot + grammar.geom_ribbon(
             grammar.aes(x="x", ymin="zero", ymax="y"),
             data=shown,
-            fill=tint(curve.colour, FILL_SHARE),
+            fill=palette.wash(curve.colour, FILL_SHARE),
             alpha=1.0,
             size=0,
         )
@@ -315,7 +314,9 @@ def draw_matplotlib(
     lift = max(curve.peak for curve in curves) * LABEL_LIFT
     with pyplot.styled_figure(style, setup.width, setup.height, setup.panel) as (figure, axes):
         for curve, side in zip(curves, sides, strict=True):
-            axes.fill_between(grid, 0, curve.density, color=tint(curve.colour, FILL_SHARE), linewidth=0, zorder=1)
+            axes.fill_between(
+                grid, 0, curve.density, color=style.palette.wash(curve.colour, FILL_SHARE), linewidth=0, zorder=1
+            )
             axes.plot(grid, curve.density, color=curve.colour, linewidth=style.subject_width, zorder=3)
             if medians:
                 axes.plot(

@@ -5,12 +5,22 @@ from dataclasses import dataclass
 
 from pweza.brand.tokens import TOKENS
 from pweza.choices import SCALE_NAMES
-from pweza.colour import check_hex, darken_to_contrast, diverging, sequential, shade, tint
+from pweza.colour import (
+    check_hex,
+    darken_to_contrast,
+    diverging,
+    lighten_to_contrast,
+    luminance,
+    sequential,
+    shade,
+)
+from pweza.colour.convert import hex_to_rgb, rgb_to_hex
 from pweza.errors import UnknownChoiceError
 
 DEEP_SHADE = 0.3  # share of black in the deep shade of the subject colour
 SEQUENTIAL_START_TINT = 0.9  # share of white in the pale end of the sequential scale
 SIGNIFICANT_TINT = 0.9  # share of white in the tile of a significant difference
+DARK_BACKGROUND_LUMINANCE = 0.18  # a background below this relative luminance is dark
 TEXT_CONTRAST = 4.5  # WCAG ratio that a label reaches on the background
 
 
@@ -152,7 +162,38 @@ class Palette:
             >>> OCEAN.readable(OCEAN.highlight) != OCEAN.highlight
             True
         """
+        if self.dark:
+            return lighten_to_contrast(colour, self.background, minimum)
         return darken_to_contrast(colour, self.background, minimum)
+
+    @property
+    def dark(self) -> bool:
+        """Whether the figure background is dark, so pale tints become dark ones and text is lightened, not darkened."""
+        return luminance(self.background) < DARK_BACKGROUND_LUMINANCE
+
+    def wash(self, colour: str, amount: float = 0.85) -> str:
+        """A colour mixed towards the figure background: 0 keeps it, 1 gives the background.
+
+        On white this is a tint; on a dark surface it is the same pale wash of the colour, darkened, so a band or a
+        fill recedes behind the marks in either mode.
+
+        Args:
+            colour: A hex colour.
+            amount: Share of the background, from 0 to 1.
+
+        Returns:
+            The washed colour.
+
+        Raises:
+            ValueError: If ``amount`` is outside 0..1.
+
+        Examples:
+            >>> OCEAN.wash("#000000", 0.5)
+            '#808080'
+        """
+        if not 0.0 <= amount <= 1.0:
+            raise ValueError("amount must lie between zero and one")
+        return rgb_to_hex(hex_to_rgb(colour) * (1 - amount) + hex_to_rgb(self.background) * amount)
 
     def sequential(self, steps: int = 7) -> list[str]:
         """A light-to-dark ramp of the subject colour, for ordered values.
@@ -203,7 +244,12 @@ class Palette:
         anchors = {
             "sequential": [self.role_tint("subject", SEQUENTIAL_START_TINT), self.subject],
             "diverging": [self.subject, self.background, self.highlight],
-            "worst_best": [tint(self.highlight, 0.72), self.background, tint(self.subject, 0.55), self.subject],
+            "worst_best": [
+                self.wash(self.highlight, 0.72),
+                self.background,
+                self.wash(self.subject, 0.55),
+                self.subject,
+            ],
             "coverage": [self.danger, self.background, self.subject],
         }
         return anchors[name]
@@ -215,7 +261,7 @@ class Palette:
         A significant cell is nearly white so the eye passes over it; a cell that is not significant is dark, so the
         pairs that cannot be told apart stand out.
         """
-        return (tint(self.subject, SIGNIFICANT_TINT), self.grey_dark)
+        return (self.wash(self.subject, SIGNIFICANT_TINT), self.grey_dark)
 
     def role_tint(self, role: str, amount: float = 0.85) -> str:
         """A role's colour mixed towards white, for fills under marks.
@@ -232,7 +278,7 @@ class Palette:
         """
         if role not in self.__dataclass_fields__:
             raise ValueError(f"unknown role {role!r}; choose one of {', '.join(self.__dataclass_fields__)}")
-        return tint(getattr(self, role), amount)
+        return self.wash(getattr(self, role), amount)
 
 
 OCEAN = Palette(
@@ -265,4 +311,27 @@ PWEZA = Palette(
     panel=TOKENS["panel"],
     background=TOKENS["white"],
     danger=TOKENS["danger"],
+)
+
+NIGHT_BACKGROUND = "#0F172A"
+NIGHT_SUBJECT = "#3AA0DC"
+NIGHT_HIGHLIGHT = "#E56F33"
+
+#: The ocean colours on a dark surface: the subject and the highlight are re-stepped into the lightness band of a dark
+#: surface (validated with the data-viz script: adjacent distance 28.9 in normal vision, 23.0 in protanopia, contrast
+#: above 3:1), ink is pale, and bands and fills are washes towards the surface.
+NIGHT = Palette(
+    ink="#E2E8F0",
+    subject=NIGHT_SUBJECT,
+    highlight=NIGHT_HIGHLIGHT,
+    support="#6FA3C4",
+    band=rgb_to_hex(hex_to_rgb(NIGHT_SUBJECT) * 0.3 + hex_to_rgb(NIGHT_BACKGROUND) * 0.7),
+    highlight_light=rgb_to_hex(hex_to_rgb(NIGHT_HIGHLIGHT) * 0.3 + hex_to_rgb(NIGHT_BACKGROUND) * 0.7),
+    highlight_dark="#F2955F",
+    grey="#475569",
+    grey_dark="#94A3B8",
+    rule="#334155",
+    panel="#1E293B",
+    background=NIGHT_BACKGROUND,
+    danger="#C22727",
 )

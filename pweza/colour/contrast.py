@@ -89,3 +89,33 @@ def darken_to_contrast(colour: str, background: str, minimum: float) -> str:
             raise ValueError(f"no darker shade of {colour} reaches {minimum}:1 on {background}")
         result = from_oklab(lab)
     return result
+
+
+def lighten_to_contrast(colour: str, background: str, minimum: float) -> str:
+    """Lighten a colour, keeping its hue, until it reaches a contrast ratio on a dark background.
+
+    The counterpart of ``darken_to_contrast`` for a dark surface. A colour that already passes is returned unchanged.
+
+    Args:
+        colour: A hex colour.
+        background: The hex colour it will be drawn on; it must be darker than the colour will become.
+        minimum: The contrast ratio to reach, at most 21.
+
+    Returns:
+        The lightened colour, or ``colour`` itself when it already passes.
+
+    Raises:
+        ValueError: If no lighter colour reaches the minimum.
+
+    Examples:
+        >>> contrast_ratio(lighten_to_contrast("#1D5E82", "#0F172A", 4.5), "#0F172A") >= 4.5
+        True
+    """
+    lab = to_oklab(colour)
+    result = colour.upper()
+    while contrast_ratio(result, background) < minimum:
+        lab[0] += 0.005
+        if lab[0] >= 1:
+            raise ValueError(f"no lighter shade of {colour} reaches {minimum}:1 on {background}")
+        result = from_oklab(lab)
+    return result
