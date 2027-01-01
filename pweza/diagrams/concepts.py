@@ -1,4 +1,4 @@
-"""Diagrams that explain a forecasting idea: ``tree``, ``information``, ``strategy`` and ``chain``."""
+"""Diagrams that explain a forecasting idea: ``tree``, ``information``, ``strategy``, ``chain`` and ``horizons``."""
 
 from collections.abc import Sequence
 
@@ -11,6 +11,7 @@ from pweza.diagrams.inputs import information_sketch
 from pweza.diagrams.origins import Input, information_layout
 from pweza.diagrams.rendering import render
 from pweza.diagrams.strategies import strategies_layout
+from pweza.diagrams.terms import Term, horizons_layout
 from pweza.diagrams.trajectories import strategy_sketch
 from pweza.sizes import figure_size
 from pweza.style import Style
@@ -194,4 +195,44 @@ def chain(
     """
     wide = figure_size(size)[0] if width is None else width
     layout = chain_layout(sites, width=wide, goods=goods, orders=orders, lead=lead, title=title, subtitle=subtitle)
+    return render(layout, style=style, axes=axes, origin=origin, scale=scale)
+
+
+def horizons(
+    terms: Sequence[Term],
+    *,
+    title: str | None = None,
+    subtitle: str = "",
+    size: str = "column",
+    width: float | None = None,
+    axes: Axes | None = None,
+    origin: tuple[float, float] = (0.0, 0.0),
+    scale: float = 1.0,
+    style: str | Style | None = None,
+) -> Figure | Axes:
+    """Draw forecast horizons along a line of time, each with the decision it serves.
+
+    Args:
+        terms: The horizons from the shortest, two to five.
+        title: Heading of the diagram.
+        subtitle: One line under the heading.
+        size: A named figure size that sets the width when ``width`` is ``None``.
+        width: Width of the diagram in inches.
+        axes: An existing axes to draw onto instead of a new figure.
+        origin: Lower left corner of the diagram on ``axes``, in the axes' units.
+        scale: Axes units in one inch.
+        style: A style or preset name; the current style when ``None``.
+
+    Returns:
+        The axes when ``axes`` was given, otherwise a matplotlib figure not registered with pyplot.
+
+    Raises:
+        ValueError: If the number of terms is outside two to five or a word does not fit its column.
+
+    Examples:
+        >>> type(horizons([Term("Short", "Weeks", "truck"), Term("Long", "Years", "building")])).__name__
+        'Figure'
+    """
+    wide = figure_size(size)[0] if width is None else width
+    layout = horizons_layout(terms, width=wide, title=title, subtitle=subtitle)
     return render(layout, style=style, axes=axes, origin=origin, scale=scale)
