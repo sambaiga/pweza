@@ -8,6 +8,19 @@ from pweza.charts.dumbbell import dumbbell
 from pweza.charts.fan import fan
 from pweza.charts.heatmap import heatmap
 from pweza.charts.line import line
+from pweza.charts.significance import significance
 from pweza.charts.strip import strip
 
-__all__ = ["bar", "change_bars", "coverage", "density", "dumbbell", "fan", "heatmap", "line", "pit_ecdf", "strip"]
+__all__ = [
+    "bar",
+    "change_bars",
+    "coverage",
+    "density",
+    "dumbbell",
+    "fan",
+    "heatmap",
+    "line",
+    "pit_ecdf",
+    "significance",
+    "strip",
+]

@@ -9,9 +9,11 @@ import pandas as pd
 
 from pweza.charts.preparation import ChartSetup, capitalised, column_title, first_seen, prepare
 from pweza.engines.grammar import Grammar
+from pweza.errors import UnsupportedFeatureError
 from pweza.style import Style
 
 GROUP_WIDTH = 0.8
+ERROR_CAP = 0.25  # width of an error bar's cap, as a share of a category
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,6 +27,8 @@ class BarSpec:
         categories: The values of ``category`` in order of first appearance.
         names: The values of ``by`` in order of first appearance; empty without ``by``.
         colours: One colour per name, or one colour without ``by``.
+        lower: Column of the lower end of an error bar, or ``None``.
+        upper: Column of the upper end of an error bar, or ``None``.
     """
 
     category: str
@@ -33,6 +37,8 @@ class BarSpec:
     categories: list[str]
     names: list[str]
     colours: list[str]
+    lower: str | None = None
+    upper: str | None = None
 
 
 def bar(
@@ -41,6 +47,8 @@ def bar(
     value: str,
     *,
     by: str | None = None,
+    lower: str | None = None,
+    upper: str | None = None,
     colours: Sequence[str] | None = None,
     title: str | None = None,
     xlabel: str | None = None,
@@ -59,6 +67,8 @@ def bar(
         category: Column of the categories, in plotting order of first appearance.
         value: Column of the bar heights.
         by: Column whose values name the groups; at most four.
+        lower: Column of the lower end of an error bar, such as the 5th percentile over folds; with ``upper``.
+        upper: Column of the upper end of an error bar, such as the 95th percentile over folds; with ``lower``.
         colours: Hex colours for the groups in order of first appearance; the palette series when omitted.
         title: The figure title.
         xlabel: The horizontal axis title; the capitalised column name by default, ``""`` to hide it.
@@ -74,11 +84,14 @@ def bar(
 
     Raises:
         MissingColumnError: If a named column is not in the frame.
+        UnsupportedFeatureError: If only one of ``lower`` and ``upper`` is given.
         UnknownChoiceError: If the size, style or engine is not valid.
     """
+    if (lower is None) != (upper is None):
+        raise UnsupportedFeatureError("error bars need both lower and upper columns")
     setup = prepare(
         frame,
-        {"category": category, "value": value, "by": by},
+        {"category": category, "value": value, "by": by, "lower": lower, "upper": upper},
         title=title,
         xlabel=xlabel,
         ylabel=ylabel,
@@ -93,7 +106,7 @@ def bar(
     )
     names = first_seen(frame[by]) if by else []
     chosen = list(colours) if colours else list(setup.style.palette.categories(max(len(names), 1)))
-    spec = BarSpec(category, value, by, first_seen(frame[category]), names, chosen)
+    spec = BarSpec(category, value, by, first_seen(frame[category]), names, chosen, lower, upper)
     return draw_matplotlib(setup, frame, spec) if setup.backend == "matplotlib" else draw_grammar(setup, frame, spec)
 
 
@@ -117,6 +130,19 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: BarSpec) -> Any:
     else:
         plot = grammar.ggplot(frame, grammar.aes(x=spec.category, y=spec.value)) + grammar.geom_bar(
             fill=spec.colours[0], **shared
+        )
+    if spec.lower and spec.upper:
+        position = grammar.position_dodge(width=GROUP_WIDTH) if spec.by else "identity"
+        whiskers = grammar.aes(
+            x=spec.category, ymin=spec.lower, ymax=spec.upper, **({"group": spec.by} if spec.by else {})
+        )
+        plot = plot + grammar.geom_errorbar(
+            whiskers,
+            data=frame,
+            position=position,
+            width=ERROR_CAP,
+            color=setup.style.palette.ink,
+            size=grammar.line_size(setup.style.context_width * 2),
         )
     plot = plot + grammar.scale_x_discrete(limits=spec.categories, labels=capitalised(spec.categories))
     return grammar.finish(plot, setup.style, setup.titles, setup.width, setup.height, legend=bool(spec.by))
@@ -145,6 +171,20 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: BarSpec) -> An
                 part.assign(key=part[spec.category].astype(str)).set_index("key")[spec.value].reindex(spec.categories)
             )
             offset = (index - (len(groups) - 1) / 2) * width
+            if spec.lower and spec.upper:
+                keyed = part.assign(key=part[spec.category].astype(str)).set_index("key")
+                low = keyed[spec.lower].reindex(spec.categories).to_numpy()
+                high = keyed[spec.upper].reindex(spec.categories).to_numpy()
+                axes.errorbar(
+                    positions + offset,
+                    heights.to_numpy(),
+                    yerr=[heights.to_numpy() - low, high - heights.to_numpy()],
+                    fmt="none",
+                    ecolor=setup.style.palette.ink,
+                    elinewidth=setup.style.context_width * 2,
+                    capsize=2,
+                    zorder=3,
+                )
             axes.bar(
                 positions + offset,
                 heights.to_numpy(),
