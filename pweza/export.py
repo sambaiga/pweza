@@ -6,6 +6,9 @@ import re
 from typing import Any
 import warnings
 
+from pweza.errors import UnsupportedFeatureError
+from pweza.settings import current_halo
+
 DEFAULT_DPI = 200
 LETSPLOT_SCALE = 2
 
@@ -54,7 +57,14 @@ def save(
         from pweza.engines.fontfaces import embed_fonts, use_bundled_fonts
 
         use_bundled_fonts()
-        ggsave(figure, filename=target.name, path=str(target.parent), scale=LETSPLOT_SCALE)
+        try:
+            ggsave(figure, filename=target.name, path=str(target.parent), scale=LETSPLOT_SCALE)
+        except Exception as error:
+            if current_halo() == "native" and target.suffix.lower() != ".svg":
+                raise UnsupportedFeatureError(
+                    "the native halo cannot be exported to " + target.suffix + "; save an SVG file or use halo='box'"
+                ) from error
+            raise
         if target.suffix.lower() == ".svg":
             target.write_text(embed_fonts(target.read_text(encoding="utf-8")), encoding="utf-8")
     elif engine == "plotnine":

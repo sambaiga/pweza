@@ -8,6 +8,7 @@ type ScaleName = Literal["sequential", "diverging", "worst_best", "coverage"]
 type Deficiency = Literal["protanopia", "deuteranopia", "tritanopia"]
 
 BACKENDS: tuple[str, ...] = get_args(Backend.__value__)
+HALOS: tuple[str, ...] = ("box", "native")
 SIZE_NAMES: tuple[str, ...] = get_args(SizeName.__value__)
 SCALE_NAMES: tuple[str, ...] = get_args(ScaleName.__value__)
 DEFICIENCIES: tuple[str, ...] = get_args(Deficiency.__value__)

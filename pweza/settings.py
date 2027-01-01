@@ -5,15 +5,17 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 import os
 
-from pweza.choices import BACKENDS
+from pweza.choices import BACKENDS, HALOS
 from pweza.errors import UnknownChoiceError
 from pweza.style import OCEAN_STYLE, Style, preset
 
 DEFAULT_BACKEND = "letsplot"
 ENVIRONMENT_VARIABLE = "PWEZA_BACKEND"
+DEFAULT_HALO = "box"
 
 style_variable: ContextVar[Style] = ContextVar("pweza_style", default=OCEAN_STYLE)
 backend_variable: ContextVar[str | None] = ContextVar("pweza_backend", default=None)
+halo_variable: ContextVar[str] = ContextVar("pweza_halo", default=DEFAULT_HALO)
 
 
 def check_backend(name: str) -> str:
@@ -35,6 +37,37 @@ def check_backend(name: str) -> str:
     if name not in BACKENDS:
         raise UnknownChoiceError("backend", name, BACKENDS)
     return name
+
+
+def check_halo(name: str) -> str:
+    """Return ``name`` if it is a kind of halo.
+
+    Args:
+        name: ``"box"`` or ``"native"``.
+
+    Returns:
+        The name.
+
+    Raises:
+        UnknownChoiceError: If ``name`` is not a kind of halo.
+
+    Examples:
+        >>> check_halo("box")
+        'box'
+    """
+    if name not in HALOS:
+        raise UnknownChoiceError("halo", name, HALOS)
+    return name
+
+
+def current_halo() -> str:
+    """How lets-plot keeps direct labels legible over lines: ``"box"`` (default) or ``"native"``.
+
+    Returns:
+        ``"box"`` for a nearly opaque label box, which exports to every file type, or ``"native"`` for an outline round
+        the letters, which lets-plot draws in SVG and in a notebook but cannot export to PNG.
+    """
+    return halo_variable.get()
 
 
 def current_style() -> Style:
@@ -81,15 +114,16 @@ def resolve(style: str | Style | None = None, backend: str | None = None) -> tup
     return chosen_style, chosen_backend
 
 
-def use(style: str | Style | None = None, *, backend: str | None = None) -> None:
+def use(style: str | Style | None = None, *, backend: str | None = None, halo: str | None = None) -> None:
     """Set the style and engine for everything drawn afterwards in this context.
 
     Args:
         style: A preset name or a ``Style``; unchanged when omitted.
         backend: An engine name; unchanged when omitted.
+        halo: ``"box"`` or ``"native"``, how lets-plot direct labels are kept legible; unchanged when omitted.
 
     Raises:
-        UnknownChoiceError: If a name is not a preset or an engine; nothing is changed then.
+        UnknownChoiceError: If a name is not a preset, an engine or a halo; nothing is changed then.
 
     Examples:
         >>> use("pweza", backend="plotnine")
@@ -99,6 +133,9 @@ def use(style: str | Style | None = None, *, backend: str | None = None) -> None
     """
     chosen_style = preset(style) if isinstance(style, str) else style
     chosen_backend = check_backend(backend) if backend is not None else None
+    chosen_halo = check_halo(halo) if halo is not None else None
+    if chosen_halo is not None:
+        halo_variable.set(chosen_halo)
     if chosen_style is not None:
         style_variable.set(chosen_style)
     if chosen_backend is not None:
@@ -106,27 +143,31 @@ def use(style: str | Style | None = None, *, backend: str | None = None) -> None
 
 
 def reset() -> None:
-    """Return to the ocean style and the default engine."""
+    """Return to the ocean style, the default engine and the box halo."""
     style_variable.set(OCEAN_STYLE)
     backend_variable.set(None)
+    halo_variable.set(DEFAULT_HALO)
 
 
 @contextmanager
-def using(style: str | Style | None = None, *, backend: str | None = None) -> Generator[None]:
+def using(style: str | Style | None = None, *, backend: str | None = None, halo: str | None = None) -> Generator[None]:
     """Change the style and engine inside a ``with`` block, and restore them afterwards.
 
     Args:
         style: A preset name or a ``Style``; unchanged when omitted.
         backend: An engine name; unchanged when omitted.
+        halo: ``"box"`` or ``"native"``; unchanged when omitted.
 
     Yields:
         Nothing; the settings are in force inside the block.
 
     Raises:
-        UnknownChoiceError: If a name is not a preset or an engine.
+        UnknownChoiceError: If a name is not a preset, an engine or a halo.
     """
     chosen_style = preset(style) if isinstance(style, str) else style
     chosen_backend = check_backend(backend) if backend is not None else None
+    chosen_halo = check_halo(halo) if halo is not None else current_halo()
+    halo_token = halo_variable.set(chosen_halo)
     style_token = style_variable.set(chosen_style or current_style())
     backend_token = backend_variable.set(chosen_backend or backend_variable.get())
     try:
@@ -134,3 +175,4 @@ def using(style: str | Style | None = None, *, backend: str | None = None) -> Ge
     finally:
         backend_variable.reset(backend_token)
         style_variable.reset(style_token)
+        halo_variable.reset(halo_token)

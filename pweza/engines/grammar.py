@@ -12,6 +12,7 @@ from typing import Any
 
 from pweza.axes import AxisLimits
 from pweza.errors import EngineNotInstalledError, UnknownChoiceError
+from pweza.settings import current_halo
 from pweza.style import Style
 from pweza.typefaces import EMPHASIS_WEIGHT, register_typefaces
 
@@ -30,6 +31,7 @@ PLOTNINE_SMALL_MARKER_SCALE = 0.5
 GRAMMAR_LINE_RATIO = 1.5
 LETSPLOT_HALO_OPACITY = 0.85  # the background box behind a direct label, so the line shows faintly through
 LETSPLOT_HALO_PADDING = 0.1
+LETSPLOT_HALO_WIDTH = 3.0  # pixels of the native outline round a direct label
 PLOTNINE_HALO_WIDTH = 2.0  # points of background outline around a direct label
 
 
@@ -111,8 +113,9 @@ class Grammar:
     ) -> Any:
         """A text layer for direct labels, left-aligned and kept legible over lines by a halo of the background.
 
-        lets-plot draws its halo option in SVG but fails to export it to PNG, so there the halo is a borderless,
-        nearly opaque label box in the background colour; plotnine outlines the text with a matplotlib path effect.
+        lets-plot draws its halo option in SVG but fails to export it to PNG, so by default the halo is a borderless,
+        nearly opaque label box in the background colour; ``pweza.use(halo="native")`` draws the outline instead, for
+        SVG files and notebooks. plotnine outlines the text with a matplotlib path effect.
 
         Args:
             mapping: The aesthetics, with ``x``, ``y`` and ``label``.
@@ -126,6 +129,17 @@ class Grammar:
         Returns:
             A layer to add to a plot.
         """
+        if self.pixels and current_halo() == "native":
+            return self.geom_text(
+                mapping,
+                data=data,
+                color=colour,
+                size=self.text_size(points),
+                family=font,
+                hjust={"left": 0, "centre": 0.5, "right": 1}[align],
+                halo_width=LETSPLOT_HALO_WIDTH,
+                halo_color=background,
+            )
         if self.pixels:
             return self.geom_label(
                 mapping,
