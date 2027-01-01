@@ -1,0 +1,154 @@
+{
+ "data": "         model feeder  nrmse\n0  persistence      a   0.30\n1       linear      a   0.22\n2       neural      a   0.18\n3  persistence      b   0.35\n4       linear      b   0.26\n5       neural      b   0.21",
+ "data_meta": {
+  "series_annotations": [
+   {
+    "column": "model",
+    "type": "str"
+   },
+   {
+    "column": "feeder",
+    "type": "str"
+   },
+   {
+    "column": "nrmse",
+    "type": "float"
+   }
+  ]
+ },
+ "ggsize": {
+  "height": 433,
+  "width": 630
+ },
+ "guides": {
+  "x": {
+   "title": "Model"
+  },
+  "y": {
+   "title": "Nrmse"
+  }
+ },
+ "kind": "plot",
+ "layers": [
+  {
+   "data_meta": {},
+   "geom": "bar",
+   "mapping": {},
+   "position": {
+    "name": "dodge",
+    "width": 0.8
+   },
+   "stat": "identity",
+   "width": 0.7
+  }
+ ],
+ "mapping": {
+  "fill": "feeder",
+  "x": "model",
+  "y": "nrmse"
+ },
+ "metainfo_list": [],
+ "scales": [
+  {
+   "aesthetic": "fill",
+   "labels": [
+    "A",
+    "B"
+   ],
+   "limits": [
+    "a",
+    "b"
+   ],
+   "values": [
+    "#0369A1",
+    "#E26029"
+   ]
+  },
+  {
+   "aesthetic": "x",
+   "discrete": true,
+   "labels": [
+    "Persistence",
+    "Linear",
+    "Neural"
+   ],
+   "limits": [
+    "persistence",
+    "linear",
+    "neural"
+   ],
+   "reverse": false
+  }
+ ],
+ "theme": {
+  "axis_line": {
+   "blank": false,
+   "color": "#CED4DA",
+   "size": 0.5
+  },
+  "axis_text": {
+   "blank": false,
+   "color": "#6B7280",
+   "family": "Libre Franklin",
+   "size": 11.11111
+  },
+  "axis_title": {
+   "blank": false,
+   "color": "#1E293B",
+   "family": "Libre Franklin",
+   "size": 11.11111
+  },
+  "legend_background": {
+   "blank": false,
+   "color": "#FFFFFF",
+   "fill": "#FFFFFF"
+  },
+  "legend_position": "bottom",
+  "legend_text": {
+   "blank": false,
+   "color": "#1E293B",
+   "family": "Libre Franklin",
+   "size": 9.72222
+  },
+  "legend_title": {
+   "blank": true
+  },
+  "name": "minimal",
+  "panel_grid_major_x": {
+   "blank": true
+  },
+  "panel_grid_major_y": {
+   "blank": true
+  },
+  "panel_grid_minor": {
+   "blank": true
+  },
+  "plot_background": {
+   "blank": false,
+   "color": "#FFFFFF",
+   "fill": "#FFFFFF"
+  },
+  "plot_caption": {
+   "blank": false,
+   "color": "#6B7280",
+   "family": "Libre Franklin",
+   "hjust": 0,
+   "size": 9.72222
+  },
+  "plot_subtitle": {
+   "blank": false,
+   "color": "#6B7280",
+   "family": "Libre Franklin",
+   "hjust": 0,
+   "size": 11.11111
+  },
+  "plot_title": {
+   "blank": false,
+   "color": "#1E293B",
+   "face": "bold",
+   "family": "Jost",
+   "hjust": 0,
+   "size": 13.19444
+  }
+ }
+}

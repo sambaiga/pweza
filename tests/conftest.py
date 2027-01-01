@@ -62,3 +62,37 @@ def folds() -> pd.DataFrame:
             "error": np.concatenate([rng.normal(0.3, 0.03, 8), rng.normal(0.2, 0.02, 8)]),
         }
     )
+
+
+@pytest.fixture
+def snapshot(request):
+    """Compare data with the JSON file stored for a test, or write the file when ``PWEZA_UPDATE_SNAPSHOTS`` is set.
+
+    Floats are rounded to five places so that the files do not change with the last bit of a computation.
+    """
+    import json
+    import os
+    from pathlib import Path
+
+    folder = Path(__file__).parent / "snapshots"
+
+    def round_floats(value):
+        if isinstance(value, float):
+            return round(value, 5)
+        if isinstance(value, dict):
+            return {str(key): round_floats(item) for key, item in value.items()}
+        if isinstance(value, list | tuple):
+            return [round_floats(item) for item in value]
+        return value
+
+    def check(data) -> None:
+        text = json.dumps(round_floats(data), sort_keys=True, indent=1, default=str) + "\n"
+        path = folder / f"{request.node.name}.json"
+        if os.environ.get("PWEZA_UPDATE_SNAPSHOTS"):
+            folder.mkdir(exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+            return
+        assert path.exists(), f"no snapshot {path.name}; run with PWEZA_UPDATE_SNAPSHOTS=1 to write it"
+        assert text == path.read_text(encoding="utf-8"), f"{path.name} differs; review the change and update it"
+
+    return check

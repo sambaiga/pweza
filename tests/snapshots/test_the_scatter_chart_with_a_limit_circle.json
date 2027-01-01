@@ -1,0 +1,240 @@
+{
+ "data_meta": {},
+ "ggsize": {
+  "height": 618,
+  "width": 630
+ },
+ "guides": {
+  "x": {
+   "title": "P"
+  },
+  "y": {
+   "title": "Q"
+  }
+ },
+ "kind": "plot",
+ "layers": [
+  {
+   "color": "#1E293B",
+   "data": "            x             y  piece\n0    1.000000  0.000000e+00      1\n1    0.999847  1.750102e-02      1\n2    0.999387  3.499667e-02      1\n3    0.998622  5.248161e-02      1\n4    0.997550  6.995046e-02      1\n..        ...           ...    ...\n355  0.997550 -6.995046e-02      1\n356  0.998622 -5.248161e-02      1\n357  0.999387 -3.499667e-02      1\n358  0.999847 -1.750102e-02      1\n359  1.000000 -2.449294e-16      1\n\n[360 rows x 3 columns]",
+   "data_meta": {
+    "series_annotations": [
+     {
+      "column": "x",
+      "type": "float"
+     },
+     {
+      "column": "y",
+      "type": "float"
+     },
+     {
+      "column": "piece",
+      "type": "int"
+     }
+    ]
+   },
+   "geom": "path",
+   "linetype": "dashed",
+   "mapping": {
+    "x": "x",
+    "y": "y"
+   },
+   "size": 0.46667
+  },
+  {
+   "alpha": 0.85,
+   "color": "#1E293B",
+   "data": "     x         y                 text\n0 -0.3  1.077951  Limit: 27.5% beyond",
+   "data_meta": {
+    "series_annotations": [
+     {
+      "column": "x",
+      "type": "float"
+     },
+     {
+      "column": "y",
+      "type": "float"
+     },
+     {
+      "column": "text",
+      "type": "str"
+     }
+    ]
+   },
+   "family": "Libre Franklin",
+   "fill": "#FFFFFF",
+   "geom": "label",
+   "hjust": 0,
+   "label_padding": 0.1,
+   "label_r": 0,
+   "label_size": 0,
+   "mapping": {
+    "label": "text",
+    "x": "x",
+    "y": "y"
+   },
+   "size": 6.0
+  },
+  {
+   "color": "#0369A1",
+   "data": "           p         q  beyond_limit\n2   0.250859 -0.266860         False\n3  -0.340662 -0.645844         False\n4  -0.271590  0.015675         False\n5  -0.129358 -0.031648         False\n7  -0.139159  0.448445         False\n8  -0.519128  0.116289         False\n10  0.135472 -0.123314         False\n11 -0.211578 -0.555540         False\n12 -0.168772  0.350435         False\n13 -0.400828  0.349523         False\n14 -0.633090 -0.128897         False\n15 -0.234481 -0.469685         False\n16  0.289167  0.137492         False\n18  0.574655  0.414075         False\n19 -0.119881  0.294821         False\n20  0.014556 -0.983314         False\n21  0.927493  0.036812         False\n22  0.327063 -0.578460         False\n23 -0.303137  0.454333         False\n25  0.324315 -0.548697         False\n27 -0.161772  0.693841         False\n29  0.601388 -0.298824         False\n30 -0.531876  0.196812         False\n31 -0.175032 -0.365530         False\n33  0.348210 -0.714736         False\n34  0.054910  0.212719         False\n35  0.402063 -0.629043         False\n37  0.612784 -0.012991         False\n38 -0.575787 -0.223350         False",
+   "data_meta": {
+    "series_annotations": [
+     {
+      "column": "p",
+      "type": "float"
+     },
+     {
+      "column": "q",
+      "type": "float"
+     },
+     {
+      "column": "beyond_limit",
+      "type": "bool"
+     }
+    ]
+   },
+   "fill": "#FFFFFF",
+   "geom": "point",
+   "mapping": {
+    "x": "p",
+    "y": "q"
+   },
+   "shape": 21,
+   "size": 1.53
+  },
+  {
+   "color": "#E26029",
+   "data": "           p         q  beyond_limit\n0   1.224551  0.165867          True\n1  -1.533399  0.420327          True\n6  -1.211992  0.843359          True\n9   1.993800  0.666980          True\n17 -0.143132 -1.496337          True\n24 -0.109703 -1.220500          True\n26  1.161053  0.425748          True\n28 -0.146135 -1.294803          True\n32  0.529523  0.954384          True\n36 -1.696897  0.843578          True\n39 -1.001172 -1.030911          True",
+   "data_meta": {
+    "series_annotations": [
+     {
+      "column": "p",
+      "type": "float"
+     },
+     {
+      "column": "q",
+      "type": "float"
+     },
+     {
+      "column": "beyond_limit",
+      "type": "bool"
+     }
+    ]
+   },
+   "fill": "#E26029",
+   "geom": "point",
+   "mapping": {
+    "x": "p",
+    "y": "q"
+   },
+   "shape": 21,
+   "size": 1.53
+  }
+ ],
+ "mapping": {},
+ "metainfo_list": [],
+ "scales": [
+  {
+   "aesthetic": "x",
+   "breaks": [
+    -2.0,
+    -1.0,
+    0.0,
+    1.0,
+    2.0,
+    3.0
+   ],
+   "limits": [
+    -2.0,
+    3.0
+   ]
+  },
+  {
+   "aesthetic": "y",
+   "breaks": [
+    -2.0,
+    -1.0,
+    0.0,
+    1.0,
+    2.0,
+    3.0
+   ],
+   "limits": [
+    -2.0,
+    3.0
+   ]
+  }
+ ],
+ "theme": {
+  "axis_line": {
+   "blank": false,
+   "color": "#CED4DA",
+   "size": 0.5
+  },
+  "axis_text": {
+   "blank": false,
+   "color": "#6B7280",
+   "family": "Libre Franklin",
+   "size": 11.11111
+  },
+  "axis_title": {
+   "blank": false,
+   "color": "#1E293B",
+   "family": "Libre Franklin",
+   "size": 11.11111
+  },
+  "legend_background": {
+   "blank": false,
+   "color": "#FFFFFF",
+   "fill": "#FFFFFF"
+  },
+  "legend_position": "none",
+  "legend_text": {
+   "blank": false,
+   "color": "#1E293B",
+   "family": "Libre Franklin",
+   "size": 9.72222
+  },
+  "legend_title": {
+   "blank": true
+  },
+  "name": "minimal",
+  "panel_grid_major_x": {
+   "blank": true
+  },
+  "panel_grid_major_y": {
+   "blank": true
+  },
+  "panel_grid_minor": {
+   "blank": true
+  },
+  "plot_background": {
+   "blank": false,
+   "color": "#FFFFFF",
+   "fill": "#FFFFFF"
+  },
+  "plot_caption": {
+   "blank": false,
+   "color": "#6B7280",
+   "family": "Libre Franklin",
+   "hjust": 0,
+   "size": 9.72222
+  },
+  "plot_subtitle": {
+   "blank": false,
+   "color": "#6B7280",
+   "family": "Libre Franklin",
+   "hjust": 0,
+   "size": 11.11111
+  },
+  "plot_title": {
+   "blank": false,
+   "color": "#1E293B",
+   "face": "bold",
+   "family": "Jost",
+   "hjust": 0,
+   "size": 13.19444
+  }
+ }
+}

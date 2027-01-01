@@ -1,0 +1,29 @@
+{
+ "badges": [],
+ "blocks": [],
+ "cards": [],
+ "groups": [],
+ "height": 4.25,
+ "labels": [],
+ "links": [],
+ "origin": [
+  0.0,
+  0.0
+ ],
+ "regions": [
+  {
+   "box": [
+    0.1,
+    0.1,
+    4.8,
+    3.5
+   ],
+   "name": "direct"
+  }
+ ],
+ "rules": [],
+ "shapes": [],
+ "subtitle": "",
+ "title": "direct",
+ "width": 5.0
+}

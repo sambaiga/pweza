@@ -1,0 +1,225 @@
+{
+ "badges": [
+  {
+   "centre": [
+    1.3,
+    0.92
+   ],
+   "filled": false,
+   "icon": "building-gear",
+   "role": "subject"
+  },
+  {
+   "centre": [
+    3.7,
+    0.92
+   ],
+   "filled": false,
+   "icon": "shop",
+   "role": "subject"
+  }
+ ],
+ "blocks": [],
+ "cards": [],
+ "groups": [],
+ "height": 2.79,
+ "labels": [
+  {
+   "align": "center",
+   "bold": true,
+   "position": [
+    1.3,
+    0.3
+   ],
+   "size": -3.0,
+   "text": "Factory",
+   "tone": "ink",
+   "valign": "center"
+  },
+  {
+   "align": "center",
+   "bold": false,
+   "position": [
+    2.5,
+    0.75
+   ],
+   "size": -3.0,
+   "text": "lead time",
+   "tone": "muted",
+   "valign": "center"
+  },
+  {
+   "align": "center",
+   "bold": true,
+   "position": [
+    1.3,
+    1.888
+   ],
+   "size": -2.0,
+   "text": "Orders of the factory",
+   "tone": "subject",
+   "valign": "bottom"
+  },
+  {
+   "align": "center",
+   "bold": false,
+   "position": [
+    1.3,
+    1.72
+   ],
+   "size": -3.0,
+   "text": "units",
+   "tone": "muted",
+   "valign": "bottom"
+  },
+  {
+   "align": "center",
+   "bold": true,
+   "position": [
+    3.7,
+    0.3
+   ],
+   "size": -3.0,
+   "text": "Shop",
+   "tone": "ink",
+   "valign": "center"
+  },
+  {
+   "align": "center",
+   "bold": true,
+   "position": [
+    3.7,
+    1.888
+   ],
+   "size": -2.0,
+   "text": "Sales",
+   "tone": "subject",
+   "valign": "bottom"
+  },
+  {
+   "align": "center",
+   "bold": false,
+   "position": [
+    3.7,
+    1.72
+   ],
+   "size": -3.0,
+   "text": "units",
+   "tone": "muted",
+   "valign": "bottom"
+  }
+ ],
+ "links": [
+  {
+   "label": "goods",
+   "points": [
+    [
+     1.55,
+     0.92
+    ],
+    [
+     3.45,
+     0.92
+    ]
+   ],
+   "role": null
+  },
+  {
+   "label": "orders",
+   "points": [
+    [
+     3.6,
+     1.5
+    ],
+    [
+     1.4,
+     1.5
+    ]
+   ],
+   "role": null
+  }
+ ],
+ "origin": [
+  0.0,
+  0.0
+ ],
+ "regions": [],
+ "rules": [
+  {
+   "dashed": false,
+   "end": [
+    4.9,
+    0.5
+   ],
+   "role": "grey",
+   "start": [
+    0.1,
+    0.5
+   ],
+   "width": 5.0
+  },
+  {
+   "dashed": true,
+   "end": [
+    1.3,
+    1.68
+   ],
+   "role": "subject",
+   "start": [
+    1.3,
+    1.55
+   ],
+   "width": 0.8
+  },
+  {
+   "dashed": true,
+   "end": [
+    3.7,
+    1.68
+   ],
+   "role": "subject",
+   "start": [
+    3.7,
+    1.55
+   ],
+   "width": 0.8
+  }
+ ],
+ "shapes": [
+  {
+   "box": [
+    1.25,
+    1.45,
+    0.1,
+    0.1
+   ],
+   "end": 360.0,
+   "kind": "ellipse",
+   "outline": false,
+   "raised": false,
+   "role": "subject",
+   "start": 0.0,
+   "thickness": 0.0,
+   "tint": 0.0
+  },
+  {
+   "box": [
+    3.65,
+    1.45,
+    0.1,
+    0.1
+   ],
+   "end": 360.0,
+   "kind": "ellipse",
+   "outline": false,
+   "raised": false,
+   "role": "subject",
+   "start": 0.0,
+   "thickness": 0.0,
+   "tint": 0.0
+  }
+ ],
+ "subtitle": "",
+ "title": "Chain",
+ "width": 5.0
+}
