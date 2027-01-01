@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 
 from pweza.charts.preparation import ChartSetup, capitalised, check_columns, first_seen, prepare
-from pweza.colour import contrast_ratio, tint
+from pweza.colour import contrast_ratio
 from pweza.engines.grammar import Grammar
 from pweza.style import Style
 
@@ -16,7 +16,6 @@ WORSE = "worse"
 UNDECIDED = "undecided"
 BETTER_TINT = 0.55  # the share of white in a tile where the row method is better
 WORSE_TINT = 0.55
-UNDECIDED_TINT = 0.0  # a tile with no difference uses the palette's light grey as it is
 MINIMUM_P = 0.001
 
 
@@ -151,9 +150,9 @@ def significance(
         for p, shift in zip(frame[p_value], frame[effect], strict=True)
     ]
     colours = {
-        BETTER: tint(palette.subject, BETTER_TINT),
-        WORSE: tint(palette.highlight, WORSE_TINT),
-        UNDECIDED: tint(palette.grey, UNDECIDED_TINT),
+        BETTER: palette.wash(palette.subject, BETTER_TINT),
+        WORSE: palette.wash(palette.highlight, WORSE_TINT),
+        UNDECIDED: palette.grey,
     }
     fills = [colours[item] for item in verdicts]
     inks = [
