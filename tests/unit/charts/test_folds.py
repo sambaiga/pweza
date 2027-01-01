@@ -51,7 +51,7 @@ def test_time_ticks_are_quarterly_for_a_short_span_half_yearly_for_a_longer_one_
     long = time_ticks("2022-01-01", "2024-06-30")[1]
     assert short == ["Jan 2024", "Apr 2024", "Jul 2024"]
     assert middle == ["Jan 2024", "Jul 2024", "Jan 2025"]
-    assert long == ["Jan 2022", "Jan 2023", "Jan 2024"]
+    assert long == ["2022", "2023", "2024"]
 
 
 def test_a_window_that_ends_before_it_starts_and_a_wrong_number_of_colours_are_refused():

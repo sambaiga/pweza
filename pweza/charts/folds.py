@@ -156,7 +156,7 @@ def window_colours(setup: ChartSetup, count: int) -> list[str]:
 
 
 def time_ticks(first: pd.Timestamp | str, last: pd.Timestamp | str) -> tuple[list[float], list[str]]:
-    """Month ticks for a time axis: every quarter for a short span, every half year for a longer one, then every year.
+    """Ticks for a time axis: every quarter for a short span, every half year for a longer one, then every year.
 
     Args:
         first: The start of the axis.
@@ -174,7 +174,8 @@ def time_ticks(first: pd.Timestamp | str, last: pd.Timestamp | str) -> tuple[lis
     months = (1, 4, 7, 10) if span <= SHORT_SPAN_DAYS else (1, 7) if span <= 2 * SHORT_SPAN_DAYS else (1,)
     dates = pd.date_range(begin, end, freq="MS")
     kept = [date for date in dates if date.month in months]
-    return [float((date - pd.Timestamp(0)) / DAY) for date in kept], [date.strftime("%b %Y") for date in kept]
+    pattern = "%Y" if months == (1,) else "%b %Y"  # a tick every year is just the year
+    return [float((date - pd.Timestamp(0)) / DAY) for date in kept], [date.strftime(pattern) for date in kept]
 
 
 def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: FoldSpec) -> Any:
@@ -195,6 +196,8 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: FoldSpec) -> Any:
         grammar.aes(xmin="first", xmax="last", ymin="low", ymax="high", fill="label"), data=shown, size=0
     )
     plot = plot + grammar.scale_fill_manual(values=spec.colours, limits=spec.parts, labels=capitalised(spec.parts))
+    if grammar.pixels:  # lets-plot draws a dark border round a filled legend key unless its size is zero
+        plot = plot + grammar.guides(fill=grammar.guide_legend(override_aes={"size": 0}))
     plot = plot + grammar.scale_x_continuous(breaks=spec.ticks, labels=spec.tick_labels)
     plot = plot + grammar.scale_y_continuous(
         breaks=list(rank.values()), labels=list(rank), limits=(-0.5, len(rank) - 0.5)
