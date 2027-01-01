@@ -1,7 +1,7 @@
 """Block diagrams for the documentation examples, rebuilt from diagrams of a course, a review and a study."""
 
 import pweza as pw
-from pweza.diagrams import Stage, Step
+from pweza.diagrams import Node, Stage, Step
 from pweza.diagrams.arrange import flow_layout
 
 
@@ -90,5 +90,60 @@ def study_diagrams() -> dict[str, object]:
                 Step("check2-circle", "Recommend", "The action of least expected cost for the case."),
             ],
             title="Recommending an action from past cases",
+        ),
+    }
+
+
+def concept_diagrams() -> dict[str, object]:
+    """Diagrams of forecasting ideas: a hierarchy, what is known at the origin, two strategies, a feeder and a chain.
+
+    Returns:
+        Figure name to figure.
+    """
+    return {
+        "diagram-hierarchy": pw.tree(
+            Node(
+                "Substation",
+                (
+                    Node("Feeder A", (Node("House 1"), Node("House 2"))),
+                    Node("Feeder B", (Node("House 3"), Node("House 4"), Node("House 5"))),
+                ),
+                "highlight",
+            ),
+            title="Each level adds up to the level above",
+            subtitle="A forecast at every level should agree with its parts",
+            width=6.0,
+        ),
+        "diagram-origin": pw.information(
+            ("History", "Load and weather observed up to the origin"),
+            ("Known future", "Calendar and weather forecast"),
+            ("Unknown", "Load to be forecast"),
+            title="What is known when the forecast is made",
+            subtitle="Only the left two segments may be used as inputs",
+            width=6.0,
+        ),
+        "diagram-direct": pw.strategy(
+            "direct", title="The direct strategy", subtitle="One model for each horizon", width=5.0
+        ),
+        "diagram-recursive": pw.strategy(
+            "recursive", title="The recursive strategy", subtitle="One model, its forecast fed back", width=5.0
+        ),
+        "diagram-feeder": pw.flow(
+            ["Supply", "Feeder", "Houses", "Solar panels", "Chargers"],
+            icons=["lightning-charge", "plug", "house", "sun-fill", "plug-fill"],
+            highlight=2,
+            links=["supplies", "serves", "carry", "offset"],
+            title="A low-voltage feeder",
+            subtitle="The load to forecast is the sum of the houses behind one transformer",
+            width=6.6,
+        ),
+        "diagram-supply-chain": pw.flow(
+            ["Supplier", "Factory", "Depot", "Shop", "Shoppers"],
+            icons=["truck", "building-gear", "boxes", "shop", "people"],
+            highlight=3,
+            links=["ships", "delivers", "restocks", "sells"],
+            title="A retail supply chain",
+            subtitle="The demand to forecast is the sales of a shop, which sets the orders upstream",
+            width=6.6,
         ),
     }

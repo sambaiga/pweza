@@ -10,11 +10,14 @@ from typing import Any
 from pweza.diagrams.components import Badge, Block, Card, Group, Label, Layout, Link, Region, Rule, Shape
 from pweza.diagrams.containment import nested_layout
 from pweza.diagrams.dials import gauge_layout
+from pweza.diagrams.hierarchies import Node, tree_layout
 from pweza.diagrams.layout import inches_to_millimetres, millimetres_to_inches
+from pweza.diagrams.origins import information_layout
 from pweza.diagrams.pathways import Lane, lanes_layout
 from pweza.diagrams.procedures import Stage, Step, flowchart_layout, procedure_layout
 from pweza.diagrams.schedules import Bar, Milestone, timeline_layout
 from pweza.diagrams.sidebyside import contrast_layout
+from pweza.diagrams.strategies import strategies_layout
 
 __all__ = [
     "Badge",
@@ -28,6 +31,7 @@ __all__ = [
     "Layout",
     "Link",
     "Milestone",
+    "Node",
     "PlotArea",
     "Region",
     "Rule",
@@ -57,6 +61,8 @@ __all__ = [
     "icon",
     "icon_names",
     "inches_to_millimetres",
+    "information",
+    "information_layout",
     "lanes",
     "lanes_layout",
     "millimetres_to_inches",
@@ -66,8 +72,12 @@ __all__ = [
     "procedure_layout",
     "stack",
     "stack_layout",
+    "strategies_layout",
+    "strategy",
     "timeline",
     "timeline_layout",
+    "tree",
+    "tree_layout",
 ]
 
 DRAWING = {
@@ -88,6 +98,9 @@ DRAWING = {
     "icon": "icons",
     "icon_names": "icons",
     "contrast": "comparisons",
+    "information": "concepts",
+    "strategy": "concepts",
+    "tree": "concepts",
     "flow": "sequences",
     "gauge": "measures",
     "lanes": "comparisons",
