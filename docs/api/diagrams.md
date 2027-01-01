@@ -11,10 +11,10 @@
 .. autofunction:: pweza.diagrams.comparisons.nested
 .. autofunction:: pweza.diagrams.measures.gauge
 .. autofunction:: pweza.diagrams.illustrations.tree
-.. autofunction:: pweza.diagrams.illustrations.information
-.. autofunction:: pweza.diagrams.illustrations.strategy
+.. autofunction:: pweza.diagrams.illustrations.cutoff
+.. autofunction:: pweza.diagrams.illustrations.rollout
 .. autofunction:: pweza.diagrams.illustrations.chain
-.. autofunction:: pweza.diagrams.illustrations.horizons
+.. autofunction:: pweza.diagrams.illustrations.progression
 .. autofunction:: pweza.diagrams.sheet.canvas
 .. autoclass:: pweza.diagrams.sheet.Canvas
    :members:
