@@ -1,12 +1,14 @@
 """The limits and ticks of a value axis: round numbers, about four ticks, nothing clipped. Depends only on numpy."""
 
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 
 NICE_STEPS = (1.0, 2.0, 2.5, 5.0, 10.0)  # multiples of a power of ten that a tick step may take
 PADDING = 0.04  # share of the data range left above and below the data
 TICK_INTERVALS = 4  # about this many tick intervals on an axis
+INTEGER_TICK_INTERVALS = 8  # the most intervals on an axis of whole numbers
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,3 +113,61 @@ def nice_limits(
     first = np.ceil(bottom / step - 1e-9) * step
     ticks = tuple(round(float(tick), 10) + 0.0 for tick in np.arange(first, top + step / 2, step))
     return AxisLimits(round(bottom, 10) + 0.0, round(top, 10) + 0.0, ticks)
+
+
+def integer_ticks(low: float, high: float, intervals: int = INTEGER_TICK_INTERVALS) -> tuple[float, ...]:
+    """Whole-number ticks for an axis of counts, slots or years, never a half.
+
+    The step is the smallest of 1, 2, 5, 10, 20, 50, and so on that gives at most ``intervals`` intervals.
+
+    Args:
+        low: The smallest value shown.
+        high: The largest value shown.
+        intervals: The most tick intervals wanted.
+
+    Returns:
+        The multiples of the step from ``low`` to ``high``, inclusive.
+
+    Raises:
+        ValueError: If ``high`` is below ``low`` or ``intervals`` is not positive.
+
+    Examples:
+        >>> integer_ticks(1, 9)
+        (1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0)
+        >>> integer_ticks(0, 100)
+        (0.0, 20.0, 40.0, 60.0, 80.0, 100.0)
+    """
+    if high < low or intervals <= 0:
+        raise ValueError(f"need low <= high and a positive number of intervals, got {low}, {high}, {intervals}")
+    span = high - low
+    step = next(
+        factor * 10.0**power
+        for power in range(0, 15)
+        for factor in (1.0, 2.0, 5.0)
+        if span / (factor * 10.0**power) <= intervals
+    )
+    first = np.ceil(low / step - 1e-9) * step
+    return tuple(float(tick) + 0.0 for tick in np.arange(first, high + step / 2, step))
+
+
+def horizontal_ticks(values: Any) -> tuple[float, ...]:
+    """The ticks of a numeric horizontal axis: whole numbers for whole-number data, else round steps inside the data.
+
+    Args:
+        values: The column the axis shows, numeric.
+
+    Returns:
+        The tick positions.
+
+    Examples:
+        >>> horizontal_ticks(np.arange(1, 10))[:3]
+        (1.0, 2.0, 3.0)
+        >>> horizontal_ticks(np.array([0.5, 1.0, 2.5]))
+        (1.0, 2.0)
+    """
+    data = np.asarray(values, dtype=float)
+    data = data[np.isfinite(data)]
+    low, high = float(data.min()), float(data.max())
+    if np.all(data == np.round(data)):
+        return integer_ticks(low, high)
+    return tuple(tick for tick in nice_limits([low, high]).ticks if low <= tick <= high)

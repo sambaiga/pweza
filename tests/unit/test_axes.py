@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from pweza.axes import nice_limits, round_step
+from pweza.axes import horizontal_ticks, integer_ticks, nice_limits, round_step
 
 
 @pytest.mark.parametrize(
@@ -56,3 +56,26 @@ def test_an_axis_without_a_finite_value_is_refused():
         nice_limits([np.nan])
     with pytest.raises(ValueError, match="at least one finite value"):
         nice_limits()
+
+
+@pytest.mark.parametrize(
+    ("low", "high", "expected"),
+    [
+        (1, 9, tuple(float(tick) for tick in range(1, 10))),
+        (0, 100, (0.0, 20.0, 40.0, 60.0, 80.0, 100.0)),
+        (3, 3, (3.0,)),
+    ],
+)
+def test_whole_number_ticks_are_whole_and_at_most_eight_intervals(low, high, expected):
+    assert integer_ticks(low, high) == expected
+
+
+@pytest.mark.parametrize("bad", [(5, 1, 8), (1, 9, 0)])
+def test_whole_number_ticks_refuse_a_reversed_range_and_no_intervals(bad):
+    with pytest.raises(ValueError, match="need low <= high"):
+        integer_ticks(*bad)
+
+
+def test_a_fractional_axis_keeps_round_steps_inside_the_data_and_a_whole_one_never_shows_a_half():
+    assert horizontal_ticks(np.array([0.5, 1.0, 2.5])) == (1.0, 2.0)
+    assert all(tick == round(tick) for tick in horizontal_ticks(np.arange(1, 10)))

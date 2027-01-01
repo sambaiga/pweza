@@ -21,7 +21,15 @@ def changes() -> pd.DataFrame:
 
 @pytest.mark.parametrize(
     ("value", "text"),
-    [(-0.123, f"{MINUS}12%"), (0.04, "+4.0%"), (0.0, "0%"), (-0.045, f"{MINUS}4.5%"), (0.5, "+50%"), (0.0004, "0%")],
+    [
+        (-0.123, f"{MINUS}12%"),
+        (0.04, "+4%"),
+        (0.0, "0%"),
+        (-0.047, f"{MINUS}5%"),
+        (0.004, "+0.4%"),
+        (0.5, "+50%"),
+        (0.0004, "0%"),
+    ],
 )
 def test_a_change_is_printed_as_a_percentage_with_a_true_minus_and_a_plus_for_a_rise(value, text):
     assert percent(value) == text
@@ -63,13 +71,30 @@ def test_when_a_higher_value_is_better_a_rise_is_the_good_side():
 def test_the_value_of_each_bar_is_printed_at_its_end():
     figure = pw.change_bars(changes(), "model", "change", subject="proposed", backend="matplotlib")
     printed = [text.get_text() for text in figure.axes[0].texts]
-    assert f"{MINUS}38%" in printed and "+4.0%" in printed and "0%" in printed
+    assert f"{MINUS}38%" in printed and "+4%" in printed and "0%" in printed
 
 
-def test_the_axis_title_names_the_reference_and_the_zero_line_is_drawn():
+def test_the_axis_is_left_out_and_the_reference_is_named_above_the_zero_line_by_default():
     figure = pw.change_bars(changes(), "model", "change", reference="persistence", backend="matplotlib")
-    assert figure.axes[0].get_xlabel() == "Change against persistence"
-    assert any(line.get_xdata()[0] == 0.0 for line in figure.axes[0].lines)
+    axes = figure.axes[0]
+    assert axes.get_xlabel() == "" and len(axes.get_xticks()) == 0
+    assert "Persistence" in [text.get_text() for text in axes.texts]
+    assert any(float(segment[0][0]) == 0.0 for group in axes.collections for segment in group.get_segments())
+
+
+def test_the_axis_can_be_asked_for_with_the_reference_in_its_title():
+    figure = pw.change_bars(changes(), "model", "change", reference="persistence", axis=True, backend="matplotlib")
+    axes = figure.axes[0]
+    assert axes.get_xlabel() == "Change against persistence" and len(axes.get_xticks()) > 2
+    assert "Persistence" not in [text.get_text() for text in axes.texts]
+
+
+def test_a_side_without_a_bar_keeps_less_room_than_a_side_with_one():
+    falls = pd.DataFrame({"model": ["a", "b"], "change": [-0.5, -0.2]})
+    mixed = pd.DataFrame({"model": ["a", "b"], "change": [-0.5, 0.5]})
+    only = pw.change_bars(falls, "model", "change", backend="matplotlib").axes[0].get_xlim()
+    both = pw.change_bars(mixed, "model", "change", backend="matplotlib").axes[0].get_xlim()
+    assert only[1] <= 0.2 and both[1] >= 0.5
 
 
 @pytest.mark.parametrize("backend", ["letsplot", "plotnine", "matplotlib"])

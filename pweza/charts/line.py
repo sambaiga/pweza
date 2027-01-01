@@ -6,7 +6,7 @@ from typing import Any
 
 import pandas as pd
 
-from pweza.axes import AxisLimits, nice_limits
+from pweza.axes import AxisLimits, horizontal_ticks, nice_limits
 from pweza.charts.endlabels import EndLabel, plan_end_labels
 from pweza.charts.preparation import ChartSetup, capitalised, column_title, first_seen, prepare
 from pweza.engines.grammar import Grammar
@@ -37,7 +37,7 @@ class LineSpec:
         labels: Direct labels at the ends of the lines; empty for none.
         right: The horizontal position that leaves room for the labels, or ``None``.
         legend: Whether a legend row is drawn.
-        ticks: Horizontal ticks inside the data when labels widen the axis, or empty for the engine's own.
+        ticks: Horizontal ticks, or empty for the engine's own.
     """
 
     horizontal: str
@@ -72,6 +72,7 @@ def line(
     from_zero: bool = False,
     unit_interval: bool = False,
     label_ends: bool = False,
+    ticks: Sequence[float] | None = None,
     legend: bool = True,
     colours: Sequence[str] | None = None,
     title: str | None = None,
@@ -103,6 +104,8 @@ def line(
         unit_interval: Fix the vertical axis to 0 to 1, for a rate.
         label_ends: Name each line at its last point, in ink that reads on the background with a white halo, and leave
             room for the names on the right. Needs ``by``.
+        ticks: Horizontal tick positions, for example ``range(0, 25, 6)`` for hours of a day. Whole-number data gets
+            whole-number ticks by default.
         legend: Draw the one-row legend under the axis; pass ``False`` when ``label_ends`` names the lines.
         colours: Hex colours in order of first appearance; the palette categories, subject first, when omitted.
         title: The figure title.
@@ -156,6 +159,7 @@ def line(
         if label_ends and by
         else None
     )
+    x_ticks = tuple(ticks) if ticks is not None else plan.ticks if plan else numeric_ticks(frame[horizontal])
     spec = LineSpec(
         horizontal,
         vertical,
@@ -171,9 +175,28 @@ def line(
         plan.labels if plan else (),
         plan.right if plan else None,
         bool(by) and legend,
-        plan.ticks if plan else (),
+        x_ticks,
     )
     return draw_matplotlib(setup, frame, spec) if setup.backend == "matplotlib" else draw_grammar(setup, frame, spec)
+
+
+def numeric_ticks(column: pd.Series) -> tuple[float, ...]:
+    """Whole-number ticks for a column of whole numbers, and none (the engine's own) for anything else.
+
+    Args:
+        column: The horizontal column.
+
+    Returns:
+        The ticks, or an empty tuple.
+    """
+    if (
+        pd.api.types.is_numeric_dtype(column)
+        and len(column)
+        and column.notna().all()
+        and (column == column.round()).all()
+    ):
+        return horizontal_ticks(column)
+    return ()
 
 
 def ordered_names(names: list[str], subject: str | None) -> list[str]:
@@ -255,8 +278,8 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> Any:
     if spec.labels:
         for component in end_label_layers(grammar, setup, frame, spec):
             plot = plot + component
-        if spec.ticks:
-            plot = plot + grammar.scale_x_continuous(breaks=list(spec.ticks))
+    if spec.ticks:
+        plot = plot + grammar.scale_x_continuous(breaks=list(spec.ticks))
     return grammar.finish(plot, style, setup.titles, setup.width, setup.height, legend=spec.legend)
 
 
@@ -405,6 +428,8 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> A
             axes.axhline(level, color=style.palette.grey_dark, linestyle=":", linewidth=style.context_width, zorder=1)
         axes.set_ylim(spec.limits.bottom, spec.limits.top)
         axes.set_yticks(list(spec.limits.ticks))
+        if spec.ticks:
+            axes.set_xticks(list(spec.ticks))
         if spec.labels:
             pyplot.end_labels(axes, spec.labels, spec.right, style)
         pyplot.apply_titles(axes, setup.titles, style)

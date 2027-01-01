@@ -150,3 +150,12 @@ def test_a_legend_key_shows_a_marker_only_for_a_series_drawn_as_markers_on_plotn
 def test_without_markers_no_legend_override_is_added(day):
     spec = draw(day, backend="letsplot", points=[]).as_dict()
     assert "guides" not in spec or "color" not in spec["guides"]
+
+
+def test_integer_data_gets_whole_number_ticks_and_the_caller_can_set_ticks():
+    slots = pd.DataFrame({"slot": list(range(1, 10)) * 2, "ratio": np.arange(18.0), "head": ["a"] * 9 + ["b"] * 9})
+    figure = pw.line(slots, "slot", "ratio", by="head", backend="matplotlib")
+    assert list(figure.axes[0].get_xticks()) == [float(tick) for tick in range(1, 10)]
+    hours = pd.DataFrame({"hour": range(25), "load": np.arange(25.0)})
+    chosen = pw.line(hours, "hour", "load", ticks=range(0, 25, 6), backend="matplotlib")
+    assert list(chosen.axes[0].get_xticks()) == [0, 6, 12, 18, 24]

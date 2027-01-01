@@ -154,7 +154,7 @@ class Grammar:
             colour: Text colour.
             points: Text size in points.
             font: Font family.
-            align: ``"left"`` to start the text at its position, ``"right"`` to end it there.
+            align: ``"left"`` to start the text at its position, ``"right"`` to end it there, ``"centre"`` to centre it.
 
         Returns:
             A layer to add to a plot.
@@ -166,9 +166,10 @@ class Grammar:
                 color=colour,
                 size=self.text_size(points),
                 family=font,
-                hjust=0 if align == "left" else 1,
+                hjust={"left": 0, "right": 1, "centre": 0.5}[align],
             )
-        return self.geom_text(mapping, data=data, color=colour, size=points, family=font, ha=align)
+        horizontal = {"left": "left", "right": "right", "centre": "center"}[align]
+        return self.geom_text(mapping, data=data, color=colour, size=points, family=font, ha=horizontal)
 
     def theme(self, style: Style, hidden: tuple[str, ...] = (), *, legend: bool = True) -> Any:
         """The family theme in the spelling of this engine.
