@@ -23,6 +23,8 @@ def coverage(
     *,
     by: str | None = None,
     title: str | None = None,
+    subtitle: str | None = None,
+    source: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = "Coverage",
     size: str | float = "column",
@@ -45,6 +47,8 @@ def coverage(
         nominal: The nominal level of the interval, strictly between 0 and 1.
         by: Column naming the groups, such as models; the band is drawn for the first group.
         title: The figure title.
+        subtitle: A line under the title that says what is plotted, or ``None`` for none.
+        source: Where the data come from, written under the plot after ``Source:``, or ``None`` for none.
         xlabel: The horizontal axis title; the capitalised column name when omitted.
         ylabel: The vertical axis title.
         size: A size name or a fraction of the text width.
@@ -75,6 +79,8 @@ def coverage(
         upper="band_upper",
         reference=nominal,
         title=title,
+        subtitle=subtitle,
+        source=source,
         xlabel=xlabel,
         ylabel=ylabel,
         size=size,
@@ -91,6 +97,8 @@ def pit_ecdf(
     by: str | None = None,
     level: float = DEFAULT_LEVEL,
     title: str | None = None,
+    subtitle: str | None = None,
+    source: str | None = None,
     xlabel: str = "Probability integral transform",
     ylabel: str = "ECDF minus uniform",
     size: str | float = "column",
@@ -112,6 +120,8 @@ def pit_ecdf(
         by: Column naming the groups, such as models.
         level: Probability that a uniform sample stays inside the band everywhere.
         title: The figure title.
+        subtitle: A line under the title that says what is plotted, or ``None`` for none.
+        source: Where the data come from, written under the plot after ``Source:``, or ``None`` for none.
         xlabel: The horizontal axis title.
         ylabel: The vertical axis title.
         size: A size name or a fraction of the text width.
@@ -153,6 +163,8 @@ def pit_ecdf(
         upper="band_upper",
         reference=0.0,
         title=title,
+        subtitle=subtitle,
+        source=source,
         xlabel=xlabel,
         ylabel=ylabel,
         size=size,

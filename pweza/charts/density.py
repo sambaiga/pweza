@@ -58,6 +58,8 @@ def density(
     medians: bool = True,
     colours: list[str] | None = None,
     title: str | None = None,
+    subtitle: str | None = None,
+    source: str | None = None,
     xlabel: str | None = None,
     size: str | float = "column",
     aspect: float | None = None,
@@ -79,6 +81,8 @@ def density(
         medians: Whether to mark each median with a dashed line and write it in the label.
         colours: Hex colours in order of first appearance; the palette categories when omitted.
         title: The figure title.
+        subtitle: A line under the title that says what is plotted, or ``None`` for none.
+        source: Where the data come from, written under the plot after ``Source:``, or ``None`` for none.
         xlabel: The horizontal axis title; the capitalised column name by default, ``""`` to hide it.
         size: A size name or a fraction of the text width.
         aspect: Width over height of the plotting area; the style's ``cloud`` aspect when omitted.
@@ -97,6 +101,8 @@ def density(
         frame,
         {"value": value, "by": by},
         title=title,
+        subtitle=subtitle,
+        source=source,
         xlabel=xlabel,
         ylabel="",
         default_horizontal=column_title(value),

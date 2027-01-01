@@ -55,6 +55,8 @@ def forest(
     sort: bool = True,
     decimals: int = 1,
     title: str | None = None,
+    subtitle: str | None = None,
+    source: str | None = None,
     xlabel: str | None = None,
     size: str | float = "column",
     aspect: float | None = None,
@@ -88,6 +90,8 @@ def forest(
             ``False``.
         decimals: Digits after the point of the printed estimates.
         title: The figure title.
+        subtitle: A line under the title that says what is plotted, or ``None`` for none.
+        source: Where the data come from, written under the plot after ``Source:``, or ``None`` for none.
         xlabel: The horizontal axis title; ``""`` hides it, the capitalised estimate column by default.
         size: A size name or a fraction of the text width.
         aspect: Width over height of the plotting area; the height follows the number of rows when omitted.
@@ -114,6 +118,8 @@ def forest(
         rows,
         columns,
         title=title,
+        subtitle=subtitle,
+        source=source,
         xlabel=xlabel,
         ylabel="",
         default_horizontal=estimate.replace("_", " ").capitalize(),

@@ -21,6 +21,9 @@ except ImportError as error:
 
 #: matplotlib's point-sized lines look thinner than the grammar engines' lines of the same numeric width.
 LINE_WIDTH_SCALE = 1.5
+SUBTITLE_GAP = 3.0  # points between the plotting area and the subtitle
+SUBTITLE_PAD = 17.0  # points between the plotting area and the title when a subtitle sits between them
+SOURCE_GAP = 4.0  # points between the bottom edge and the source line
 
 
 def installed_families(style: Style) -> list[str]:
@@ -216,4 +219,31 @@ def apply_titles(axes: Axes, titles: Titles, style: Style) -> None:
     axes.set_xlabel(titles.horizontal)
     axes.set_ylabel(titles.vertical)
     if titles.title:
-        axes.set_title(titles.title, fontfamily=heading_families(style))
+        axes.set_title(titles.title, fontfamily=heading_families(style), pad=SUBTITLE_PAD if titles.subtitle else None)
+    if titles.subtitle:
+        from matplotlib.transforms import ScaledTranslation
+
+        above = axes.transAxes + ScaledTranslation(0, SUBTITLE_GAP / 72, axes.figure.dpi_scale_trans)
+        axes.text(
+            0,
+            1,
+            titles.subtitle,
+            transform=above,
+            ha="left",
+            va="bottom",
+            color=style.palette.grey_dark,
+            fontsize=style.label_size,
+        )
+    if titles.source:
+        figure = axes.get_figure(root=True)
+        if figure is None:
+            return
+        figure.text(
+            axes.get_position().x0,
+            SOURCE_GAP / 72 / figure.get_figheight(),
+            f"Source: {titles.source}",
+            ha="left",
+            va="bottom",
+            color=style.palette.grey_dark,
+            fontsize=style.note_size,
+        )

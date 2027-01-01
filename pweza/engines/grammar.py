@@ -41,11 +41,15 @@ class Titles:
         title: The figure title, or ``None`` for none.
         horizontal: The horizontal axis title; ``""`` hides it.
         vertical: The vertical axis title; ``""`` hides it.
+        subtitle: A line under the figure title, or ``None`` for none.
+        source: The origin of the data, written under the plot, or ``None`` for none.
     """
 
     title: str | None
     horizontal: str
     vertical: str
+    subtitle: str | None = None
+    source: str | None = None
 
 
 class Grammar:
@@ -189,6 +193,7 @@ class Grammar:
         unit = LETSPLOT_POINTS_TO_PIXELS if self.pixels else 1.0
         blank = self.element_blank()
         bold = {"face": "bold", "hjust": 0} if self.pixels else {"weight": EMPHASIS_WEIGHT, "ha": "left"}
+        left = {"hjust": 0} if self.pixels else {"ha": "left"}
         major_y = self.element_line(color=palette.rule, size=0.5) if style.grid else blank
         return self.theme_minimal() + self.module.theme(
             panel_grid_minor=blank,
@@ -199,9 +204,16 @@ class Grammar:
             axis_line=self.element_line(color=palette.grey, size=0.5),
             legend_position="bottom" if legend else "none",
             legend_title=blank,
+            legend_background=self.element_rect(fill=palette.background, color=palette.background),
             legend_text=self.element_text(color=palette.ink, size=style.note_size * unit, family=style.font),
             plot_title=self.element_text(
                 color=palette.ink, size=style.title_size * unit, family=style.heading_font, **bold
+            ),
+            plot_subtitle=self.element_text(
+                color=palette.grey_dark, size=style.label_size * unit, family=style.font, **left
+            ),
+            plot_caption=self.element_text(
+                color=palette.grey_dark, size=style.note_size * unit, family=style.font, **left
             ),
             plot_background=self.element_rect(fill=palette.background, color=palette.background),
             **{f"axis_title_{name}": blank for name in hidden},
@@ -338,7 +350,13 @@ class Grammar:
         """
         shown = {
             name: text
-            for name, text in (("title", titles.title), ("x", titles.horizontal), ("y", titles.vertical))
+            for name, text in (
+                ("title", titles.title),
+                ("subtitle", titles.subtitle),
+                ("caption", f"Source: {titles.source}" if titles.source else None),
+                ("x", titles.horizontal),
+                ("y", titles.vertical),
+            )
             if text
         }
         hidden = tuple(name for name, text in (("x", titles.horizontal), ("y", titles.vertical)) if not text)

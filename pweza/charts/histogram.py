@@ -71,6 +71,8 @@ def histogram(
     expected: str | float | None = None,
     expected_label: str = "Expected",
     title: str | None = None,
+    subtitle: str | None = None,
+    source: str | None = None,
     xlabel: str | None = None,
     ylabel: str = "Count",
     size: str | float = "column",
@@ -91,6 +93,8 @@ def histogram(
         expected: ``"uniform"``, a count for each bin, or ``None`` for no dashed level.
         expected_label: The name written at the right end of the dashed level.
         title: The figure title.
+        subtitle: A line under the title that says what is plotted, or ``None`` for none.
+        source: Where the data come from, written under the plot after ``Source:``, or ``None`` for none.
         xlabel: The horizontal axis title; the column name when omitted.
         ylabel: The vertical axis title.
         size: A size name or a fraction of the text width.
@@ -115,6 +119,8 @@ def histogram(
         frame,
         {"value": value},
         title=title,
+        subtitle=subtitle,
+        source=source,
         xlabel=xlabel,
         ylabel=ylabel,
         default_horizontal=column_title(value),

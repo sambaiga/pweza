@@ -115,3 +115,12 @@ def test_every_chart_fits_a_phone_screen_at_its_size_and_keeps_its_text_inside_t
                 if text.get_text() and text.get_visible():
                     box = text.get_window_extent(renderer)
                     assert box.x0 >= window.x0 - 1 and box.x1 <= window.x1 + 1, (name, text.get_text())
+
+
+def test_a_subtitle_and_a_source_add_height_and_keep_the_plotting_area_shape():
+    from pweza.sizes import panel
+
+    plain = panel("half", OCEAN_STYLE, aspect=2.0)
+    noted = panel("half", OCEAN_STYLE, aspect=2.0, subtitle=True, source=True)
+    assert noted.height > plain.height
+    assert noted.aspect == pytest.approx(plain.aspect)

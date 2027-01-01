@@ -41,6 +41,8 @@ def reliability(
     by: str | None = None,
     colours: list[str] | None = None,
     title: str | None = None,
+    subtitle: str | None = None,
+    source: str | None = None,
     xlabel: str = "Forecast probability",
     ylabel: str = "Observed frequency",
     size: str | float = "column",
@@ -61,6 +63,8 @@ def reliability(
         by: Column naming the curves; one curve when omitted.
         colours: Hex colours in order of first appearance; the palette categories when omitted.
         title: The figure title.
+        subtitle: A line under the title that says what is plotted, or ``None`` for none.
+        source: Where the data come from, written under the plot after ``Source:``, or ``None`` for none.
         xlabel: The horizontal axis title.
         ylabel: The vertical axis title.
         size: A size name or a fraction of the text width.
@@ -82,6 +86,8 @@ def reliability(
         frame,
         {"forecast": forecast, "observed": observed, "by": by},
         title=title,
+        subtitle=subtitle,
+        source=source,
         xlabel=xlabel,
         ylabel=ylabel,
         default_horizontal=xlabel,
