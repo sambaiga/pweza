@@ -19,12 +19,15 @@ from pweza.charts import (
     folds,
     forest,
     heatmap,
+    histogram,
     line,
     pit_ecdf,
     reliability,
     ridgeline,
+    scatter,
     significance,
     strip,
+    value_curves,
 )
 from pweza.export import save
 from pweza.palette import NIGHT, OCEAN, PWEZA, Palette
@@ -57,6 +60,7 @@ __all__ = [
     "forest",
     "gauge",
     "heatmap",
+    "histogram",
     "lanes",
     "line",
     "metrics",
@@ -68,6 +72,7 @@ __all__ = [
     "reset",
     "ridgeline",
     "save",
+    "scatter",
     "significance",
     "stack",
     "strip",
@@ -75,6 +80,7 @@ __all__ = [
     "timeline",
     "use",
     "using",
+    "value_curves",
 ]
 
 try:

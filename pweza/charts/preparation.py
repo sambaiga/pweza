@@ -9,6 +9,7 @@ import pandas as pd
 from pweza.engines.grammar import Titles
 from pweza.errors import MissingColumnError
 from pweza.labels import AXIS_SHARE, capital, title_fits
+from pweza.palette import Palette
 from pweza.settings import resolve
 from pweza.sizes import Panel, panel, type_scale
 from pweza.style import Style
@@ -181,3 +182,20 @@ def capitalised(names: Sequence[str]) -> list[str]:
         ['Observed', 't-SNE']
     """
     return [str(capital(name)) for name in names]
+
+
+def group_colours(palette: Palette, count: int, keeps_highlight: bool) -> list[str]:
+    """The colour of each group, leaving the highlight colour to the highlighted points when there are any.
+
+    Args:
+        palette: The palette of the style.
+        count: The number of groups.
+        keeps_highlight: Whether a highlight column is drawn, so that no group may use the highlight colour.
+
+    Returns:
+        One colour for each group.
+    """
+    if not keeps_highlight:
+        return list(palette.categories(count))
+    others = [colour for colour in palette.categories(count + 1) if colour != palette.highlight]
+    return others[:count]

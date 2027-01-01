@@ -179,6 +179,54 @@ def feeder_winkler() -> pd.DataFrame:
     return frame.assign(rescaled=rescale(frame, "feeder", "winkler"))
 
 
+def pit_values() -> pd.DataFrame:
+    """Probability integral transform values of a forecast whose intervals are a little too narrow.
+
+    Returns:
+        One row for each outcome, with ``pit`` between 0 and 1.
+    """
+    generator = np.random.default_rng(4)
+    centre = generator.uniform(0, 1, 360)
+    tails = np.concatenate([generator.beta(0.55, 3.5, 70), 1 - generator.beta(0.55, 3.5, 70)])
+    return pd.DataFrame({"pit": np.concatenate([centre, tails])})
+
+
+def daily_peaks() -> pd.DataFrame:
+    """Observed and forecast peak load of a feeder on weekdays and weekends, with the largest errors flagged.
+
+    Returns:
+        One row for each day, with ``observed``, ``forecast``, ``day_type`` and ``large_error``.
+    """
+    generator = np.random.default_rng(6)
+    observed = np.concatenate([generator.normal(64, 7, 40), generator.normal(46, 6, 22)])
+    forecast = observed + generator.normal(0, 3.2, observed.size)
+    error = np.abs(forecast - observed)
+    return pd.DataFrame(
+        {
+            "observed": observed,
+            "forecast": forecast,
+            "day_type": ["weekday"] * 40 + ["weekend"] * 22,
+            "large_error": error > np.quantile(error, 0.92),
+        }
+    )
+
+
+def value_by_ratio() -> pd.DataFrame:
+    """Relative value of three forecasts of a feeder overload against the cost-loss ratio of the user.
+
+    Returns:
+        One row for each ratio and forecast, with ``ratio``, ``value`` and ``model``.
+    """
+    ratios = np.logspace(-2, 0, 40)
+    peaks = {"persistence": (0.32, 0.30, 0.55), "linear": (0.55, 0.22, 0.50), "neural": (0.72, 0.18, 0.55)}
+    rows = [
+        (model, ratio, peak * np.exp(-((np.log10(ratio / centre)) ** 2) / (2 * width**2)) - 0.04)
+        for model, (peak, centre, width) in peaks.items()
+        for ratio in ratios
+    ]
+    return pd.DataFrame(rows, columns=["model", "ratio", "value"])
+
+
 def charts(backend: str) -> dict[str, object]:
     """Every chart of the gallery on one engine.
 
@@ -335,6 +383,32 @@ def charts(backend: str) -> dict[str, object]:
             xlabel="Normalised width",
             backend=backend,
             size=GALLERY_SIZE,
+        ),
+        "histogram": pw.histogram(
+            pit_values(),
+            "pit",
+            bins=10,
+            span=(0, 1),
+            expected="uniform",
+            expected_label="Uniform",
+            xlabel="Probability integral transform",
+            backend=backend,
+            size=GALLERY_SIZE,
+        ),
+        "scatter": pw.scatter(
+            daily_peaks(),
+            "observed",
+            "forecast",
+            by="day_type",
+            highlight="large_error",
+            identity=True,
+            xlabel="Observed peak load (kW)",
+            ylabel="Forecast peak load (kW)",
+            backend=backend,
+            size=GALLERY_SIZE,
+        ),
+        "value-curves": pw.value_curves(
+            value_by_ratio(), "ratio", "value", by="model", xlabel="Cost-loss ratio", backend=backend, size=GALLERY_SIZE
         ),
         "bar-rescaled": pw.bar(
             feeder_winkler(),
