@@ -22,6 +22,8 @@ REFERENCED = (
     "palette-roles",
     "palette-ramps",
     "palette-vision",
+    "coverage-by-hour",
+    "pit-ecdf",
     "preset-standard",
     "preset-pweza",
     "preset-thesis",

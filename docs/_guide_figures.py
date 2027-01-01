@@ -211,6 +211,59 @@ def swatch_figure(rows: dict[str, list[str]], title: str, size: str = "column"):
     return figure
 
 
+def pit_values() -> pd.DataFrame:
+    """Probability integral transform values of three synthetic forecasts of the same series.
+
+    Returns:
+        One row per value, with the forecast it belongs to.
+    """
+    generator = np.random.default_rng(11)
+    sizes = 400
+    return pd.DataFrame(
+        {
+            "pit": np.concatenate(
+                [generator.random(sizes), generator.beta(4, 4, sizes), generator.beta(0.6, 0.6, sizes)]
+            ),
+            "forecast": ["calibrated"] * sizes + ["too wide"] * sizes + ["too narrow"] * sizes,
+        }
+    )
+
+
+def calibration_figures() -> dict[str, object]:
+    """Coverage by hour and the PIT ECDF difference.
+
+    Returns:
+        Figure name to figure.
+    """
+    hours = list(range(0, 24, 2))
+    generator = np.random.default_rng(4)
+    counts = [int(generator.integers(60, 400)) for _ in hours]
+    coverage = pd.DataFrame(
+        {
+            "hour": hours * 2,
+            "coverage": [
+                float(np.clip(generator.normal(centre, 0.02), 0.6, 1.0)) for centre in (0.9, 0.82) for _ in hours
+            ],
+            "count": counts * 2,
+            "model": ["neural"] * len(hours) + ["linear"] * len(hours),
+        }
+    )
+    return {
+        "coverage-by-hour": pw.coverage(
+            coverage,
+            "hour",
+            "coverage",
+            "count",
+            0.9,
+            by="model",
+            title="Coverage by hour",
+            xlabel="Hour",
+            size="half",
+        ),
+        "pit-ecdf": pw.pit_ecdf(pit_values(), "pit", by="forecast", title="PIT ECDF difference", size="half"),
+    }
+
+
 def change_figures() -> dict[str, object]:
     """The change chart for a proposed method against a reference.
 
@@ -323,7 +376,15 @@ def write_guide_figures(target: Path) -> None:
         target: The folder to write into, created when missing.
     """
     target.mkdir(parents=True, exist_ok=True)
-    groups = (line_figures, size_figures, heatmap_figures, change_figures, palette_figures, preset_figures)
+    groups = (
+        line_figures,
+        size_figures,
+        heatmap_figures,
+        calibration_figures,
+        change_figures,
+        palette_figures,
+        preset_figures,
+    )
     for group in groups:
         for name, figure in group().items():
             pw.save(figure, target / f"{name}.svg")
