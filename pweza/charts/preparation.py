@@ -2,6 +2,7 @@
 
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+import math
 import warnings
 
 import pandas as pd
@@ -199,3 +200,24 @@ def group_colours(palette: Palette, count: int, keeps_highlight: bool) -> list[s
         return list(palette.categories(count))
     others = [colour for colour in palette.categories(count + 1) if colour != palette.highlight]
     return others[:count]
+
+
+LEGEND_CHARACTERS_PER_INCH = 11.0
+LEGEND_KEY_CHARACTERS = 6
+
+
+def legend_rows(names: Sequence[str], width: float) -> int:
+    """The number of rows a one-row legend needs to fit in a figure without being clipped.
+
+    An entry takes the characters of its name and about six more for its key; a row holds about eleven characters for
+    each inch of figure width.
+
+    Args:
+        names: The series names as they are printed in the legend.
+        width: Figure width in inches.
+
+    Returns:
+        1 when every entry fits in a row, otherwise the smallest number of rows that holds them.
+    """
+    needed = sum(len(name) + LEGEND_KEY_CHARACTERS for name in names)
+    return max(1, math.ceil(needed / (width * LEGEND_CHARACTERS_PER_INCH)))

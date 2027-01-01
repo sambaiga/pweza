@@ -41,3 +41,16 @@ def test_a_role_without_a_column_is_skipped():
 def test_a_column_name_becomes_an_axis_title_and_values_keep_their_first_order():
     assert column_title("net_load") == "Net load"
     assert first_seen(["b", "a", "b", 3]) == ["b", "a", "3"]
+
+
+def test_a_legend_that_fits_one_row_needs_one_row():
+    from pweza.charts.preparation import legend_rows
+
+    assert legend_rows(["Model", "Naive"], 3.6) == 1
+
+
+def test_a_legend_of_long_names_wraps_to_a_second_row_at_half_width():
+    from pweza.charts.preparation import legend_rows
+
+    assert legend_rows(["Distance to group", "Isolation forest", "Threshold"], 3.6) == 2
+    assert legend_rows(["Distance to group", "Isolation forest", "Threshold"], 6.6) == 1

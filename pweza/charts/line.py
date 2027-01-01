@@ -2,6 +2,7 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+import math
 from typing import Any
 
 import pandas as pd
@@ -18,7 +19,7 @@ from pweza.charts.annotations import (
     span_layers,
 )
 from pweza.charts.endlabels import EndLabel, plan_end_labels
-from pweza.charts.preparation import ChartSetup, capitalised, column_title, first_seen, prepare
+from pweza.charts.preparation import ChartSetup, capitalised, column_title, first_seen, legend_rows, prepare
 from pweza.engines.grammar import Grammar
 from pweza.errors import UnsupportedFeatureError
 from pweza.style import Style
@@ -385,12 +386,17 @@ def series_layers(grammar: Grammar, setup: ChartSetup, frame: pd.DataFrame, spec
         grammar.scale_linetype_manual(values=patterns, limits=spec.names, labels=labels),
         grammar.scale_size_manual(values=widths, limits=spec.names, labels=labels),
     ]
+    rows = legend_rows(labels, setup.width)
+    if rows > 1 and not marked.any():
+        components.append(grammar.guides(color=grammar.guide_legend(nrow=rows)))
     if marked.any():
         shapes = [grammar.hollow_circle if name in spec.points else grammar.no_shape for name in spec.names]
         # lets-plot cannot hide the line stub of a marker key, so the key gets a hairline and a small marker
         key_size = grammar.line_size(style.context_width * 2) if grammar.pixels else grammar.marker_size(MARKER_SIZE)
         sizes = [key_size if name in spec.points else width for name, width in zip(spec.names, widths, strict=True)]
-        components.append(grammar.guides(color=grammar.guide_legend(override_aes={"shape": shapes, "size": sizes})))
+        components.append(
+            grammar.guides(color=grammar.guide_legend(nrow=rows, override_aes={"shape": shapes, "size": sizes}))
+        )
     if spec.markers:
         components.append(
             grammar.geom_point(
@@ -485,5 +491,6 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> A
             pyplot.end_labels(axes, spec.labels, spec.right, style)
         pyplot.apply_titles(axes, setup.titles, style)
         if spec.by and spec.legend:
-            pyplot.legend_below(axes, len(spec.names))
+            rows = legend_rows(capitalised(spec.names), setup.width)
+            pyplot.legend_below(axes, math.ceil(len(spec.names) / rows))
     return figure
