@@ -342,7 +342,7 @@ def preset_figures() -> dict[str, object]:
             size="half",
             backend="matplotlib",
         )
-        for name in ("ocean", "pweza", "journal")
+        for name in ("ocean", "night", "pweza", "journal")
     }
 
 

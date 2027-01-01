@@ -11,7 +11,7 @@ pytestmark = pytest.mark.unit
 
 
 def test_an_unknown_preset_lists_the_valid_ones():
-    with pytest.raises(UnknownChoiceError, match="choose one of ocean, pweza, journal"):
+    with pytest.raises(UnknownChoiceError, match="choose one of ocean, night, pweza, journal"):
         pw.preset("neon")
 
 

@@ -33,6 +33,7 @@ REFERENCED = (
     "coverage-by-hour",
     "pit-ecdf",
     "preset-ocean",
+    "preset-night",
     "preset-pweza",
     "preset-journal",
 )

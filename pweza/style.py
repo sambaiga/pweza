@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field, replace
 
 from pweza.errors import UnknownChoiceError
-from pweza.palette import OCEAN, PWEZA, Palette
+from pweza.palette import NIGHT, OCEAN, PWEZA, Palette
 
 #: Width over height of the plotting area of each kind of chart, for print figures. A line chart is wide so
 #: that a trend reads at a shallow slope; a cloud of points is closer to a square; a matrix and a dumbbell take their
@@ -145,6 +145,8 @@ class Style:
 
 
 OCEAN_STYLE = Style(name="ocean", palette=OCEAN)
+#: The ocean figures on a dark surface, for a dark slide or a dark page.
+NIGHT_STYLE = Style(name="night", palette=NIGHT)
 PWEZA_STYLE = Style(name="pweza", palette=PWEZA, font="Inter", heading_font="Poppins")
 #: The journal figures: serif type at the body size of the page, a smaller legend, and a plot area a little squarer.
 JOURNAL_STYLE = Style(
@@ -158,14 +160,14 @@ JOURNAL_STYLE = Style(
     title_size=10.0,
     aspects={**DEFAULT_ASPECTS, "line": 1.7},
 )
-PRESETS: dict[str, Style] = {style.name: style for style in (OCEAN_STYLE, PWEZA_STYLE, JOURNAL_STYLE)}
+PRESETS: dict[str, Style] = {style.name: style for style in (OCEAN_STYLE, NIGHT_STYLE, PWEZA_STYLE, JOURNAL_STYLE)}
 
 
 def preset(name: str) -> Style:
     """The preset style of a name.
 
     Args:
-        name: ``"ocean"``, ``"pweza"`` or ``"journal"``.
+        name: ``"ocean"``, ``"night"``, ``"pweza"`` or ``"journal"``.
 
     Returns:
         The style.
