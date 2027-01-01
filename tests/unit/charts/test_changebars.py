@@ -108,3 +108,9 @@ def test_a_missing_column_and_an_unknown_subject_are_refused():
         pw.change_bars(changes(), "model", "nope", backend="matplotlib")
     with pytest.raises(ValueError, match="not a row"):
         pw.change_bars(changes(), "model", "change", subject="ghost", backend="matplotlib")
+
+
+def test_a_frame_without_a_value_is_refused_with_a_message_not_an_axis_error():
+    empty = pd.DataFrame({"model": ["a"], "change": [float("nan")]})
+    with pytest.raises(ValueError, match="no value in 'change'"):
+        pw.change_bars(empty, "model", "change", backend="matplotlib")

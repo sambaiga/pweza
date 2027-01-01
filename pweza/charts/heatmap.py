@@ -94,6 +94,7 @@ def heatmap(
         default_horizontal=column_title(horizontal),
         default_vertical=column_title(vertical),
         size=size,
+        row_names=frame[vertical],
         backend=backend,
         style=style,
         aspect=aspect or cell_aspect(frame[horizontal].nunique(), frame[vertical].nunique()),

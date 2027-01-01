@@ -129,9 +129,11 @@ def change_bars(
 
     Raises:
         MissingColumnError: If a named column is not in the frame.
-        ValueError: If ``subject`` is not a row.
+        ValueError: If ``subject`` is not a row or there is no value to draw.
     """
     check_columns(frame, {"label": label, "change": change})
+    if frame[change].dropna().empty:
+        raise ValueError(f"there is no value in {change!r} to draw")
     ordered = frame.assign(key=frame[label].astype(str)).sort_values(change, ascending=lower_is_better, kind="stable")
     if subject is not None and subject not in set(ordered["key"]):
         raise ValueError(f"the subject {subject!r} is not a row of {label!r}")
@@ -147,6 +149,7 @@ def change_bars(
         backend=backend,
         style=style,
         kind="cloud",
+        row_names=ordered["key"],
         aspect=aspect,
         plot_height=None if aspect else max((len(ordered) + (0 if axis else 1)) * ROW_HEIGHT, MINIMUM_HEIGHT),
     )

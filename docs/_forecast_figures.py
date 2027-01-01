@@ -133,6 +133,19 @@ def forecast_figures() -> dict[str, object]:
         }
     )
     return {
+        "forecast-window": pw.fan(
+            day,
+            "hour",
+            "median",
+            bands=bands[:2],
+            spans=[(17.0, 23.0)],
+            notes=[(17.3, 58.0, "Evening peak")],
+            reference=0.0,
+            ticks="hours",
+            xlabel="Hour of the day",
+            ylabel="Net load, kW",
+            size="half",
+        ),
         "forecast-significance": pw.significance(method_pairs(), "method", "other", "p", "effect", size="half"),
         "forecast-bars": pw.bar(
             head_scores(),

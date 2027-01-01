@@ -12,6 +12,7 @@ from pweza.densities import density_grid, gaussian_density
 from pweza.engines.grammar import Grammar
 from pweza.style import Style
 
+MINIMUM_VALUES = 2  # a density needs at least two values
 FILL_SHARE = 0.8  # how pale the fill under a curve is
 POINTS_PER_INCH = 72.0
 LABEL_CHARACTER = 0.6  # the width of a character as a share of the text size
@@ -89,7 +90,7 @@ def density(
 
     Raises:
         MissingColumnError: If a named column is not in the frame.
-        ValueError: If a group has fewer than two finite values.
+        ValueError: If a group has fewer than two finite values; the message names the group.
     """
     check_columns(frame, {"value": value, "by": by})
     setup = prepare(
@@ -150,6 +151,9 @@ def make_curve(
         The curve.
     """
     values = group.dropna().to_numpy(dtype=float)
+    if values.size < MINIMUM_VALUES:
+        who = f"the group {name!r}" if name else "the sample"
+        raise ValueError(f"{who} has {values.size} finite values; a density needs at least {MINIMUM_VALUES}")
     curve = gaussian_density(values, grid, bandwidth)
     median = float(np.median(values))
     height = float(np.interp(median, grid, curve))

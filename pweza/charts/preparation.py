@@ -1,6 +1,6 @@
 """What every chart does before drawing: resolve the style and engine, check the columns, name the axes."""
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 import warnings
 
@@ -86,6 +86,7 @@ def prepare(
     aspect: float | None = None,
     legend: bool = False,
     plot_height: float | None = None,
+    row_names: Iterable[object] = (),
 ) -> ChartSetup:
     """Check the columns and gather the style, engine, size and titles of a chart.
 
@@ -104,6 +105,7 @@ def prepare(
         aspect: Width over height of the plotting area; ``None`` for the style's aspect of ``kind``.
         legend: Whether a legend row sits under the axis.
         plot_height: Height of the plotting area in inches, for a chart whose height follows its rows.
+        row_names: The names written left of the axis, so that the margin holds the longest.
 
     Returns:
         The setup.
@@ -126,6 +128,7 @@ def prepare(
         legend=legend,
         title=bool(title),
         plot_height=plot_height,
+        row_characters=max((len(str(name)) for name in row_names), default=0),
     )
     width, height = shape.width, shape.height
     titles = Titles(

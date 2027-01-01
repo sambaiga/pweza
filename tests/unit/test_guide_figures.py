@@ -20,6 +20,7 @@ REFERENCED = (
     "scale-worst-best",
     "change-bars",
     "forecast-fan",
+    "forecast-window",
     "forecast-significance",
     "forecast-bars",
     "forecast-widths",

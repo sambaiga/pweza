@@ -171,3 +171,33 @@ def horizontal_ticks(values: Any) -> tuple[float, ...]:
     if np.all(data == np.round(data)):
         return integer_ticks(low, high)
     return tuple(tick for tick in nice_limits([low, high]).ticks if low <= tick <= high)
+
+
+HOURS_OF_DAY = (0.0, 6.0, 12.0, 18.0, 24.0)  # the ticks of an axis that shows one day
+
+
+def resolve_ticks(ticks: Any) -> tuple[float, ...] | None:
+    """The tick positions a chart was asked for: a sequence as it is, ``"hours"`` for the ticks of one day.
+
+    Args:
+        ticks: ``None`` to leave the choice to the chart, ``"hours"``, or the positions.
+
+    Returns:
+        The positions, or ``None`` when none were asked for.
+
+    Raises:
+        ValueError: If ``ticks`` is a string other than ``"hours"``.
+
+    Examples:
+        >>> resolve_ticks("hours")
+        (0.0, 6.0, 12.0, 18.0, 24.0)
+        >>> resolve_ticks(range(0, 3)), resolve_ticks(None)
+        ((0.0, 1.0, 2.0), None)
+    """
+    if ticks is None:
+        return None
+    if isinstance(ticks, str):
+        if ticks != "hours":
+            raise ValueError(f"ticks may be 'hours' or a sequence of positions, got {ticks!r}")
+        return HOURS_OF_DAY
+    return tuple(float(tick) for tick in ticks)

@@ -74,3 +74,10 @@ def test_a_level_outside_zero_and_one_and_a_missing_column_are_refused():
         pw.significance(pairs(), "method", "other", "p", "effect", level=1.5, backend="matplotlib")
     with pytest.raises(MissingColumnError, match="'nope'"):
         pw.significance(pairs(), "method", "other", "nope", "effect", backend="matplotlib")
+
+
+def test_a_missing_p_value_is_printed_as_not_available_and_is_undecided():
+    frame = pairs().assign(p=[1.0, float("nan"), 0.6, 0.0001, 1.0, 0.01, 0.6, 0.01, 1.0])
+    figure = pw.significance(frame, "method", "other", "p", "effect", backend="matplotlib")
+    assert "n/a" in [text.get_text() for text in figure.axes[0].texts]
+    assert p_text(float("nan")) == "n/a" and verdict(float("nan"), -1.0, 0.05, True) == UNDECIDED

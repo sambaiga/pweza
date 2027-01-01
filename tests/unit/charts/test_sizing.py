@@ -73,3 +73,45 @@ def test_the_plotting_area_keeps_the_aspect_of_the_style_on_every_engine(backend
     figure = pw.line(frame, "hour", "load", size="half", backend=backend, **options)
     measured = plot_area_aspect(pw.save(figure, tmp_path / "chart.png"))
     assert measured == pytest.approx(OCEAN_STYLE.aspect_of("line"), rel=tolerance)
+
+
+def test_every_chart_fits_a_phone_screen_at_its_size_and_keeps_its_text_inside_the_figure():
+    import numpy as np
+    import pandas as pd
+
+    import pweza as pw
+
+    hour = np.arange(24.0)
+    day = pd.DataFrame(
+        {"hour": hour, "load": np.sin(hour / 4) + 2, "low": np.sin(hour / 4) + 1, "high": np.sin(hour / 4) + 3}
+    )
+    pairs = pd.DataFrame(
+        {"a": list("xxyy"), "b": list("xyxy"), "p": [1.0, 0.01, 0.01, 1.0], "e": [0.0, -1.0, 1.0, 0.0]}
+    )
+    changes = pd.DataFrame({"model": ["Persistence", "Linear", "Proposed"], "change": [0.0, -0.1, -0.3]})
+    samples = pd.DataFrame(
+        {"v": np.r_[np.linspace(0, 1, 30), np.linspace(2, 3, 30)], "g": ["low"] * 30 + ["high"] * 30}
+    )
+    figures = {
+        "line": pw.line(day, "hour", "load", size="phone", backend="matplotlib"),
+        "fan": pw.fan(day, "hour", "load", bands=[("low", "high")], size="phone", backend="matplotlib"),
+        "density": pw.density(samples, "v", by="g", size="phone", backend="matplotlib"),
+        "change": pw.change_bars(changes, "model", "change", subject="Proposed", size="phone", backend="matplotlib"),
+        "significance": pw.significance(pairs, "a", "b", "p", "e", size="phone", backend="matplotlib"),
+    }
+    for name, figure in figures.items():
+        assert figure.get_size_inches()[0] == pytest.approx(3.90), name
+        renderer = figure.canvas.get_renderer() if hasattr(figure.canvas, "get_renderer") else figure._get_renderer()
+        figure.draw(renderer)
+        window = figure.bbox
+        for axes in figure.axes:
+            for text in [
+                *axes.texts,
+                *axes.get_xticklabels(),
+                *axes.get_yticklabels(),
+                axes.xaxis.label,
+                axes.yaxis.label,
+            ]:
+                if text.get_text() and text.get_visible():
+                    box = text.get_window_extent(renderer)
+                    assert box.x0 >= window.x0 - 1 and box.x1 <= window.x1 + 1, (name, text.get_text())

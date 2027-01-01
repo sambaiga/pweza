@@ -82,3 +82,14 @@ def test_type_is_set_at_the_printed_size_of_a_page_and_enlarged_for_a_slide():
     assert type_scale("phone") > 1.0
     with pytest.raises(UnknownChoiceError):
         type_scale("poster")
+
+
+def test_the_left_margin_grows_with_the_longest_row_name_and_never_shrinks_below_the_default():
+    from pweza.sizes import panel
+    from pweza.style import OCEAN_STYLE
+
+    plain = panel("phone", OCEAN_STYLE, aspect=1.5)
+    long = panel("phone", OCEAN_STYLE, aspect=1.5, row_characters=18)
+    short = panel("phone", OCEAN_STYLE, aspect=1.5, row_characters=2)
+    assert long.left > plain.left == short.left
+    assert long.width == plain.width
