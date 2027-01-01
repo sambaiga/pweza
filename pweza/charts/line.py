@@ -18,7 +18,7 @@ from pweza.charts.annotations import (
     level_layers,
     span_layers,
 )
-from pweza.charts.endlabels import EndLabel, plan_end_labels
+from pweza.charts.endlabels import EndLabel, EndLabelPlan, plan_end_labels
 from pweza.charts.preparation import ChartSetup, capitalised, column_title, first_seen, legend_rows, prepare
 from pweza.engines.grammar import Grammar
 from pweza.errors import UnsupportedFeatureError
@@ -181,10 +181,7 @@ def line(
         legend=bool(by) and legend,
     )
     names = ordered_names(first_seen(frame[by]) if by else [], subject)
-    for group, listed in (("subject", [subject] if subject else []), ("dashed", dashed), ("points", points)):
-        unknown = [name for name in listed if name not in names]
-        if unknown:
-            raise UnsupportedFeatureError(f"{group} {unknown} are not values of {by!r}: {names}")
+    check_named(names, by, subject, dashed, points)
     chosen = list(colours) if colours else list(setup.style.palette.categories(max(len(names), 1)))
     heights = [frame[vertical]] + ([frame[lower], frame[upper]] if lower and upper else [])
     marks = annotations(spans, reference, notes)
@@ -195,13 +192,7 @@ def line(
         if label_ends and by
         else None
     )
-    x_ticks = (
-        resolved
-        if (resolved := resolve_ticks(ticks)) is not None
-        else plan.ticks
-        if plan
-        else numeric_ticks(frame[horizontal])
-    )
+    x_ticks = axis_ticks(ticks, plan, frame[horizontal])
     spec = LineSpec(
         horizontal,
         vertical,
@@ -222,6 +213,47 @@ def line(
         markers,
     )
     return draw_matplotlib(setup, frame, spec) if setup.backend == "matplotlib" else draw_grammar(setup, frame, spec)
+
+
+def check_named(
+    names: list[str], by: str | None, subject: str | None, dashed: Sequence[str], points: Sequence[str]
+) -> None:
+    """Check that every line that is singled out is a value of the grouping column.
+
+    Args:
+        names: The values of the grouping column.
+        by: Name of the grouping column.
+        subject: The line drawn heavy, or ``None``.
+        dashed: The lines drawn dashed.
+        points: The lines drawn with points.
+
+    Raises:
+        UnsupportedFeatureError: If a named line is not one of the values.
+
+    Examples:
+        >>> check_named(["a", "b"], "group", "a", ["b"], [])
+    """
+    for group, listed in (("subject", [subject] if subject else []), ("dashed", dashed), ("points", points)):
+        unknown = [name for name in listed if name not in names]
+        if unknown:
+            raise UnsupportedFeatureError(f"{group} {unknown} are not values of {by!r}: {names}")
+
+
+def axis_ticks(ticks: Sequence[float] | str | None, plan: EndLabelPlan | None, column: pd.Series) -> tuple[float, ...]:
+    """The ticks of the horizontal axis: the ones asked for, the ones the end labels need, or whole numbers.
+
+    Args:
+        ticks: The ``ticks`` argument of the chart.
+        plan: The plan of the end labels, or ``None``.
+        column: The horizontal column.
+
+    Returns:
+        The ticks, empty for the engine's own.
+    """
+    resolved = resolve_ticks(ticks)
+    if resolved is not None:
+        return resolved
+    return plan.ticks if plan else numeric_ticks(column)
 
 
 def numeric_ticks(column: pd.Series) -> tuple[float, ...]:

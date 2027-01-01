@@ -76,3 +76,25 @@ def test_no_text_leaves_the_diagram():
         )
         == []
     )
+
+
+def test_milestone_labels_alternate_over_two_tiers_in_order_of_position():
+    from pweza.diagrams.schedules import MILESTONE_TIER, milestone_marks
+
+    dots, notes = milestone_marks(
+        [Milestone(5.0, "Later"), Milestone(1.0, "First"), Milestone(3.0, "Middle")],
+        left=1.0,
+        unit=0.5,
+        line=1.0,
+        width=6.0,
+    )
+    assert [note.text for note in notes] == ["First", "Middle", "Later"] and len(dots) == 3
+    heights = [note.position[1] for note in notes]
+    assert heights[0] == heights[2] and heights[0] - heights[1] == pytest.approx(MILESTONE_TIER)
+
+
+def test_a_milestone_near_the_right_edge_keeps_its_label_inside_the_diagram():
+    from pweza.diagrams.schedules import milestone_marks
+
+    _, notes = milestone_marks([Milestone(8.0, "Edge")], left=1.0, unit=0.5, line=1.0, width=5.0)
+    assert notes[0].align == "right" and notes[0].position[0] < 5.0
