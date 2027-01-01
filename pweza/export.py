@@ -10,7 +10,15 @@ DEFAULT_DPI = 200
 LETSPLOT_SCALE = 2
 
 
-def save(figure: Any, path: str | Path, *, dpi: int = DEFAULT_DPI, alt: str | None = None, lint: bool = True) -> Path:
+def save(
+    figure: Any,
+    path: str | Path,
+    *,
+    dpi: int = DEFAULT_DPI,
+    alt: str | None = None,
+    lint: bool = True,
+    provenance: bool | dict[str, str] = False,
+) -> Path:
     """Save a figure made by any chart function; the file type follows the extension.
 
     PNG output of a lets-plot figure needs the ``export`` extra: ``pip install 'pweza[export]'``.
@@ -22,12 +30,15 @@ def save(figure: Any, path: str | Path, *, dpi: int = DEFAULT_DPI, alt: str | No
         alt: A text for readers who cannot see the figure, written into an SVG file as its title and description.
         lint: Warn about a broken rule of the figure standard (text under 7 pt, low contrast) before writing; see
             :mod:`pweza.lint`.
+        provenance: Write into a PNG or SVG file which pweza and engine drew it; a dictionary adds the author's own
+            entries, such as the data file and its version. Read them back with :func:`pweza.provenance.read`.
 
     Returns:
         The path written.
 
     Raises:
         TypeError: If ``figure`` is not from a supported engine.
+        ValueError: If ``provenance`` is asked for on a file that is not PNG or SVG.
     """
     target = Path(path)
     if lint:
@@ -54,6 +65,10 @@ def save(figure: Any, path: str | Path, *, dpi: int = DEFAULT_DPI, alt: str | No
         raise TypeError(f"cannot save a {type(figure).__name__}; pass what a pweza chart returned")
     if alt and target.suffix.lower() == ".svg":
         add_alt_text(target, alt)
+    if provenance:
+        from pweza.provenance import embed, record
+
+        embed(target, record(figure, provenance if isinstance(provenance, dict) else None))
     return target
 
 
