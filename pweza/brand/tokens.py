@@ -14,7 +14,7 @@ TOKENS: dict[str, str] = {
     "orange": "#E26029",
     "orange-ink": "#A94A1E",
     "orange-soft": "#FBEBE4",
-    "danger": "#DC2626",
+    "danger": "#A31515",
     "figure-sky": "#81B4D0",
     "figure-band": "#C0DAE8",
     "figure-orange-light": "#F0B094",
