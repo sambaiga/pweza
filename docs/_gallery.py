@@ -11,7 +11,7 @@ import pandas as pd
 import pweza as pw
 from pweza.diagrams import Bar, Lane, Milestone, Stage, Step
 from pweza.diagrams.arrange import flow_layout
-from pweza.summaries import rescale
+from pweza.summaries import autocorrelation, rescale
 
 BACKENDS = ("letsplot", "plotnine", "matplotlib")
 GALLERY_SIZE = "half"  # the size of the worked figures, so type is the same size on every page
@@ -190,6 +190,20 @@ def pit_values() -> pd.DataFrame:
     centre = generator.uniform(0, 1, 360)
     tails = np.concatenate([generator.beta(0.55, 3.5, 70), 1 - generator.beta(0.55, 3.5, 70)])
     return pd.DataFrame({"pit": np.concatenate([centre, tails])})
+
+
+def hourly_load_autocorrelation() -> pd.DataFrame:
+    """The autocorrelation to one week of the hourly load of a simulated feeder over sixty days.
+
+    Returns:
+        One row for each lag from 0 to 168 hours, with ``lag`` and ``acf``.
+    """
+    generator = np.random.default_rng(3)
+    hours = np.arange(24 * 60)
+    load = (
+        10 + 3 * np.sin(2 * np.pi * hours / 24) + np.sin(2 * np.pi * hours / 168) + generator.normal(0, 0.8, len(hours))
+    )
+    return autocorrelation(load, 24 * 7)
 
 
 def daily_peaks() -> pd.DataFrame:
@@ -410,6 +424,18 @@ def charts(backend: str) -> dict[str, object]:
         ),
         "value-curves": pw.value_curves(
             value_by_ratio(), "ratio", "value", by="model", xlabel="Cost-loss ratio", backend=backend, size=GALLERY_SIZE
+        ),
+        "acf": pw.acf(
+            hourly_load_autocorrelation(),
+            "lag",
+            "acf",
+            band=1.96 / np.sqrt(24 * 60),
+            window=(0, 24),
+            retained=(24, 48, 72, 96),
+            ticks=range(0, 169, 24),
+            xlabel="Lag, hours",
+            backend=backend,
+            size=GALLERY_SIZE,
         ),
         "bar-rescaled": pw.bar(
             feeder_winkler(),

@@ -1,5 +1,6 @@
 """The charts: each is one function that takes a frame and column names and returns the engine's own figure."""
 
+from pweza.charts.autocorrelation import acf
 from pweza.charts.bar import bar
 from pweza.charts.changebars import change_bars
 from pweza.charts.density import density
@@ -20,6 +21,7 @@ from pweza.charts.tradeoff import coverage_width
 from pweza.charts.value import value_curves
 
 __all__ = [
+    "acf",
     "bar",
     "change_bars",
     "coverage",
