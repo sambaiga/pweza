@@ -10,8 +10,10 @@ import pandas as pd
 import pweza as pw
 from pweza.diagrams import Bar, Lane, Milestone, Stage, Step
 from pweza.diagrams.arrange import flow_layout
+from pweza.summaries import rescale
 
 BACKENDS = ("letsplot", "plotnine", "matplotlib")
+GALLERY_SIZE = "half"  # the size of the worked figures, so type is the same size on every page
 
 
 def feeder_day() -> pd.DataFrame:
@@ -108,6 +110,75 @@ def fold_errors() -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["model", "nrmse"])
 
 
+def load_by_day_type() -> pd.DataFrame:
+    """Peak feeder load on weekdays and on weekends, for a density.
+
+    Returns:
+        One row for each day, with ``day_type`` and ``load``.
+    """
+    generator = np.random.default_rng(11)
+    weekday = generator.normal(64, 7, 300)
+    weekend = generator.normal(48, 9, 300)
+    return pd.DataFrame({"day_type": ["weekday"] * 300 + ["weekend"] * 300, "load": np.concatenate([weekday, weekend])})
+
+
+def model_pairs() -> pd.DataFrame:
+    """Adjusted p-values and score differences for every ordered pair of four models.
+
+    Returns:
+        One row for each ordered pair, with ``model``, ``other``, ``p`` and ``effect``.
+    """
+    scores = {"persistence": 0.32, "linear": 0.24, "neural": 0.19, "ensemble": 0.18}
+    adjusted = {
+        ("persistence", "linear"): 0.0004,
+        ("persistence", "neural"): 0.0001,
+        ("persistence", "ensemble"): 0.0001,
+        ("linear", "neural"): 0.009,
+        ("linear", "ensemble"): 0.004,
+        ("neural", "ensemble"): 0.41,
+    }
+    rows = [
+        (
+            first,
+            second,
+            1.0 if first == second else adjusted.get((first, second), adjusted.get((second, first))),
+            scores[first] - scores[second],
+        )
+        for first in scores
+        for second in scores
+    ]
+    return pd.DataFrame(rows, columns=["model", "other", "p", "effect"])
+
+
+def interval_rows() -> pd.DataFrame:
+    """Coverage and normalised width of two interval methods at three nominal levels.
+
+    Returns:
+        One row for each method and level.
+    """
+    rows = [
+        (method, level, min(level + shift, 0.995), width * level**2)
+        for method, shift, width in (("quantile", -0.04, 1.0), ("conformal", 0.02, 1.15))
+        for level in (0.5, 0.8, 0.95)
+    ]
+    return pd.DataFrame(rows, columns=["method", "level", "coverage", "width"])
+
+
+def feeder_winkler() -> pd.DataFrame:
+    """Mean Winkler score of three methods on three feeders whose scores differ in scale.
+
+    Returns:
+        One row for each feeder and method, with the score rescaled so that 1 is the best method of the feeder.
+    """
+    scale = {"feeder a": 36.0, "feeder b": 11.0, "feeder c": 4.0}
+    gain = {"persistence": 1.0, "linear": 0.82, "neural": 0.7}
+    frame = pd.DataFrame(
+        [(feeder, method, scale[feeder] * factor) for feeder in scale for method, factor in gain.items()],
+        columns=["feeder", "method", "winkler"],
+    )
+    return frame.assign(rescaled=rescale(frame, "feeder", "winkler"))
+
+
 def charts(backend: str) -> dict[str, object]:
     """Every chart of the gallery on one engine.
 
@@ -125,9 +196,9 @@ def charts(backend: str) -> dict[str, object]:
             by="series",
             lower="lower",
             upper="upper",
-            title="Forecast and 90 % interval",
             ylabel="Net load (kW)",
             backend=backend,
+            size=GALLERY_SIZE,
         ),
         "line-labelled": pw.line(
             feeder_day(),
@@ -136,28 +207,28 @@ def charts(backend: str) -> dict[str, object]:
             by="series",
             label_ends=True,
             legend=False,
-            title="Lines named at their ends",
             ylabel="Net load (kW)",
             backend=backend,
+            size=GALLERY_SIZE,
         ),
         "bar": pw.bar(
             model_scores(),
             "model",
             "nrmse",
             by="feeder",
-            title="Error falls from persistence to the neural model",
             ylabel="NRMSE",
             backend=backend,
+            size=GALLERY_SIZE,
         ),
         "heatmap": pw.heatmap(
             skill_matrix(),
             "horizon",
             "model",
             "skill",
-            title="Skill over persistence grows with the horizon",
             xlabel="Forecast horizon",
             ylabel="",
             backend=backend,
+            size=GALLERY_SIZE,
         ),
         "heatmap-diverging": pw.heatmap(
             skill_change(),
@@ -165,28 +236,28 @@ def charts(backend: str) -> dict[str, object]:
             "model",
             "change",
             scale="diverging",
-            title="Change in skill against the linear model",
             xlabel="Forecast horizon",
             ylabel="",
             backend=backend,
+            size=GALLERY_SIZE,
         ),
         "dumbbell": pw.dumbbell(
             feeder_crps(),
             "feeder",
             "persistence",
             "method",
-            title="The method lowers CRPS on three of four feeders",
             xlabel="CRPS (kW)",
             backend=backend,
+            size=GALLERY_SIZE,
         ),
         "strip": pw.strip(
             fold_errors(),
             "model",
             "nrmse",
-            title="Fold errors shrink and tighten with the model",
             ylabel="NRMSE per fold",
             xlabel="",
             backend=backend,
+            size=GALLERY_SIZE,
         ),
         "fan": pw.fan(
             forecast_day(),
@@ -198,9 +269,16 @@ def charts(backend: str) -> dict[str, object]:
             xlabel="Hour of the day",
             ylabel="Net load (kW)",
             backend=backend,
+            size=GALLERY_SIZE,
         ),
         "ridgeline": pw.ridgeline(
-            level_errors(), "error", "level", band=(-0.5, 0.5), xlabel="Forecast error (kW)", backend=backend
+            level_errors(),
+            "error",
+            "level",
+            band=(-0.5, 0.5),
+            xlabel="Forecast error (kW)",
+            backend=backend,
+            size=GALLERY_SIZE,
         ),
         "forest": pw.forest(
             effects(),
@@ -211,11 +289,63 @@ def charts(backend: str) -> dict[str, object]:
             noise="noise",
             xlabel="Change in Winkler score (%)",
             backend=backend,
+            size=GALLERY_SIZE,
         ),
         "reliability": pw.reliability(
-            reliability_curves(), "level", "observed", by="forecast", xlabel="Nominal quantile level", backend=backend
+            reliability_curves(),
+            "level",
+            "observed",
+            by="forecast",
+            xlabel="Nominal quantile level",
+            backend=backend,
+            size=GALLERY_SIZE,
         ),
-        "folds": pw.folds(fold_windows(), "fold", "part", "start", "end", backend=backend),
+        "folds": pw.folds(fold_windows(), "fold", "part", "start", "end", backend=backend, size=GALLERY_SIZE),
+        "line-annotated": pw.line(
+            feeder_day(),
+            "hour",
+            "load",
+            by="series",
+            spans=[(17.0, 22.0)],
+            notes=[(17.3, 68.0, "Evening peak")],
+            ticks="hours",
+            xlabel="Hour of the day",
+            ylabel="Net load (kW)",
+            backend=backend,
+            size=GALLERY_SIZE,
+        ),
+        "density": pw.density(
+            load_by_day_type(),
+            "load",
+            by="day_type",
+            unit="kW",
+            xlabel="Peak feeder load (kW)",
+            backend=backend,
+            size=GALLERY_SIZE,
+        ),
+        "significance": pw.significance(
+            model_pairs(), "model", "other", "p", "effect", backend=backend, size=GALLERY_SIZE
+        ),
+        "coverage-width": pw.coverage_width(
+            interval_rows(),
+            "width",
+            "coverage",
+            "level",
+            "method",
+            xlabel="Normalised width",
+            backend=backend,
+            size=GALLERY_SIZE,
+        ),
+        "bar-rescaled": pw.bar(
+            feeder_winkler(),
+            "feeder",
+            "rescaled",
+            by="method",
+            ylabel="Rescaled score, 1 is best",
+            xlabel="",
+            backend=backend,
+            size=GALLERY_SIZE,
+        ),
     }
 
 
