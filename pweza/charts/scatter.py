@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 
 from pweza.axes import AxisLimits, nice_limits
+from pweza.charts.ellipses import covariance_ellipse
 from pweza.charts.preparation import ChartSetup, check_columns, column_title, first_seen, group_colours, prepare
 from pweza.engines.grammar import Grammar
 from pweza.errors import UnsupportedFeatureError
@@ -31,6 +32,7 @@ class ScatterSpec:
         identity: Whether the diagonal ``y = x`` is drawn.
         limit: Radius of the limit circle about the origin, or ``None``.
         limit_label: The name written on the limit.
+        ellipse: The share of each group inside its covariance ellipse, or ``None`` for no ellipse.
         names: The group names in order of first appearance.
         colours: The colour of each group.
         horizontal: Limits of the horizontal axis.
@@ -48,6 +50,7 @@ class ScatterSpec:
     vertical: AxisLimits
     limit: float | None = None
     limit_label: str = ""
+    ellipse: float | None = None
 
 
 def scatter(
@@ -60,6 +63,7 @@ def scatter(
     identity: bool = False,
     limit: float | None = None,
     limit_label: str = "Limit",
+    ellipse: float | None = None,
     colours: list[str] | None = None,
     title: str | None = None,
     subtitle: str | None = None,
@@ -88,6 +92,9 @@ def scatter(
             active and reactive power. The points beyond it are drawn in the highlight colour and the share beyond it
             is written on the limit. A circle needs equal scales, so the plotting area is square.
         limit_label: The name written on the limit, followed by the share of points beyond it.
+        ellipse: The share of each group to hold inside a covariance ellipse, such as 0.95, drawn as an outline in the
+            colour of the group; ``None`` draws none. The ellipse shows the spread and the correlation of a cloud, and
+            a group with fewer than three points or with points on a line has none.
         colours: Hex colours in order of first appearance; the palette categories when omitted.
         title: The figure title.
         subtitle: A line under the title that says what is plotted, or ``None`` for none.
@@ -104,7 +111,8 @@ def scatter(
     Raises:
         MissingColumnError: If a named column is not in the frame.
         UnsupportedFeatureError: If ``limit`` is given together with ``highlight``.
-        ValueError: If the frame has no row with both values present, or ``limit`` is not positive.
+        ValueError: If the frame has no row with both values present, ``limit`` is not positive or ``ellipse`` is not
+            between 0 and 1.
     """
     check_columns(frame, {"x": x, "y": y, "by": by, "highlight": highlight})
     kept = frame.dropna(subset=[x, y])
@@ -119,6 +127,8 @@ def scatter(
         kept = kept.assign(beyond_limit=beyond)
         highlight = "beyond_limit"
         limit_label = f"{limit_label}: {beyond.mean():.1%} beyond"
+    if ellipse is not None and not 0.0 < ellipse < 1.0:
+        raise ValueError(f"ellipse must lie between 0 and 1, got {ellipse}")
     equal = identity or limit is not None
     setup = prepare(
         kept,
@@ -144,11 +154,50 @@ def scatter(
         )
         horizontal = vertical = shared
     else:
-        horizontal = nice_limits(kept[x].to_numpy(dtype=float))
-        vertical = nice_limits(kept[y].to_numpy(dtype=float))
-    spec = ScatterSpec(x, y, by, highlight, identity, names, chosen, horizontal, vertical, limit, limit_label)
+        horizontal, vertical = cloud_limits(kept, x, y, by, ellipse)
+    spec = ScatterSpec(x, y, by, highlight, identity, names, chosen, horizontal, vertical, limit, limit_label, ellipse)
     draw = draw_matplotlib if setup.backend == "matplotlib" else draw_grammar
     return draw(setup, kept, spec)
+
+
+def cloud_limits(
+    frame: pd.DataFrame, x: str, y: str, by: str | None, ellipse: float | None
+) -> tuple[AxisLimits, AxisLimits]:
+    """The axis limits of a cloud, wide enough to hold the covariance ellipses when they are drawn.
+
+    Args:
+        frame: The rows to draw.
+        x: Column of the horizontal values.
+        y: Column of the vertical values.
+        by: Column naming the groups, or ``None``.
+        ellipse: The share inside each ellipse, or ``None`` for no ellipses.
+
+    Returns:
+        The horizontal and the vertical limits.
+    """
+    horizontal = [frame[x].to_numpy(dtype=float)]
+    vertical = [frame[y].to_numpy(dtype=float)]
+    if ellipse is not None:
+        for _, points in frame.groupby(by, sort=False) if by else [(None, frame)]:
+            outline = covariance_ellipse(points[x].to_numpy(dtype=float), points[y].to_numpy(dtype=float), ellipse)
+            horizontal.append(outline["x"].to_numpy())
+            vertical.append(outline["y"].to_numpy())
+    return nice_limits(np.concatenate(horizontal)), nice_limits(np.concatenate(vertical))
+
+
+def group_ellipse(points: pd.DataFrame, spec: ScatterSpec) -> pd.DataFrame:
+    """The covariance ellipse of one group, empty when no ellipse is asked for.
+
+    Args:
+        points: The rows of one group.
+        spec: What to draw.
+
+    Returns:
+        A frame with ``x`` and ``y`` along the outline.
+    """
+    if spec.ellipse is None:
+        return pd.DataFrame({"x": [], "y": []})
+    return covariance_ellipse(points[spec.x].to_numpy(dtype=float), points[spec.y].to_numpy(dtype=float), spec.ellipse)
 
 
 def groups(frame: pd.DataFrame, spec: ScatterSpec) -> list[pd.DataFrame]:
@@ -168,27 +217,31 @@ def groups(frame: pd.DataFrame, spec: ScatterSpec) -> list[pd.DataFrame]:
 
 
 def centres(frame: pd.DataFrame, spec: ScatterSpec) -> pd.DataFrame:
-    """Where each group's name is written: ending just above its highest marker, so it lies clear of the cloud.
+    """Where each group's name is written, clear of the cloud.
 
     Args:
         frame: The data.
         spec: What to draw.
 
     Returns:
-        One row for each named group, with ``x``, ``y``, ``text`` and its colour index.
+        One row for each named group, with ``x``, ``y``, ``text``, its colour index and the
+        ``align`` of the text. A group with an ellipse is named at the right end of the
+        outline, and one without at its highest marker.
     """
     lift = LABEL_LIFT * (spec.vertical.top - spec.vertical.bottom)
-    rows = [
-        (
-            float(points.loc[points[spec.y].idxmax(), spec.x]),
-            float(points[spec.y].max()) + lift,
-            name[:1].upper() + name[1:],
-            index,
-        )
-        for index, (points, name) in enumerate(zip(groups(frame, spec), spec.names, strict=True))
-        if name
-    ]
-    return pd.DataFrame(rows, columns=["x", "y", "text", "index"])
+    rows = []
+    for index, (points, name) in enumerate(zip(groups(frame, spec), spec.names, strict=True)):
+        if not name:
+            continue
+        text = name[:1].upper() + name[1:]
+        outline = group_ellipse(points, spec)
+        if len(outline):
+            far = outline.loc[outline["x"].idxmax()]
+            rows.append((float(far["x"]) + lift / 2, float(far["y"]) + lift, text, index, "left"))
+        else:
+            top = points.loc[points[spec.y].idxmax()]
+            rows.append((float(top[spec.x]), float(points[spec.y].max()) + lift, text, index, "right"))
+    return pd.DataFrame(rows, columns=["x", "y", "text", "index", "align"])
 
 
 def limit_curve(spec: ScatterSpec, radius: float) -> pd.DataFrame:
@@ -302,6 +355,14 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: ScatterSpec) -> A
             align="left",
         )
     for points, colour in zip(groups(frame, spec), spec.colours, strict=True):
+        outline = group_ellipse(points, spec)
+        if len(outline):
+            plot = plot + grammar.geom_path(
+                grammar.aes(x="x", y="y"),
+                data=outline,
+                color=colour,
+                size=grammar.line_size(style.context_width * 1.4),
+            )
         ordinary, flagged = marked(points, spec)
         for part, edge, fill in (
             (ordinary, colour, palette.background),
@@ -327,7 +388,7 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: ScatterSpec) -> A
                 style.label_size,
                 style.font,
                 palette.background,
-                align="right",
+                align=str(row["align"].iloc[0]),
             )
     plot = plot + grammar.scale_x_continuous(
         limits=(spec.horizontal.bottom, spec.horizontal.top), breaks=list(spec.horizontal.ticks)
@@ -383,6 +444,9 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: ScatterSpec) -
                 path_effects=[withStroke(linewidth=2.5, foreground=palette.background)],
             )
         for points, colour in zip(groups(frame, spec), spec.colours, strict=True):
+            outline = group_ellipse(points, spec)
+            if len(outline):
+                axes.plot(outline["x"], outline["y"], color=colour, linewidth=style.context_width * 1.4)
             ordinary, flagged = marked(points, spec)
             for part, edge, fill in (
                 (ordinary, colour, palette.background),
@@ -403,7 +467,7 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: ScatterSpec) -
                 row["x"],
                 row["y"],
                 row["text"],
-                ha="right",
+                ha=row["align"],
                 va="bottom",
                 fontsize=style.label_size,
                 color=palette.readable(spec.colours[int(row["index"])]),

@@ -236,6 +236,19 @@ def apparent_power() -> pd.DataFrame:
     return pd.DataFrame({"active": active, "reactive": reactive + generator.normal(0, 3, 1500)})
 
 
+def paired_errors() -> pd.DataFrame:
+    """Simulated day-ahead errors of two neighbouring feeders, correlated in winter and nearly independent in summer.
+
+    Returns:
+        One row for each day, with ``feeder_a`` and ``feeder_b`` in kW and the ``season``.
+    """
+    generator = np.random.default_rng(11)
+    winter = generator.multivariate_normal([0.0, 0.0], [[9.0, 6.3], [6.3, 9.0]], 150)
+    summer = generator.multivariate_normal([1.0, -0.5], [[4.0, 0.4], [0.4, 6.0]], 150)
+    frame = pd.DataFrame(np.vstack([winter, summer]), columns=["feeder_a", "feeder_b"])
+    return frame.assign(season=["winter"] * 150 + ["summer"] * 150)
+
+
 def score_surface() -> pd.DataFrame:
     """A simulated score of a forecast over two dispersions, lowest where the forecast matches the reference.
 
@@ -472,6 +485,17 @@ def charts(backend: str) -> dict[str, object]:
             limit=130.0,
             xlabel="Active power (kW)",
             ylabel="Reactive power (kvar)",
+            backend=backend,
+            size=GALLERY_SIZE,
+        ),
+        "scatter-ellipse": pw.scatter(
+            paired_errors(),
+            "feeder_a",
+            "feeder_b",
+            by="season",
+            ellipse=0.95,
+            xlabel="Error of feeder A (kW)",
+            ylabel="Error of feeder B (kW)",
             backend=backend,
             size=GALLERY_SIZE,
         ),
