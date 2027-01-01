@@ -4,7 +4,7 @@ import pytest
 
 import pweza as pw
 from pweza.charts.preparation import group_colours
-from pweza.errors import MissingColumnError
+from pweza.errors import MissingColumnError, UnsupportedFeatureError
 
 
 def points() -> pd.DataFrame:
@@ -72,3 +72,41 @@ def test_rows_with_a_missing_value_are_left_out_and_an_empty_frame_is_refused():
 def test_it_draws_on_every_engine(backend, tmp_path):
     figure = pw.scatter(points(), "x", "y", by="group", highlight="flag", identity=True, size="phone", backend=backend)
     assert pw.save(figure, tmp_path / "scatter.png").stat().st_size > 1000
+
+
+LIMIT_FRAME = pd.DataFrame({"p": [3.0, 0.0, 6.0, -4.0], "q": [4.0, 5.0, 8.0, 3.0]})  # distances 5, 5, 10, 5
+
+
+def test_a_limit_highlights_the_points_beyond_it_and_names_the_share():
+    figure = pw.scatter(LIMIT_FRAME, "p", "q", limit=5.5, limit_label="Limit", backend="matplotlib")
+    axes = figure.axes[0]
+    assert [text.get_text() for text in axes.texts] == ["Limit: 25.0% beyond"]
+    filled = [item for item in axes.collections if len(item.get_offsets()) == 1]
+    assert len(filled) == 1
+
+
+def test_a_limit_makes_the_scales_equal_and_holds_the_whole_circle_in_sight():
+    axes = pw.scatter(LIMIT_FRAME, "p", "q", limit=12.0, backend="matplotlib").axes[0]
+    assert axes.get_xlim() == axes.get_ylim()
+    assert axes.get_ylim()[1] >= 12.0
+
+
+@pytest.mark.parametrize("backend", ["letsplot", "plotnine", "matplotlib"])
+def test_a_limit_draws_on_every_engine(backend):
+    assert pw.scatter(LIMIT_FRAME, "p", "q", limit=5.5, backend=backend) is not None
+
+
+def test_a_limit_must_be_positive_and_cannot_meet_a_highlight():
+    with pytest.raises(ValueError, match="limit"):
+        pw.scatter(LIMIT_FRAME, "p", "q", limit=0.0)
+    flagged = LIMIT_FRAME.assign(flag=[True, False, False, False])
+    with pytest.raises(UnsupportedFeatureError, match="highlight"):
+        pw.scatter(flagged, "p", "q", limit=5.0, highlight="flag")
+
+
+def test_the_share_quoted_on_the_page_holds_for_the_gallery_power():
+    import _gallery
+
+    power = _gallery.apparent_power()
+    share = float((np.hypot(power["active"], power["reactive"]) > 130.0).mean())
+    assert 0.04 < share < 0.06

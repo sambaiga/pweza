@@ -3,14 +3,19 @@
 from dataclasses import dataclass
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from pweza.axes import AxisLimits, nice_limits
 from pweza.charts.preparation import ChartSetup, check_columns, column_title, first_seen, group_colours, prepare
 from pweza.engines.grammar import Grammar
+from pweza.errors import UnsupportedFeatureError
 from pweza.style import Style
 
 MARKER_POINTS = 3.4  # the diameter in points of a marker
+CURVE_POINTS = 360  # points along the limit circle
+LABEL_START = -0.3  # where the name starts, as a share of the radius from the vertical axis
+LABEL_OUTSET = 1.13  # how far above the circle the name sits, as a multiple of its height there
 LABEL_LIFT = 0.05  # how far a group's name sits above its centre, as a share of the vertical range
 
 
@@ -24,6 +29,8 @@ class ScatterSpec:
         by: Column naming the groups, or ``None`` for one group.
         highlight: Column of booleans marking the points to notice, or ``None``.
         identity: Whether the diagonal ``y = x`` is drawn.
+        limit: Radius of the limit circle about the origin, or ``None``.
+        limit_label: The name written on the limit.
         names: The group names in order of first appearance.
         colours: The colour of each group.
         horizontal: Limits of the horizontal axis.
@@ -39,6 +46,8 @@ class ScatterSpec:
     colours: list[str]
     horizontal: AxisLimits
     vertical: AxisLimits
+    limit: float | None = None
+    limit_label: str = ""
 
 
 def scatter(
@@ -49,6 +58,8 @@ def scatter(
     by: str | None = None,
     highlight: str | None = None,
     identity: bool = False,
+    limit: float | None = None,
+    limit_label: str = "Limit",
     colours: list[str] | None = None,
     title: str | None = None,
     subtitle: str | None = None,
@@ -73,6 +84,10 @@ def scatter(
         by: Column naming the groups; one group when omitted.
         highlight: Column of booleans; the rows that are true are drawn in the highlight colour.
         identity: Whether to draw the diagonal and use the same limits on both axes.
+        limit: Radius of a dashed limit circle about the origin, such as the rating of a transformer when the axes are
+            active and reactive power. The points beyond it are drawn in the highlight colour and the share beyond it
+            is written on the limit. A circle needs equal scales, so the plotting area is square.
+        limit_label: The name written on the limit, followed by the share of points beyond it.
         colours: Hex colours in order of first appearance; the palette categories when omitted.
         title: The figure title.
         subtitle: A line under the title that says what is plotted, or ``None`` for none.
@@ -88,12 +103,23 @@ def scatter(
 
     Raises:
         MissingColumnError: If a named column is not in the frame.
-        ValueError: If the frame has no row with both values present.
+        UnsupportedFeatureError: If ``limit`` is given together with ``highlight``.
+        ValueError: If the frame has no row with both values present, or ``limit`` is not positive.
     """
     check_columns(frame, {"x": x, "y": y, "by": by, "highlight": highlight})
     kept = frame.dropna(subset=[x, y])
     if kept.empty:
         raise ValueError("a scatter chart needs at least one row with both values present")
+    if limit is not None:
+        if limit <= 0:
+            raise ValueError(f"limit must be positive, got {limit}")
+        if highlight is not None:
+            raise UnsupportedFeatureError("a limit marks the points beyond it, so it cannot be combined with highlight")
+        beyond = np.hypot(kept[x].to_numpy(dtype=float), kept[y].to_numpy(dtype=float)) > limit
+        kept = kept.assign(beyond_limit=beyond)
+        highlight = "beyond_limit"
+        limit_label = f"{limit_label}: {beyond.mean():.1%} beyond"
+    equal = identity or limit is not None
     setup = prepare(
         kept,
         {"x": x, "y": y, "by": by, "highlight": highlight},
@@ -108,17 +134,19 @@ def scatter(
         backend=backend,
         style=style,
         kind="cloud",
-        aspect=1.0 if identity else None,
+        aspect=1.0 if equal else None,
     )
     names = first_seen(kept[by]) if by else [""]
     chosen = list(colours) if colours else group_colours(setup.style.palette, len(names), highlight is not None)
-    if identity:
-        shared = nice_limits(kept[x].to_numpy(dtype=float), kept[y].to_numpy(dtype=float))
+    if equal:
+        shared = nice_limits(
+            kept[x].to_numpy(dtype=float), kept[y].to_numpy(dtype=float), [0.0] if limit is None else [0.0, limit]
+        )
         horizontal = vertical = shared
     else:
         horizontal = nice_limits(kept[x].to_numpy(dtype=float))
         vertical = nice_limits(kept[y].to_numpy(dtype=float))
-    spec = ScatterSpec(x, y, by, highlight, identity, names, chosen, horizontal, vertical)
+    spec = ScatterSpec(x, y, by, highlight, identity, names, chosen, horizontal, vertical, limit, limit_label)
     draw = draw_matplotlib if setup.backend == "matplotlib" else draw_grammar
     return draw(setup, kept, spec)
 
@@ -161,6 +189,51 @@ def centres(frame: pd.DataFrame, spec: ScatterSpec) -> pd.DataFrame:
         if name
     ]
     return pd.DataFrame(rows, columns=["x", "y", "text", "index"])
+
+
+def limit_curve(spec: ScatterSpec, radius: float) -> pd.DataFrame:
+    """The points of the limit circle that lie inside the axes, in runs so that a gap is not joined.
+
+    Args:
+        spec: What to draw, for its axis limits.
+        radius: The radius of the limit circle.
+
+    Returns:
+        A frame with ``x``, ``y`` and ``piece``, the number of the unbroken run a point belongs to.
+    """
+    angle = np.linspace(0.0, 2.0 * np.pi, CURVE_POINTS)
+    x_values, y_values = radius * np.cos(angle), radius * np.sin(angle)
+    inside = (
+        (x_values >= spec.horizontal.bottom)
+        & (x_values <= spec.horizontal.top)
+        & (y_values >= spec.vertical.bottom)
+        & (y_values <= spec.vertical.top)
+    )
+    piece = np.cumsum(np.r_[True, inside[1:] != inside[:-1]])
+    curve = pd.DataFrame({"x": x_values, "y": y_values, "piece": piece})[inside]
+    return curve.reset_index(drop=True)
+
+
+def limit_name(spec: ScatterSpec, radius: float) -> pd.DataFrame:
+    """Where the limit is named: just above the top of the circle, or at its first visible point if not.
+
+    Args:
+        spec: What to draw, for its axis limits and the text.
+        radius: The radius of the limit circle.
+
+    Returns:
+        One row with ``x``, ``y`` and ``text``.
+    """
+    x_value = LABEL_START * radius
+    y_value = np.sqrt(radius**2 - x_value**2) * LABEL_OUTSET
+    fits = (
+        spec.horizontal.bottom <= x_value <= spec.horizontal.top
+        and spec.vertical.bottom <= y_value <= spec.vertical.top
+    )
+    if not fits:
+        first = limit_curve(spec, radius).iloc[0]
+        x_value, y_value = float(first["x"]), float(first["y"])
+    return pd.DataFrame({"x": [x_value], "y": [y_value], "text": [spec.limit_label]})
 
 
 def marked(points: pd.DataFrame, spec: ScatterSpec) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -209,6 +282,24 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: ScatterSpec) -> A
             color=palette.grey_dark,
             linetype="dotted",
             size=grammar.line_size(style.context_width * 1.2),
+        )
+    if spec.limit is not None:
+        for _, curve in limit_curve(spec, spec.limit).groupby("piece"):
+            plot = plot + grammar.geom_path(
+                grammar.aes(x="x", y="y"),
+                data=curve,
+                color=palette.ink,
+                linetype="dashed",
+                size=grammar.line_size(style.context_width * 1.4),
+            )
+        plot = plot + grammar.end_label(
+            grammar.aes(x="x", y="y", label="text"),
+            limit_name(spec, spec.limit),
+            palette.ink,
+            style.label_size,
+            style.font,
+            palette.background,
+            align="left",
         )
     for points, colour in zip(groups(frame, spec), spec.colours, strict=True):
         ordinary, flagged = marked(points, spec)
@@ -270,6 +361,26 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: ScatterSpec) -
                 color=palette.grey_dark,
                 linestyle=":",
                 linewidth=style.context_width * 1.2,
+            )
+        if spec.limit is not None:
+            for _, curve in limit_curve(spec, spec.limit).groupby("piece"):
+                axes.plot(
+                    curve["x"],
+                    curve["y"],
+                    color=palette.ink,
+                    linestyle="--",
+                    linewidth=style.context_width * 1.4,
+                )
+            name = limit_name(spec, spec.limit).iloc[0]
+            axes.text(
+                name["x"],
+                name["y"],
+                name["text"],
+                ha="left",
+                va="bottom",
+                fontsize=style.label_size,
+                color=palette.ink,
+                path_effects=[withStroke(linewidth=2.5, foreground=palette.background)],
             )
         for points, colour in zip(groups(frame, spec), spec.colours, strict=True):
             ordinary, flagged = marked(points, spec)

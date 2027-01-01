@@ -224,6 +224,18 @@ def window_ranks() -> pd.DataFrame:
     return rank_by_condition(pd.DataFrame(rows, columns=["window", "model", "mae"]), "window", "model", "mae")
 
 
+def apparent_power() -> pd.DataFrame:
+    """Active and reactive power of a simulated transformer over 1,500 half-hours, most of them inside its rating.
+
+    Returns:
+        One row for each half-hour, with ``active`` in kW and ``reactive`` in kvar.
+    """
+    generator = np.random.default_rng(7)
+    active = generator.gamma(3, 22, 1500) - 10 + generator.normal(0, 8, 1500)
+    reactive = np.clip(0.55 * (140 - active) + generator.normal(0, 14, 1500), 0, None) * (active < 250)
+    return pd.DataFrame({"active": active, "reactive": reactive + generator.normal(0, 3, 1500)})
+
+
 def daily_peaks() -> pd.DataFrame:
     """Observed and forecast peak load of a feeder on weekdays and weekends, with the largest errors flagged.
 
@@ -437,6 +449,16 @@ def charts(backend: str) -> dict[str, object]:
             identity=True,
             xlabel="Observed peak load (kW)",
             ylabel="Forecast peak load (kW)",
+            backend=backend,
+            size=GALLERY_SIZE,
+        ),
+        "scatter-limit": pw.scatter(
+            apparent_power(),
+            "active",
+            "reactive",
+            limit=130.0,
+            xlabel="Active power (kW)",
+            ylabel="Reactive power (kvar)",
             backend=backend,
             size=GALLERY_SIZE,
         ),
