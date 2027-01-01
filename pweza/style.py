@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field, replace
 
 from pweza.errors import UnknownChoiceError
-from pweza.palette import PWEZA, STANDARD, Palette
+from pweza.palette import OCEAN, PWEZA, Palette
 
 #: Width over height of the plotting area of each kind of chart, for print figures. A line chart is wide so
 #: that a trend reads at a shallow slope; a cloud of points is closer to a square; a matrix and a dumbbell take their
@@ -88,8 +88,8 @@ class Style:
             TypeError: If a name is not a field of the style.
 
         Examples:
-            >>> from pweza.style import STANDARD_STYLE
-            >>> STANDARD_STYLE.modified(base_size=12.0).base_size
+            >>> from pweza.style import OCEAN_STYLE
+            >>> OCEAN_STYLE.modified(base_size=12.0).base_size
             12.0
         """
         return replace(self, **changes)  # type: ignore[arg-type]
@@ -107,7 +107,7 @@ class Style:
             UnknownChoiceError: If ``kind`` is not a kind of chart.
 
         Examples:
-            >>> STANDARD_STYLE.aspect_of("line")
+            >>> OCEAN_STYLE.aspect_of("line")
             2.0
         """
         if kind not in DEFAULT_ASPECTS:
@@ -129,8 +129,8 @@ class Style:
             ValueError: If ``factor`` is not positive.
 
         Examples:
-            >>> from pweza.style import STANDARD_STYLE
-            >>> STANDARD_STYLE.scaled(2.0).label_size
+            >>> from pweza.style import OCEAN_STYLE
+            >>> OCEAN_STYLE.scaled(2.0).label_size
             16.0
         """
         if factor <= 0:
@@ -144,12 +144,12 @@ class Style:
         )
 
 
-STANDARD_STYLE = Style(name="standard", palette=STANDARD)
+OCEAN_STYLE = Style(name="ocean", palette=OCEAN)
 PWEZA_STYLE = Style(name="pweza", palette=PWEZA, font="Inter", heading_font="Poppins")
-#: The thesis figures: serif type at the body size of the page, a smaller legend, and a plot area a little squarer.
-THESIS_STYLE = Style(
-    name="thesis",
-    palette=STANDARD,
+#: The journal figures: serif type at the body size of the page, a smaller legend, and a plot area a little squarer.
+JOURNAL_STYLE = Style(
+    name="journal",
+    palette=OCEAN,
     font="Times New Roman",
     heading_font="Times New Roman",
     fallback=("DejaVu Serif", "serif"),
@@ -158,14 +158,14 @@ THESIS_STYLE = Style(
     title_size=10.0,
     aspects={**DEFAULT_ASPECTS, "line": 1.7},
 )
-PRESETS: dict[str, Style] = {style.name: style for style in (STANDARD_STYLE, PWEZA_STYLE, THESIS_STYLE)}
+PRESETS: dict[str, Style] = {style.name: style for style in (OCEAN_STYLE, PWEZA_STYLE, JOURNAL_STYLE)}
 
 
 def preset(name: str) -> Style:
     """The preset style of a name.
 
     Args:
-        name: ``"standard"``, ``"pweza"`` or ``"thesis"``.
+        name: ``"ocean"``, ``"pweza"`` or ``"journal"``.
 
     Returns:
         The style.
@@ -174,7 +174,7 @@ def preset(name: str) -> Style:
         UnknownChoiceError: If ``name`` is not a preset.
 
     Examples:
-        >>> preset("standard").palette.subject
+        >>> preset("ocean").palette.subject
         '#0369A1'
     """
     if name not in PRESETS:

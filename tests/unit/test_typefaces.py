@@ -3,14 +3,14 @@ import matplotlib.pyplot as plt
 import pytest
 
 from pweza.engines.pyplot import heading_families, installed_families
-from pweza.style import PWEZA_STYLE, STANDARD_STYLE
+from pweza.style import OCEAN_STYLE, PWEZA_STYLE
 from pweza.typefaces import FAMILIES, font_files, register_typefaces
 
 
 def test_every_family_of_the_presets_ships_with_pweza():
     names = {path.name.split("-")[0].replace("LibreFranklin", "Libre Franklin") for path in font_files()}
     assert names == set(FAMILIES)
-    assert {STANDARD_STYLE.font, STANDARD_STYLE.heading_font, PWEZA_STYLE.font, PWEZA_STYLE.heading_font} <= names
+    assert {OCEAN_STYLE.font, OCEAN_STYLE.heading_font, PWEZA_STYLE.font, PWEZA_STYLE.heading_font} <= names
 
 
 def test_every_bundled_font_has_its_licence_beside_it():
@@ -27,7 +27,7 @@ def test_registering_makes_the_families_known_to_matplotlib_and_is_repeatable():
     assert register_typefaces() == len(font_files())
 
 
-@pytest.mark.parametrize("style", [STANDARD_STYLE, PWEZA_STYLE], ids=lambda style: style.name)
+@pytest.mark.parametrize("style", [OCEAN_STYLE, PWEZA_STYLE], ids=lambda style: style.name)
 def test_a_figure_is_set_in_the_body_and_heading_fonts_of_its_style(style):
     assert installed_families(style)[0] == style.font
     assert heading_families(style)[0] == style.heading_font

@@ -289,7 +289,7 @@ def palette_figures() -> dict[str, object]:
     Returns:
         Figure name to figure.
     """
-    palette = pw.preset("standard").palette
+    palette = pw.preset("ocean").palette
     categories = list(palette.series)
     return {
         "palette-roles": swatch_figure(
@@ -300,7 +300,7 @@ def palette_figures() -> dict[str, object]:
                 "Support": [palette.support],
                 "Grey": [palette.grey, palette.grey_dark],
             },
-            "Roles of the standard preset",
+            "Roles of the ocean preset",
         ),
         "palette-ramps": swatch_figure(
             {
@@ -341,7 +341,7 @@ def preset_figures() -> dict[str, object]:
             size="half",
             backend="matplotlib",
         )
-        for name in ("standard", "pweza", "thesis")
+        for name in ("ocean", "pweza", "journal")
     }
 
 

@@ -31,8 +31,8 @@ def fit_size(text: str, width: float, style: Style, *, bold: bool = False, scale
         ValueError: If the text is empty or ``width`` is not positive.
 
     Examples:
-        >>> from pweza.style import STANDARD_STYLE
-        >>> round(float(fit_size("Title", 4.0, STANDARD_STYLE) / fit_size("Title", 2.0, STANDARD_STYLE)), 3)
+        >>> from pweza.style import OCEAN_STYLE
+        >>> round(float(fit_size("Title", 4.0, OCEAN_STYLE) / fit_size("Title", 2.0, OCEAN_STYLE)), 3)
         2.0
     """
     if not text.strip():

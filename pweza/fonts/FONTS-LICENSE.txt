@@ -1,4 +1,4 @@
-Jost (Owen Earl) and Libre Franklin (Impallari Type), the heading and body typefaces of the standard preset, as static
+Jost (Owen Earl) and Libre Franklin (Impallari Type), the heading and body typefaces of the ocean preset, as static
 instances served by Google Fonts. Both are licensed under the SIL Open Font License 1.1
 (https://openfontlicense.org). They ship with pweza so that a figure is set in the same type on a machine where the
 fonts are not installed.

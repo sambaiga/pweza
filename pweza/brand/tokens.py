@@ -1,4 +1,4 @@
-"""Colour tokens of the standard preset, generated from the kinyonga brand file: do not edit by hand."""
+"""Colour tokens of the ocean preset, generated from the kinyonga brand file: do not edit by hand."""
 
 TOKENS: dict[str, str] = {
     "white": "#FFFFFF",

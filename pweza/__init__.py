@@ -10,14 +10,14 @@ from typing import Any
 
 from pweza.charts import bar, change_bars, coverage, dumbbell, heatmap, line, pit_ecdf, strip
 from pweza.export import save
-from pweza.palette import PWEZA, STANDARD, Palette
+from pweza.palette import OCEAN, PWEZA, Palette
 from pweza.settings import current_backend, current_style, reset, use, using
 from pweza.sizes import figure_size
 from pweza.style import Style, preset
 
 __all__ = [
+    "OCEAN",
     "PWEZA",
-    "STANDARD",
     "Palette",
     "Style",
     "__version__",

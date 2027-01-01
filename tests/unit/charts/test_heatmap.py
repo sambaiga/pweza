@@ -65,7 +65,7 @@ def test_a_number_is_whichever_colour_reads_better_on_a_mid_tone_tile():
 
 @pytest.mark.parametrize("scale", SCALES)
 def test_every_printed_number_reaches_three_to_one_on_its_tile_on_every_scale(signed, scale):
-    palette = pw.preset("standard").palette
+    palette = pw.preset("ocean").palette
     values = signed["change"]
     tiles = tile_colours(values, palette.scale(scale), scale_limits(values, scale, 0.0))
     inks = text_colours(tiles, palette.ink, palette.background)
@@ -87,7 +87,7 @@ def test_the_matplotlib_scale_is_symmetric_about_the_centre(signed):
 
 def test_the_numbers_are_set_at_the_label_size_of_the_style(signed):
     texts = pw.heatmap(signed, "horizon", "model", "change", backend="matplotlib").axes[0].texts
-    assert {text.get_fontsize() for text in texts} == {pw.preset("standard").label_size}
+    assert {text.get_fontsize() for text in texts} == {pw.preset("ocean").label_size}
 
 
 def test_an_unknown_scale_is_refused_before_drawing(signed):

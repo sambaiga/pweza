@@ -49,8 +49,8 @@ def role_colour(style: Style, role: str) -> str:
         ValueError: If ``role`` is not a diagram role.
 
     Examples:
-        >>> from pweza.style import STANDARD_STYLE
-        >>> role_colour(STANDARD_STYLE, "highlight")
+        >>> from pweza.style import OCEAN_STYLE
+        >>> role_colour(OCEAN_STYLE, "highlight")
         '#E26029'
     """
     if role not in ROLES:
@@ -73,8 +73,8 @@ def role_tint(style: Style, role: str, amount: float) -> str:
         ValueError: If ``role`` is not a diagram role.
 
     Examples:
-        >>> from pweza.style import STANDARD_STYLE
-        >>> role_tint(STANDARD_STYLE, "muted", 1.0)
+        >>> from pweza.style import OCEAN_STYLE
+        >>> role_tint(OCEAN_STYLE, "muted", 1.0)
         '#FFFFFF'
     """
     if role not in ROLES:

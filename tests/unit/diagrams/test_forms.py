@@ -11,7 +11,7 @@ from pweza.diagrams.layout import check_words_fit
 from pweza.diagrams.scene import draw_layout
 from pweza.diagrams.sidebyside import combine, contrast_layout
 from pweza.sizes import figure_size
-from pweza.style import STANDARD_STYLE
+from pweza.style import OCEAN_STYLE
 from pweza.typefaces import EMPHASIS_WEIGHT
 
 STEPS = [
@@ -173,15 +173,15 @@ def test_a_flow_with_a_word_too_wide_for_its_block_is_refused_before_drawing():
 
 
 def test_text_tones_map_to_palette_colours_and_unknown_tones_are_refused():
-    assert tone_colour(STANDARD_STYLE, "ink") != tone_colour(STANDARD_STYLE, "muted")
-    assert tone_colour(STANDARD_STYLE, "highlight") != tone_colour(STANDARD_STYLE, "subject")
+    assert tone_colour(OCEAN_STYLE, "ink") != tone_colour(OCEAN_STYLE, "muted")
+    assert tone_colour(OCEAN_STYLE, "highlight") != tone_colour(OCEAN_STYLE, "subject")
     with pytest.raises(ValueError, match="unknown text tone"):
-        tone_colour(STANDARD_STYLE, "loud")
+        tone_colour(OCEAN_STYLE, "loud")
 
 
 def test_draw_label_writes_the_text_at_the_anchor_in_the_tone():
     figure, axes = plt.subplots()
-    draw_label(axes, STANDARD_STYLE, (1.0, 2.0), "Hello", tone="muted", bold=True, align="center")
+    draw_label(axes, OCEAN_STYLE, (1.0, 2.0), "Hello", tone="muted", bold=True, align="center")
     text = axes.texts[0]
     assert text.get_text() == "Hello" and text.get_position() == (1.0, 2.0)
     assert text.get_fontweight() == EMPHASIS_WEIGHT
@@ -193,7 +193,7 @@ def test_draw_layout_draws_every_kind_of_shape_on_any_axes_at_any_scale():
         STAGES, width=6.0, exits={1: ("Refit", "the model")}, groups=[(0, 1, "Fit")], branches=True
     )
     figure, axes = plt.subplots()
-    draw_layout(axes, STANDARD_STYLE, layout.scaled(25.4), scale=25.4)
+    draw_layout(axes, OCEAN_STYLE, layout.scaled(25.4), scale=25.4)
     assert len(axes.patches) >= len(layout.blocks) + len(layout.cards)
     assert {"Collect data", "Refit"} <= {text.get_text() for text in axes.texts}
     plt.close(figure)
