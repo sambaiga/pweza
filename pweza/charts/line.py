@@ -38,6 +38,8 @@ class LineSpec:
         right: The horizontal position that leaves room for the labels, or ``None``.
         legend: Whether a legend row is drawn.
         ticks: Horizontal ticks, or empty for the engine's own.
+        uniform: Whether every series is drawn at the same weight, with no subject.
+        markers: Whether each line carries a small hollow marker at every point.
     """
 
     horizontal: str
@@ -55,6 +57,8 @@ class LineSpec:
     right: Any = None
     legend: bool = True
     ticks: tuple[float, ...] = ()
+    uniform: bool = False
+    markers: bool = False
 
 
 def line(
@@ -73,6 +77,8 @@ def line(
     unit_interval: bool = False,
     label_ends: bool = False,
     ticks: Sequence[float] | None = None,
+    uniform: bool = False,
+    markers: bool = False,
     legend: bool = True,
     colours: Sequence[str] | None = None,
     title: str | None = None,
@@ -106,6 +112,10 @@ def line(
             room for the names on the right. Needs ``by``.
         ticks: Horizontal tick positions, for example ``range(0, 25, 6)`` for hours of a day. Whole-number data gets
             whole-number ticks by default.
+        uniform: Draw every series at the same light weight, with no subject, for many lines that carry one meaning,
+            such as the quantile levels of a day.
+        markers: Put a small hollow marker of the line's colour at every point, for a line of a few points such as
+            one value for each quantile slot.
         legend: Draw the one-row legend under the axis; pass ``False`` when ``label_ends`` names the lines.
         colours: Hex colours in order of first appearance; the palette categories, subject first, when omitted.
         title: The figure title.
@@ -176,6 +186,8 @@ def line(
         plan.right if plan else None,
         bool(by) and legend,
         x_ticks,
+        uniform,
+        markers,
     )
     return draw_matplotlib(setup, frame, spec) if setup.backend == "matplotlib" else draw_grammar(setup, frame, spec)
 
@@ -337,7 +349,8 @@ def series_layers(grammar: Grammar, setup: ChartSetup, frame: pd.DataFrame, spec
     style = setup.style
     labels = capitalised(spec.names)
     widths = [
-        grammar.line_size(style.subject_width if index == 0 else style.second_width) for index in range(len(spec.names))
+        grammar.line_size(style.subject_width if index == 0 and not spec.uniform else style.second_width)
+        for index in range(len(spec.names))
     ]
     patterns = [
         grammar.no_line if name in spec.points else "dashed" if name in spec.dashed else "solid" for name in spec.names
@@ -357,6 +370,17 @@ def series_layers(grammar: Grammar, setup: ChartSetup, frame: pd.DataFrame, spec
         key_size = grammar.line_size(style.context_width * 2) if grammar.pixels else grammar.marker_size(MARKER_SIZE)
         sizes = [key_size if name in spec.points else width for name, width in zip(spec.names, widths, strict=True)]
         components.append(grammar.guides(color=grammar.guide_legend(override_aes={"shape": shapes, "size": sizes})))
+    if spec.markers:
+        components.append(
+            grammar.geom_point(
+                grammar.aes(x=spec.horizontal, y=spec.vertical, color=by),
+                data=as_text(frame[~marked.to_numpy()], by),
+                shape=grammar.hollow_circle,
+                fill=style.palette.background,
+                size=grammar.marker_size(MARKER_SIZE),
+                stroke=MARKER_EDGE,
+            )
+        )
     if marked.any():
         components.append(
             grammar.geom_point(
@@ -418,9 +442,14 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> A
                 part[spec.horizontal],
                 part[spec.vertical],
                 color=colour,
-                linewidth=style.subject_width if index == 0 else style.second_width,
+                linewidth=style.subject_width if index == 0 and not spec.uniform else style.second_width,
                 linestyle="--" if name in spec.dashed else "-",
                 solid_capstyle="round",
+                marker="o" if spec.markers else None,
+                markersize=MARKER_SIZE,
+                markerfacecolor=style.palette.background,
+                markeredgecolor=colour,
+                markeredgewidth=MARKER_EDGE,
                 label=label,
                 zorder=2,
             )
