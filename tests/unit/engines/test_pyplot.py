@@ -89,3 +89,8 @@ def test_direct_labels_are_written_right_of_the_point_with_a_halo_and_the_axis_m
         assert text.get_text() == "Forecast" and text.get_color() == "#0369A1"
         assert text.get_horizontalalignment() == "left" and text.get_path_effects()
         assert axes.get_xlim()[1] == 14.0 and all(tick <= data_right for tick in axes.get_xticks())
+
+
+def test_matplotlib_draws_no_tick_marks_like_the_grammar_engines():
+    rc = pyplot.rc_parameters(STANDARD_STYLE)
+    assert rc["xtick.major.size"] == rc["ytick.major.size"] == 0.0
