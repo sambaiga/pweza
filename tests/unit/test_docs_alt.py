@@ -30,4 +30,4 @@ def test_every_figure_the_documentation_writes_has_a_text_alternative(tmp_path):
     from pweza import lint
 
     assert lint.check_folder(tmp_path) == {}
-    assert Path(tmp_path / "guide" / "study-forest.svg").read_text().count("<desc") == 1
+    assert Path(tmp_path / "guide" / "forest-effects.svg").read_text().count("<desc") == 1
