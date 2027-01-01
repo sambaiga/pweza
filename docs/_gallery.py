@@ -11,7 +11,7 @@ import pandas as pd
 import pweza as pw
 from pweza.diagrams import Bar, Lane, Milestone, Stage, Step
 from pweza.diagrams.arrange import flow_layout
-from pweza.summaries import autocorrelation, rescale
+from pweza.summaries import autocorrelation, rank_by_condition, rescale
 
 BACKENDS = ("letsplot", "plotnine", "matplotlib")
 GALLERY_SIZE = "half"  # the size of the worked figures, so type is the same size on every page
@@ -204,6 +204,24 @@ def hourly_load_autocorrelation() -> pd.DataFrame:
         10 + 3 * np.sin(2 * np.pi * hours / 24) + np.sin(2 * np.pi * hours / 168) + generator.normal(0, 0.8, len(hours))
     )
     return autocorrelation(load, 24 * 7)
+
+
+def window_ranks() -> pd.DataFrame:
+    """The rank of eight simulated models under two test windows and two backtests.
+
+    Returns:
+        One row for each model and window, with ``window``, ``model``, ``mae`` and ``rank``.
+    """
+    generator = np.random.default_rng(5)
+    models = ["RNN", "N-BEATS", "CatBoost", "TFT", "Linear reg.", "ARIMA", "MSTL", "S-Naive"]
+    windows = ["Test 1", "Test 2", "Expanding", "Rolling"]
+    level = np.array([1.2, 1.0, 0.8, 1.1, 1.5, 1.7, 1.9, 2.2])
+    rows = [
+        (window, model, base + generator.normal(0, 0.35))
+        for window in windows
+        for model, base in zip(models, level, strict=True)
+    ]
+    return rank_by_condition(pd.DataFrame(rows, columns=["window", "model", "mae"]), "window", "model", "mae")
 
 
 def daily_peaks() -> pd.DataFrame:
@@ -436,6 +454,9 @@ def charts(backend: str) -> dict[str, object]:
             xlabel="Lag, hours",
             backend=backend,
             size=GALLERY_SIZE,
+        ),
+        "rank-lines": pw.rank_lines(
+            window_ranks(), "window", "model", "rank", subject="CatBoost", backend=backend, size=GALLERY_SIZE
         ),
         "bar-rescaled": pw.bar(
             feeder_winkler(),
