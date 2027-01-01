@@ -145,6 +145,31 @@ class Grammar:
             path_effects=[withStroke(linewidth=PLOTNINE_HALO_WIDTH, foreground=background)],
         )
 
+    def value_label(self, mapping: Any, data: Any, colour: str, points: float, font: str, *, align: str) -> Any:
+        """A text layer that prints a value beside a mark, left or right aligned.
+
+        Args:
+            mapping: The aesthetics, with ``x``, ``y`` and ``label``.
+            data: One row per label.
+            colour: Text colour.
+            points: Text size in points.
+            font: Font family.
+            align: ``"left"`` to start the text at its position, ``"right"`` to end it there.
+
+        Returns:
+            A layer to add to a plot.
+        """
+        if self.pixels:
+            return self.geom_text(
+                mapping,
+                data=data,
+                color=colour,
+                size=self.text_size(points),
+                family=font,
+                hjust=0 if align == "left" else 1,
+            )
+        return self.geom_text(mapping, data=data, color=colour, size=points, family=font, ha=align)
+
     def theme(self, style: Style, hidden: tuple[str, ...] = (), *, legend: bool = True) -> Any:
         """The family theme in the spelling of this engine.
 

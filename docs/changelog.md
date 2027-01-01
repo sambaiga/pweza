@@ -7,6 +7,7 @@ All notable changes. The format follows [Keep a Changelog](https://keepachangelo
 
 ### Added
 
+- `pw.change_bars`: one horizontal bar for each model from zero (the reference) for its change, best first, the subject in the subject colour, a worse-than-reference bar in the highlight colour, and the value printed at the bar end with a true minus sign.
 - `label_ends=True` on `pw.line`: direct labels at the ends of the lines in readable ink with a halo, moved apart so none overlap, with room on the right; `legend=False` drops the legend row. On lets-plot the halo is a borderless background box, because lets-plot 4.11 fails to export its own halo option to PNG.
 - Colour scales of the palette (`palette.scale`: `sequential`, `diverging`, `worst_best`, `coverage`), `palette.significance` for a significance matrix, `colour.sample`, and `scale=` and `centre=` on `pw.heatmap`. A scale with a centre is symmetric about it.
 - Import layers enforced by import-linter (`make layers`, CI and the pre-push hook), and a contributing guide that states the layers, where new code goes and how tests mirror the package.
