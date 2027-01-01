@@ -64,6 +64,7 @@ REFERENCED = (
     "diagram-recursive",
     "diagram-feeder",
     "diagram-supply-chain",
+    "diagram-horizons",
     "preset-pweza",
     "preset-journal",
     "study-folds",

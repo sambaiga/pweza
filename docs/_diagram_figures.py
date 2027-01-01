@@ -1,7 +1,7 @@
 """Block diagrams for the documentation examples, rebuilt from diagrams of a course, a review and a study."""
 
 import pweza as pw
-from pweza.diagrams import Input, Node, Site, Stage, Step
+from pweza.diagrams import Input, Node, Site, Stage, Step, Term
 from pweza.diagrams.arrange import flow_layout
 
 
@@ -173,5 +173,14 @@ def concept_diagrams() -> dict[str, object]:
             lead="lead time",
             title="A retail supply chain",
             width=6.8,
+        ),
+        "diagram-horizons": pw.horizons(
+            [
+                Term("Short term", "Weeks: replenishment", "truck"),
+                Term("Medium term", "Months: materials and production", "gear"),
+                Term("Long term", "Years: assortment and capacity", "building"),
+            ],
+            title="Horizon of the forecast",
+            width=6.5,
         ),
     }

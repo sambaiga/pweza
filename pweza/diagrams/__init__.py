@@ -19,6 +19,7 @@ from pweza.diagrams.procedures import Stage, Step, flowchart_layout, procedure_l
 from pweza.diagrams.schedules import Bar, Milestone, timeline_layout
 from pweza.diagrams.sidebyside import contrast_layout
 from pweza.diagrams.strategies import strategies_layout
+from pweza.diagrams.terms import Term, horizons_layout
 
 __all__ = [
     "Badge",
@@ -41,6 +42,7 @@ __all__ = [
     "Site",
     "Stage",
     "Step",
+    "Term",
     "canvas",
     "chain",
     "chain_layout",
@@ -63,6 +65,8 @@ __all__ = [
     "flowchart_layout",
     "gauge",
     "gauge_layout",
+    "horizons",
+    "horizons_layout",
     "icon",
     "icon_names",
     "inches_to_millimetres",
@@ -104,6 +108,7 @@ DRAWING = {
     "icon_names": "icons",
     "chain": "concepts",
     "contrast": "comparisons",
+    "horizons": "concepts",
     "information": "concepts",
     "strategy": "concepts",
     "tree": "concepts",
