@@ -10,6 +10,7 @@ from pweza.diagrams.hierarchies import Node, tree_layout
 from pweza.diagrams.origins import DEFAULT_SHARES, information_layout
 from pweza.diagrams.rendering import render
 from pweza.diagrams.strategies import strategies_layout
+from pweza.diagrams.trajectories import strategy_sketch
 from pweza.sizes import figure_size
 from pweza.style import Style
 
@@ -17,6 +18,7 @@ from pweza.style import Style
 def tree(
     root: Node,
     *,
+    levels: Sequence[str] = (),
     title: str | None = None,
     subtitle: str = "",
     size: str = "column",
@@ -30,6 +32,7 @@ def tree(
 
     Args:
         root: The top node, with its children below it.
+        levels: The name of each level from the top, written at the left.
         title: Heading of the diagram.
         subtitle: One line under the heading.
         size: A named figure size that sets the width when ``width`` is ``None``.
@@ -43,14 +46,15 @@ def tree(
         The axes when ``axes`` was given, otherwise a matplotlib figure not registered with pyplot.
 
     Raises:
-        ValueError: If the tree has too many leaves or levels, or a name does not fit its block.
+        ValueError: If the tree has too many leaves or levels, the names of the levels do not match the depth, or
+            a name does not fit its block.
 
     Examples:
         >>> type(tree(Node("Total", (Node("North"), Node("South"))))).__name__
         'Figure'
     """
     wide = figure_size(size)[0] if width is None else width
-    layout = tree_layout(root, width=wide, title=title, subtitle=subtitle)
+    layout = tree_layout(root, width=wide, levels=levels, title=title, subtitle=subtitle)
     return render(layout, style=style, axes=axes, origin=origin, scale=scale)
 
 
@@ -143,7 +147,9 @@ def strategy(
     """
     wide = figure_size(size)[0] if width is None else width
     layout = strategies_layout(kind, horizons=horizons, width=wide, title=title, subtitle=subtitle)
-    return render(layout, style=style, axes=axes, origin=origin, scale=scale)
+    return render(
+        layout, style=style, axes=axes, origin=origin, scale=scale, sketches=[strategy_sketch(kind, horizons)]
+    )
 
 
 def chain(

@@ -3,10 +3,11 @@
 A pure function that returns a ``Layout`` of inch positions; nothing here draws.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from pweza.diagrams.arrange import BLOCK_POINTS, MARGIN, TITLE_SPACE
-from pweza.diagrams.components import Block, Layout, Rule
+from pweza.diagrams.components import Badge, Block, Label, Layout, Rule
 from pweza.diagrams.layout import check_words_fit
 
 MAXIMUM_LEAVES = 8
@@ -15,6 +16,9 @@ SIBLING_GAP = 0.12
 NODE_HEIGHT = 0.55
 LEVEL_GAP = 0.55
 CONNECTOR_WIDTH = 0.8  # points
+ICON_HALF = 0.17  # radius of an icon disc, inches
+LEVEL_COLUMN = 0.2  # share of the width kept for the names of the levels
+CAPTION_ROOM = 0.28  # height under the lowest icon disc for its name
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,12 +28,15 @@ class Node:
     Attributes:
         name: Label of the node.
         children: The nodes one level below, left to right.
-        role: Colour role of the node's block.
+        role: Colour role of the node's block or disc.
+        icon: Name of a Bootstrap icon; the node is then a disc with the icon, ringed for a parent and solid for a
+            leaf, and its name is written under it unless the levels are named.
     """
 
     name: str
     children: tuple["Node", ...] = ()
     role: str = "subject"
+    icon: str | None = None
 
 
 def leaf_count(node: Node) -> int:
@@ -92,29 +99,53 @@ def place(node: Node, level: int, first_leaf: int, positions: list[tuple[Node, i
     return centre
 
 
-def level_bottom(top: float, level: int) -> float:
-    """Lower edge of the blocks of one level.
+def level_centre(top: float, level: int) -> float:
+    """Height of the centres of the nodes of one level.
 
     Args:
         top: Upper edge of the first level, inches.
         level: The level, zero for the root.
 
     Returns:
-        The lower edge, inches.
+        The height, inches.
 
     Examples:
-        >>> level_bottom(2.0, 1) < level_bottom(2.0, 0)
+        >>> level_centre(2.0, 1) < level_centre(2.0, 0)
         True
     """
-    return top - NODE_HEIGHT - level * (NODE_HEIGHT + LEVEL_GAP)
+    return top - NODE_HEIGHT / 2 - level * (NODE_HEIGHT + LEVEL_GAP)
 
 
-def tree_layout(root: Node, *, width: float, title: str | None = None, subtitle: str = "") -> Layout:
+def half_height(node: Node) -> float:
+    """Half the height of a node: that of its disc when it has an icon, otherwise that of its block.
+
+    Args:
+        node: The node.
+
+    Returns:
+        Half the height, inches.
+
+    Examples:
+        >>> half_height(Node("a", icon="house")) < half_height(Node("a"))
+        True
+    """
+    return ICON_HALF if node.icon else NODE_HEIGHT / 2
+
+
+def tree_layout(
+    root: Node,
+    *,
+    width: float,
+    levels: Sequence[str] = (),
+    title: str | None = None,
+    subtitle: str = "",
+) -> Layout:
     """Lay a hierarchy out from the top, with each parent centred over its children and joined to them by lines.
 
     Args:
         root: The top node.
         width: Width of the diagram, inches.
+        levels: The name of each level from the top, written at the left; none when empty.
         title: Heading of the diagram.
         subtitle: One line under the heading.
 
@@ -122,47 +153,71 @@ def tree_layout(root: Node, *, width: float, title: str | None = None, subtitle:
         The layout.
 
     Raises:
-        ValueError: If the tree has too many leaves or levels, or a name does not fit its block.
+        ValueError: If the tree has too many leaves or levels, the names of the levels do not match the depth, or
+            a name does not fit its block.
 
     Examples:
         >>> layout = tree_layout(Node("Total", (Node("A"), Node("B"))), width=3.0)
         >>> len(layout.blocks), len(layout.rules)
         (3, 4)
     """
-    leaves, levels = leaf_count(root), depth(root)
+    leaves, rows = leaf_count(root), depth(root)
     if leaves > MAXIMUM_LEAVES:
         raise ValueError(f"a tree shows at most {MAXIMUM_LEAVES} leaves, got {leaves}; group the rest")
-    if levels > MAXIMUM_DEPTH:
-        raise ValueError(f"a tree shows at most {MAXIMUM_DEPTH} levels, got {levels}")
-    slot = (width - 2 * MARGIN) / leaves
+    if rows > MAXIMUM_DEPTH:
+        raise ValueError(f"a tree shows at most {MAXIMUM_DEPTH} levels, got {rows}")
+    if levels and len(levels) != rows:
+        raise ValueError(f"levels has {len(levels)} names for a tree of {rows} levels")
+    left_room = LEVEL_COLUMN * width if levels else 0.0
+    slot = (width - 2 * MARGIN - left_room) / leaves
     block_width = slot - SIBLING_GAP
     positions: list[tuple[Node, int, float]] = []
     place(root, 0, 0, positions)
     check_words_fit([node.name for node, _, _ in positions], block_width, BLOCK_POINTS, "node")
     header = TITLE_SPACE if title else 0.0
-    height = 2 * MARGIN + levels * NODE_HEIGHT + (levels - 1) * LEVEL_GAP + header
+    captions = CAPTION_ROOM if not levels and any(node.icon for node, _, _ in positions) else 0.0
+    height = 2 * MARGIN + rows * NODE_HEIGHT + (rows - 1) * LEVEL_GAP + header + captions
     top = height - MARGIN - header
-
-    centre_of = {id(node): MARGIN + centre * slot for node, _, centre in positions}
-    blocks = tuple(
-        Block(
-            (centre_of[id(node)] - block_width / 2, level_bottom(top, level), block_width, NODE_HEIGHT),
-            node.name,
-            node.role,
-        )
-        for node, level, _ in reversed(positions)
+    centre_of = {id(node): MARGIN + left_room + centre * slot for node, _, centre in positions}
+    blocks: list[Block] = []
+    badges: list[Badge] = []
+    labels: list[Label] = []
+    for node, level, _ in reversed(positions):
+        x, y = centre_of[id(node)], level_centre(top, level)
+        if node.icon:
+            badges.append(Badge((x, y), node.icon, node.role, not node.children))
+            if not levels:
+                labels.append(Label((x, y - ICON_HALF - 0.06), node.name, "muted", -3.0, False, "center", "top"))
+        else:
+            blocks.append(
+                Block((x - block_width / 2, y - NODE_HEIGHT / 2, block_width, NODE_HEIGHT), node.name, node.role)
+            )
+    labels.extend(
+        Label((MARGIN, level_centre(top, level)), name, "ink", -2.0, True, "left", "center")
+        for level, name in enumerate(levels)
     )
     rules: list[Rule] = []
     for node, level, _ in positions:
         if not node.children:
             continue
-        start = level_bottom(top, level)
-        bus = start - LEVEL_GAP / 2
+        start = level_centre(top, level) - half_height(node) - (0.2 if node.icon and not levels else 0.0)
+        bus = (start + level_centre(top, level + 1) + half_height(node.children[0])) / 2
         xs = [centre_of[id(child)] for child in node.children]
         rules.append(Rule((centre_of[id(node)], start), (centre_of[id(node)], bus), False, None, CONNECTOR_WIDTH))
         if min(xs) != max(xs):
             rules.append(Rule((min(xs), bus), (max(xs), bus), False, None, CONNECTOR_WIDTH))
         rules.extend(
-            Rule((x, bus), (x, level_bottom(top, level + 1) + NODE_HEIGHT), False, None, CONNECTOR_WIDTH) for x in xs
+            Rule((x, bus), (x, level_centre(top, level + 1) + half_height(child)), False, None, CONNECTOR_WIDTH)
+            for x, child in zip(xs, node.children, strict=True)
         )
-    return Layout(blocks, (), width, round(height, 6), title, subtitle, rules=tuple(rules))
+    return Layout(
+        tuple(blocks),
+        (),
+        width,
+        round(height, 6),
+        title,
+        subtitle,
+        rules=tuple(rules),
+        labels=tuple(labels),
+        badges=tuple(badges),
+    )
