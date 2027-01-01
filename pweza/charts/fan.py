@@ -19,7 +19,7 @@ MARKER_EDGE = 0.5  # points
 DEEPEST_BAND = 0.55  # the tint share of the innermost band; the outermost is the palest
 PALEST_BAND = 0.85
 CAP_SHARE = 0.012  # half the width of a bracket's end caps, as a share of the horizontal range
-LIFT_SHARE = 0.03  # how far a bracket's label sits above its top, as a share of the vertical range
+LIFT_SHARE = 0.06  # how far a bracket's label sits above its top, as a share of the vertical range
 
 
 @dataclass(frozen=True, slots=True)
@@ -190,7 +190,7 @@ def fan(
     heights += [frame[observed]] if observed else []
     limits = nice_limits(*heights, list(levels), [bracket.upper for bracket in brackets])
     if brackets:
-        lift = (limits.top - limits.bottom) * 2 * LIFT_SHARE
+        lift = (limits.top - limits.bottom) * 2.5 * LIFT_SHARE
         limits = nice_limits(*heights, list(levels), [bracket.upper + lift for bracket in brackets])
     x_ticks = tuple(ticks) if ticks is not None else horizontal_ticks(frame[horizontal])
     spec = FanSpec(
@@ -331,10 +331,10 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: FanSpec) -> An
         cap = float(x.max() - x.min()) * CAP_SHARE
         lift = (spec.limits.top - spec.limits.bottom) * LIFT_SHARE
         for bracket in spec.brackets:
-            line = {"color": palette.ink, "linewidth": style.context_width * 2, "zorder": 5}
-            axes.plot([bracket.at, bracket.at], [bracket.lower, bracket.upper], **line)
-            for edge in (bracket.lower, bracket.upper):
-                axes.plot([bracket.at - cap, bracket.at + cap], [edge, edge], **line)
+            stem = ([bracket.at, bracket.at], [bracket.lower, bracket.upper])
+            caps = [([bracket.at - cap, bracket.at + cap], [edge, edge]) for edge in (bracket.lower, bracket.upper)]
+            for xs, ys in (stem, *caps):
+                axes.plot(xs, ys, color=palette.ink, linewidth=style.context_width * 2, zorder=5)
             axes.text(
                 bracket.at,
                 bracket.upper + lift,

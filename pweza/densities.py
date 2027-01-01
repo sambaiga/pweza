@@ -21,7 +21,7 @@ def silverman_bandwidth(values: ArrayLike) -> float:
 
     Examples:
         >>> round(silverman_bandwidth(np.arange(100.0)), 2)
-        8.44
+        10.39
     """
     data = np.asarray(values, dtype=float)
     data = data[np.isfinite(data)]
