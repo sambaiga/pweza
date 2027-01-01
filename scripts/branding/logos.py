@@ -1,14 +1,13 @@
-"""The pweza logo files: a disc badge with the icon, the wordmark and the tagline, in light and dark."""
+"""The pweza logo files: the mark, the wordmark and the tagline, in light, dark, stacked and one-colour forms."""
 
 from pathlib import Path
 
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.font_manager import FontProperties
-from matplotlib.patches import Circle
 
-from branding.icon import IconScheme, draw_icon
-from branding.shapes import BOX, CENTRE, points_per_unit
+from branding.icon import MarkScheme, draw_mark
+from branding.shapes import BOX, points_per_unit
 from pweza.colour import darken_to_contrast
 from pweza.palette import PWEZA
 
@@ -21,27 +20,19 @@ BRIGHT = "#4ABCBC"  # the subject colour on a dark background
 SLATE_ON_DARK = "#94A3B8"
 SLATE = darken_to_contrast("#64748B", WHITE, 4.5)
 
-#: The icon on a dark disc: the default, readable on white and on dark pages.
-DARK_DISC = IconScheme(
-    disc=PWEZA.ink, body=BRIGHT, tile=WHITE, ink=PWEZA.subject, highlight=PWEZA.highlight, eye=WHITE, pupil=PWEZA.ink
-)
-#: The icon on a pale disc with outlined cards, for light surfaces that want a quieter mark.
-LIGHT_DISC = IconScheme(
-    disc="#E3F1F5",
-    body=PWEZA.subject,
-    tile=WHITE,
-    ink=PWEZA.subject,
-    highlight=PWEZA.highlight,
-    eye=WHITE,
-    pupil=PWEZA.ink,
-    edge=PWEZA.subject,
-)
+#: The mark for light pages: a primary badge with a white letter.
+ON_LIGHT = MarkScheme(badge=PWEZA.subject, letter=WHITE, eye=PWEZA.highlight)
+#: The mark for dark pages: a bright badge with an ink letter.
+ON_DARK = MarkScheme(badge=BRIGHT, letter=PWEZA.ink, eye=PWEZA.highlight)
+#: One-colour marks: the letter alone, with the eye cut out of the bowl.
+MONO_INK = MarkScheme(badge="none", letter=PWEZA.ink, eye=PWEZA.ink)
+MONO_WHITE = MarkScheme(badge="none", letter=WHITE, eye=WHITE)
 
 LOCKUP_WIDTH, LOCKUP_HEIGHT, INCHES_PER_UNIT = 560, 132, 0.02
 
 
-def icon_figure(scheme: IconScheme, detail: str = "full", pixels: float | None = None) -> Figure:
-    """A square figure holding the icon on a transparent background.
+def icon_figure(scheme: MarkScheme, detail: str = "full", pixels: float | None = None) -> Figure:
+    """A square figure holding the mark on a transparent background.
 
     Args:
         scheme: The icon colours.
@@ -55,7 +46,7 @@ def icon_figure(scheme: IconScheme, detail: str = "full", pixels: float | None =
     figure = Figure(figsize=(inches, inches), dpi=100)
     axes = figure.add_axes((0, 0, 1, 1))
     prepare_axes(axes, BOX, BOX)
-    draw_icon(axes, scheme, detail)
+    draw_mark(axes, scheme, detail)
     figure.patch.set_alpha(0)
     return figure
 
@@ -74,10 +65,10 @@ def prepare_axes(axes: Axes, width: float, height: float) -> None:
 
 
 def lockup(dark: bool) -> Figure:
-    """The horizontal logo: badge, wordmark and tagline.
+    """The horizontal logo: mark, wordmark and tagline.
 
     Args:
-        dark: True for the version drawn on a dark page, with a bright ring around the disc and light text.
+        dark: True for the version drawn on a dark page, with a bright badge and light text.
 
     Returns:
         The figure, with a transparent background.
@@ -86,11 +77,7 @@ def lockup(dark: bool) -> Figure:
     badge_share = LOCKUP_HEIGHT / LOCKUP_WIDTH
     badge = figure.add_axes((0, 0, badge_share, 1))
     prepare_axes(badge, BOX, BOX)
-    draw_icon(badge, DARK_DISC)
-    if dark:
-        badge.add_patch(
-            Circle((CENTRE, CENTRE), 58, fc="none", ec=BRIGHT, lw=2.2 * points_per_unit(badge) / 2, zorder=7)
-        )
+    draw_mark(badge, ON_DARK if dark else ON_LIGHT)
     words = figure.add_axes((badge_share, 0, 1 - badge_share, 1))
     text_width = LOCKUP_WIDTH - LOCKUP_HEIGHT
     prepare_axes(words, text_width, LOCKUP_HEIGHT)
@@ -126,8 +113,7 @@ def social_card() -> Figure:
     figure = Figure(figsize=(12, 6.3), dpi=100, facecolor=PWEZA.ink)
     badge = figure.add_axes((0.08, 0.32, 0.28, 0.5334))
     prepare_axes(badge, BOX, BOX)
-    draw_icon(badge, DARK_DISC)
-    badge.add_patch(Circle((CENTRE, CENTRE), 58, fc="none", ec=BRIGHT, lw=2.2 * points_per_unit(badge) / 2, zorder=7))
+    draw_mark(badge, ON_DARK)
     figure.text(0.40, 0.55, "pweza", fontproperties=WORDMARK_FONT, fontsize=96, color=WHITE, va="baseline")
     figure.text(0.405, 0.38, TAGLINE, fontproperties=TAGLINE_FONT, fontsize=24, color=SLATE_ON_DARK, va="baseline")
     figure.text(
@@ -139,4 +125,45 @@ def social_card() -> Figure:
         color=BRIGHT,
         va="baseline",
     )
+    return figure
+
+
+def stacked(dark: bool) -> Figure:
+    """The vertical logo for narrow spaces: mark above the wordmark and the tagline.
+
+    Args:
+        dark: True for the version drawn on a dark page.
+
+    Returns:
+        The figure, with a transparent background.
+    """
+    width, height = 360, 340
+    figure = Figure(figsize=(width * INCHES_PER_UNIT, height * INCHES_PER_UNIT))
+    mark = figure.add_axes(((width - 190) / 2 / width, 1 - 190 / height, 190 / width, 190 / height))
+    prepare_axes(mark, BOX, BOX)
+    draw_mark(mark, ON_DARK if dark else ON_LIGHT)
+    words = figure.add_axes((0, 0, 1, (height - 190) / height))
+    prepare_axes(words, width, height - 190)
+    unit = points_per_unit(words)
+    words.text(
+        width / 2,
+        78,
+        "pweza",
+        fontproperties=WORDMARK_FONT,
+        fontsize=62 * unit,
+        color=WHITE if dark else PWEZA.ink,
+        va="baseline",
+        ha="center",
+    )
+    words.text(
+        width / 2,
+        122,
+        TAGLINE,
+        fontproperties=TAGLINE_FONT,
+        fontsize=13.5 * unit,
+        color=SLATE_ON_DARK if dark else SLATE,
+        va="baseline",
+        ha="center",
+    )
+    figure.patch.set_alpha(0)
     return figure

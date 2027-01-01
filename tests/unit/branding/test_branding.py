@@ -1,12 +1,12 @@
-"""Tests of the logo generator: the shapes, the icon's input checks and that the committed SVG files are current."""
+"""Tests of the logo generator: the shapes, the mark's input checks and that the committed SVG files are current."""
 
 import io
 from pathlib import Path
 
 from branding import make_logos
-from branding.icon import IconScheme, draw_icon
-from branding.logos import DARK_DISC, icon_figure, prepare_axes
-from branding.shapes import BOX, MANTLE, arm_outline, bezier, tapered
+from branding.icon import DETAILS, MarkScheme, draw_mark, ellipse_points
+from branding.logos import MONO_INK, ON_DARK, ON_LIGHT, icon_figure, prepare_axes, stacked
+from branding.shapes import BOX, bezier, tapered
 from matplotlib.figure import Figure
 import numpy as np
 from PIL import Image
@@ -32,37 +32,53 @@ def test_a_tapered_stroke_narrows_from_start_to_end():
     assert last_width == pytest.approx(1.0)
 
 
-def test_an_arm_outline_has_two_sides_of_equal_length():
-    assert arm_outline((60, 50), (30, 90), 12.0).shape == (80, 2)
+def test_an_ellipse_is_centred_and_reversible():
+    points = ellipse_points((10, 20), (4, 2))
+    assert points.mean(axis=0).tolist() == pytest.approx([10, 20])
+    assert ellipse_points((10, 20), (4, 2), reverse=True)[0].tolist() == pytest.approx(points[-1].tolist())
 
 
-def test_the_mantle_has_one_code_for_every_vertex():
-    assert MANTLE.codes is not None
-    assert np.shape(MANTLE.vertices)[0] == np.shape(MANTLE.codes)[0]
-
-
-def test_the_icon_needs_a_known_level_of_detail():
+def test_the_mark_needs_a_known_level_of_detail():
     figure = Figure()
     axes = figure.add_axes((0, 0, 1, 1))
     prepare_axes(axes, BOX, BOX)
     with pytest.raises(ValueError, match="detail must be 'full' or 'small'"):
-        draw_icon(axes, DARK_DISC, "huge")
+        draw_mark(axes, ON_LIGHT, "huge")
 
 
-def test_a_scheme_without_an_edge_draws_no_outline():
-    assert IconScheme("#000000", "#111111", "#FFFFFF", "#222222", "#333333", "#FFFFFF", "#000000").edge == "none"
+def test_a_letter_alone_draws_no_badge():
+    def count_patches(scheme):
+        return len(icon_figure(scheme).axes[0].patches)
+
+    assert count_patches(MONO_INK) == count_patches(ON_LIGHT) - 1
 
 
-def test_the_small_icon_draws_fewer_cards_than_the_full_one():
-    def count_patches(detail):
-        return len(icon_figure(DARK_DISC, detail).axes[0].patches)
+def test_the_small_mark_has_a_thicker_stem_and_a_bigger_eye_than_the_full_one():
+    assert DETAILS["small"].stem_width > DETAILS["full"].stem_width
+    assert DETAILS["small"].eye > DETAILS["full"].eye
 
-    assert count_patches("small") < count_patches("full")
+
+def test_a_scheme_keeps_the_eye_as_the_only_highlight_colour():
+    assert MarkScheme("#000000", "#FFFFFF", "#DC7B31").eye == ON_LIGHT.eye == ON_DARK.eye
+
+
+def test_the_stacked_logo_is_taller_than_wide_enough_to_hold_the_mark_above_the_words():
+    width, height = stacked(dark=False).get_size_inches()
+    assert height / width > 0.9
 
 
 def test_every_file_is_built_and_the_icon_png_has_the_requested_size():
     files = make_logos.build()
-    assert {"logo.svg", "logo-dark.svg", "icon.svg", "favicon.ico", "social-card.png"} <= set(files)
+    assert {
+        "logo.svg",
+        "logo-dark.svg",
+        "logo-stacked.svg",
+        "icon.svg",
+        "icon-dark.svg",
+        "mono-ink.svg",
+        "favicon.ico",
+        "social-card.png",
+    } <= set(files)
     assert Image.open(io.BytesIO(files["icon-512.png"])).size == (512, 512)
     assert Image.open(io.BytesIO(files["social-card.png"])).size == (1200, 630)
 
