@@ -316,7 +316,9 @@ def series_layers(grammar: Grammar, setup: ChartSetup, frame: pd.DataFrame, spec
     widths = [
         grammar.line_size(style.subject_width if index == 0 else style.second_width) for index in range(len(spec.names))
     ]
-    patterns = ["dashed" if name in spec.dashed else "solid" for name in spec.names]
+    patterns = [
+        grammar.no_line if name in spec.points else "dashed" if name in spec.dashed else "solid" for name in spec.names
+    ]
     by = str(spec.by)
     marked = frame[by].astype(str).isin(spec.points)
     mapping = {"x": spec.horizontal, "y": spec.vertical, "color": by, "linetype": by, "size": by}
@@ -326,6 +328,9 @@ def series_layers(grammar: Grammar, setup: ChartSetup, frame: pd.DataFrame, spec
         grammar.scale_linetype_manual(values=patterns, limits=spec.names, labels=labels),
         grammar.scale_size_manual(values=widths, limits=spec.names, labels=labels),
     ]
+    if marked.any():
+        shapes = [grammar.hollow_circle if name in spec.points else grammar.no_shape for name in spec.names]
+        components.append(grammar.guides(color=grammar.guide_legend(override_aes={"shape": shapes})))
     if marked.any():
         components.append(
             grammar.geom_point(

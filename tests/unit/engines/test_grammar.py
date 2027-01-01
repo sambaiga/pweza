@@ -107,3 +107,9 @@ def layer_data():
     import pandas as pd
 
     return pd.DataFrame({"x": [0.0, 2.0], "y": [0.0, 4.0]})
+
+
+@pytest.mark.parametrize(("backend", "line", "shape"), [("letsplot", "solid", ""), ("plotnine", "None", "")])
+def test_a_marker_only_series_and_a_line_only_series_have_their_own_legend_glyphs(backend, line, shape):
+    grammar = Grammar(backend)
+    assert grammar.no_line == line and grammar.no_shape == shape
