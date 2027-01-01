@@ -7,6 +7,7 @@ from typing import Any
 import pandas as pd
 
 from pweza.axes import AxisLimits, nice_limits
+from pweza.charts.endlabels import EndLabel, plan_end_labels
 from pweza.charts.preparation import ChartSetup, capitalised, column_title, first_seen, prepare
 from pweza.engines.grammar import Grammar
 from pweza.errors import UnsupportedFeatureError
@@ -33,6 +34,10 @@ class LineSpec:
         points: Names drawn as small hollow markers instead of a line.
         reference: Heights of dotted reference lines.
         limits: Limits and ticks of the vertical axis.
+        labels: Direct labels at the ends of the lines; empty for none.
+        right: The horizontal position that leaves room for the labels, or ``None``.
+        legend: Whether a legend row is drawn.
+        ticks: Horizontal ticks inside the data when labels widen the axis, or empty for the engine's own.
     """
 
     horizontal: str
@@ -46,6 +51,10 @@ class LineSpec:
     points: tuple[str, ...]
     reference: tuple[float, ...]
     limits: AxisLimits
+    labels: tuple[EndLabel, ...] = ()
+    right: Any = None
+    legend: bool = True
+    ticks: tuple[float, ...] = ()
 
 
 def line(
@@ -62,6 +71,8 @@ def line(
     reference: float | Sequence[float] | None = None,
     from_zero: bool = False,
     unit_interval: bool = False,
+    label_ends: bool = False,
+    legend: bool = True,
     colours: Sequence[str] | None = None,
     title: str | None = None,
     xlabel: str | None = None,
@@ -90,6 +101,9 @@ def line(
         reference: Height or heights of dotted reference lines, such as a nominal level or zero.
         from_zero: Start the vertical axis at 0, for an error or a width.
         unit_interval: Fix the vertical axis to 0 to 1, for a rate.
+        label_ends: Name each line at its last point, in ink that reads on the background with a white halo, and leave
+            room for the names on the right. Needs ``by``.
+        legend: Draw the one-row legend under the axis; pass ``False`` when ``label_ends`` names the lines.
         colours: Hex colours in order of first appearance; the palette categories, subject first, when omitted.
         title: The figure title.
         xlabel: The horizontal axis title; the capitalised column name by default, ``""`` to hide it.
@@ -105,11 +119,14 @@ def line(
 
     Raises:
         MissingColumnError: If a named column is not in the frame.
-        UnsupportedFeatureError: If only one of ``lower`` and ``upper`` is given, or a name is not a value of ``by``.
+        UnsupportedFeatureError: If only one of ``lower`` and ``upper`` is given, a name is not a value of ``by``, or
+            ``label_ends`` is asked for without ``by``.
         UnknownChoiceError: If the size, style or engine is not valid.
     """
     if (lower is None) != (upper is None):
         raise UnsupportedFeatureError("a band needs both lower and upper")
+    if label_ends and not by:
+        raise UnsupportedFeatureError("label_ends names the lines of a chart with a grouping column; give by")
     setup = prepare(
         frame,
         {"horizontal": horizontal, "vertical": vertical, "by": by, "lower": lower, "upper": upper},
@@ -123,7 +140,7 @@ def line(
         style=style,
         aspect=aspect,
         kind="line",
-        legend=bool(by),
+        legend=bool(by) and legend,
     )
     names = ordered_names(first_seen(frame[by]) if by else [], subject)
     for group, listed in (("subject", [subject] if subject else []), ("dashed", dashed), ("points", points)):
@@ -134,8 +151,27 @@ def line(
     heights = [frame[vertical]] + ([frame[lower], frame[upper]] if lower and upper else [])
     levels = [reference] if isinstance(reference, int | float) else list(reference or [])
     limits = nice_limits(*heights, levels, from_zero=from_zero, unit_interval=unit_interval)
+    plan = (
+        plan_end_labels(setup, frame, horizontal, vertical, str(by), names, chosen, limits)
+        if label_ends and by
+        else None
+    )
     spec = LineSpec(
-        horizontal, vertical, by, lower, upper, names, chosen, tuple(dashed), tuple(points), tuple(levels), limits
+        horizontal,
+        vertical,
+        by,
+        lower,
+        upper,
+        names,
+        chosen,
+        tuple(dashed),
+        tuple(points),
+        tuple(levels),
+        plan.limits if plan else limits,
+        plan.labels if plan else (),
+        plan.right if plan else None,
+        bool(by) and legend,
+        plan.ticks if plan else (),
     )
     return draw_matplotlib(setup, frame, spec) if setup.backend == "matplotlib" else draw_grammar(setup, frame, spec)
 
@@ -216,7 +252,48 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> Any:
             size=grammar.line_size(style.subject_width),
         )
     plot = plot + grammar.value_axis(spec.limits)
-    return grammar.finish(plot, style, setup.titles, setup.width, setup.height, legend=bool(spec.by))
+    if spec.labels:
+        for component in end_label_layers(grammar, setup, frame, spec):
+            plot = plot + component
+        if spec.ticks:
+            plot = plot + grammar.scale_x_continuous(breaks=list(spec.ticks))
+    return grammar.finish(plot, style, setup.titles, setup.width, setup.height, legend=spec.legend)
+
+
+def end_label_layers(grammar: Grammar, setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> list[Any]:
+    """The text layers of the direct labels, and an invisible point that leaves room for them on the right.
+
+    Args:
+        grammar: The engine adapter.
+        setup: Style, engine, size and titles.
+        frame: The data.
+        spec: What to draw.
+
+    Returns:
+        Layers to add to a plot, one after another.
+    """
+    style = setup.style
+    room = frame.iloc[:1].assign(**{spec.horizontal: spec.right, spec.vertical: spec.limits.bottom})
+    layers = [grammar.geom_blank(grammar.aes(x=spec.horizontal, y=spec.vertical), data=room)]
+    for colour in dict.fromkeys(label.colour for label in spec.labels):
+        shown = pd.DataFrame(
+            [
+                {spec.horizontal: label.x, spec.vertical: label.y, "text": label.text}
+                for label in spec.labels
+                if label.colour == colour
+            ]
+        )
+        layers.append(
+            grammar.end_label(
+                grammar.aes(x=spec.horizontal, y=spec.vertical, label="text"),
+                shown,
+                colour,
+                style.label_size,
+                style.font,
+                style.palette.background,
+            )
+        )
+    return layers
 
 
 def series_layers(grammar: Grammar, setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> list[Any]:
@@ -320,7 +397,9 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> A
             axes.axhline(level, color=style.palette.grey_dark, linestyle=":", linewidth=style.context_width, zorder=1)
         axes.set_ylim(spec.limits.bottom, spec.limits.top)
         axes.set_yticks(list(spec.limits.ticks))
+        if spec.labels:
+            pyplot.end_labels(axes, spec.labels, spec.right, style)
         pyplot.apply_titles(axes, setup.titles, style)
-        if spec.by:
+        if spec.by and spec.legend:
             pyplot.legend_below(axes, len(spec.names))
     return figure

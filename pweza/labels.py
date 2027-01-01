@@ -23,6 +23,7 @@ def capital(value: object) -> object:
     return value if deliberate else value[0].upper() + value[1:]
 
 
+LABEL_OFFSET = 3.0  # points between the last point of a line and its direct label
 CHARACTER_WIDTH = 0.52  # average width of a character, as a share of the font size
 AXIS_SHARE = 0.8  # share of the figure's width or height that the plot area takes
 
