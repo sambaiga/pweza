@@ -180,8 +180,14 @@ def tile_colours(values: pd.Series, anchors: list[str], limits: tuple[float, flo
     return values.map(lambda number: sample(anchors, (number - low) / spread if spread > 0 else 0.0))
 
 
+READABLE_CONTRAST = 4.5  # the contrast of a number with its tile that the WCAG asks of small text
+
+
 def text_colours(tiles: pd.Series, ink: str, light: str) -> pd.Series:
     """The colour of the number on each tile: whichever of ``ink`` and ``light`` contrasts more with the tile.
+
+    A tile of middle lightness may reach a contrast of 4.5 with neither, so the number is then drawn in black or white,
+    whichever contrasts more, rather than in a brand colour that is hard to read.
 
     Args:
         tiles: The colour of each tile.
@@ -195,7 +201,28 @@ def text_colours(tiles: pd.Series, ink: str, light: str) -> pd.Series:
         >>> text_colours(pd.Series(["#FFFFFF", "#000000"]), "#111111", "#FFFFFF").tolist()
         ['#111111', '#FFFFFF']
     """
-    return tiles.map(lambda tile: ink if contrast_ratio(ink, tile) >= contrast_ratio(light, tile) else light)
+    return tiles.map(lambda tile: readable_on(tile, ink, light))
+
+
+def readable_on(tile: str, ink: str, light: str) -> str:
+    """The colour of the number on one tile, falling back to black or white when neither brand colour is readable.
+
+    Args:
+        tile: The colour of the tile.
+        ink: Colour for pale tiles.
+        light: Colour for dark tiles.
+
+    Returns:
+        ``ink`` or ``light`` when it reaches a contrast of 4.5 with the tile, otherwise black or white.
+
+    Examples:
+        >>> readable_on("#808080", "#222222", "#FFFFFF")
+        '#000000'
+    """
+    best = max((ink, light), key=lambda colour: contrast_ratio(colour, tile))
+    if contrast_ratio(best, tile) >= READABLE_CONTRAST:
+        return best
+    return max(("#000000", "#FFFFFF"), key=lambda colour: contrast_ratio(colour, tile))
 
 
 def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: HeatmapSpec) -> Any:

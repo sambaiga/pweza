@@ -1,4 +1,4 @@
-"""Reductions of a table of results to the frame a chart draws: extremes, rescaling within a group, a fold matrix."""
+"""Reductions of a table of results to the frame a chart draws: extremes, rescaling, a fold matrix, correlations."""
 
 from collections.abc import Sequence
 
@@ -173,3 +173,41 @@ def rank_by_condition(
     check_columns(frame, {"condition": condition, "item": item, "value": value})
     ranks = frame.groupby(condition, sort=False)[value].rank(method="first", ascending=lower_is_better)
     return frame.assign(rank=ranks.astype(int))
+
+
+def correlations(frame: pd.DataFrame, columns: Sequence[str], *, method: str = "pearson") -> pd.DataFrame:
+    """The correlation of every pair of columns, one row for each tile of a matrix.
+
+    The frame is ready for :func:`pweza.heatmap` with ``scale="diverging"``, which centres the colours on zero, so a
+    positive and a negative correlation of the same size are equally strong.
+
+    Args:
+        frame: One row for each observation, such as a day.
+        columns: The columns to correlate, in the order of the matrix.
+        method: ``"pearson"``, ``"spearman"`` or ``"kendall"``.
+
+    Returns:
+        One row for each ordered pair with ``row``, ``column`` and ``correlation``, the diagonal equal to one.
+
+    Raises:
+        KeyError: If a column is not in the frame.
+        ValueError: If fewer than two columns are given or ``method`` is not one of the three.
+
+    Examples:
+        >>> values = pd.DataFrame({"a": [1.0, 2.0, 3.0], "b": [2.0, 4.0, 6.0]})
+        >>> correlations(values, ["a", "b"]).round(1)["correlation"].tolist()
+        [1.0, 1.0, 1.0, 1.0]
+    """
+    if len(columns) < 2:
+        raise ValueError("a correlation matrix needs at least two columns")
+    if method not in {"pearson", "spearman", "kendall"}:
+        raise ValueError(f"method must be pearson, spearman or kendall, got {method!r}")
+    matrix = frame[list(columns)].corr(method=method)
+    names = list(columns)
+    return pd.DataFrame(
+        {
+            "row": np.repeat(names, len(names)),
+            "column": np.tile(names, len(names)),
+            "correlation": matrix.to_numpy().ravel(),
+        }
+    )
