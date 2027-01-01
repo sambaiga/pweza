@@ -89,6 +89,7 @@ def line(
     unit_interval: bool = False,
     label_ends: bool = False,
     ticks: Sequence[float] | str | None = None,
+    limits: AxisLimits | None = None,
     uniform: bool = False,
     markers: bool = False,
     legend: bool = True,
@@ -130,6 +131,8 @@ def line(
         ticks: Horizontal tick positions, for example ``range(0, 25, 6)``, or ``"hours"`` for the
             ticks of one day at 0, 6, 12, 18 and 24. Whole-number data gets
             whole-number ticks by default.
+        limits: Limits and ticks of the vertical axis from :func:`pweza.shared_limits`, so that several figures share
+            one scale; computed from the data when omitted.
         uniform: Draw every series at the same light weight, with no subject, for many lines that carry one meaning,
             such as the quantile levels of a day.
         markers: Put a small hollow marker of the line's colour at every point, for a line of a few points such as
@@ -186,7 +189,7 @@ def line(
     heights = [frame[vertical]] + ([frame[lower], frame[upper]] if lower and upper else [])
     marks = annotations(spans, reference, notes)
     levels = list(marks.levels) + [note.y for note in marks.notes]
-    limits = nice_limits(*heights, levels, from_zero=from_zero, unit_interval=unit_interval)
+    limits = limits or nice_limits(*heights, levels, from_zero=from_zero, unit_interval=unit_interval)
     plan = (
         plan_end_labels(setup, frame, horizontal, vertical, str(by), names, chosen, limits)
         if label_ends and by

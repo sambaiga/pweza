@@ -138,6 +138,7 @@ def fan(
     unit: str = "",
     reference: float | Sequence[float] | None = None,
     ticks: Sequence[float] | str | None = None,
+    limits: AxisLimits | None = None,
     spans: Sequence[tuple[float, float]] | None = None,
     notes: Sequence[tuple[float, float, str]] | None = None,
     title: str | None = None,
@@ -167,6 +168,8 @@ def fan(
         unit: The unit written after a ruler's width, such as ``"kW"``.
         reference: Height or heights of dotted reference lines, such as zero.
         ticks: Horizontal tick positions, for example ``range(0, 25, 6)``, or ``"hours"`` for one day.
+        limits: Limits and ticks of the vertical axis from :func:`pweza.shared_limits`; computed from the data when
+            omitted.
         spans: Horizontal ranges to shade behind the bands, each ``(start, end)``, for a window such as a peak.
         notes: Text written on the plot in ink with a halo, each ``(x, y, text)`` at data positions.
         title: The figure title.
@@ -219,8 +222,9 @@ def fan(
     brackets = make_brackets(frame, horizontal, tuple(bands[0]), widths_at, unit)
     heights = [frame[median]] + [frame[column] for pair in bands for column in pair]
     heights += [frame[observed]] if observed else []
-    limits = nice_limits(*heights, levels, [bracket.upper for bracket in brackets])
-    if brackets:
+    fixed = limits
+    limits = fixed or nice_limits(*heights, levels, [bracket.upper for bracket in brackets])
+    if brackets and fixed is None:
         lift = (limits.top - limits.bottom) * 2.5 * LIFT_SHARE
         limits = nice_limits(*heights, levels, [bracket.upper + lift for bracket in brackets])
     x_ticks = resolved if (resolved := resolve_ticks(ticks)) is not None else horizontal_ticks(frame[horizontal])

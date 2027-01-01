@@ -115,6 +115,31 @@ def nice_limits(
     return AxisLimits(round(bottom, 10) + 0.0, round(top, 10) + 0.0, ticks)
 
 
+def shared_limits(
+    *values: np.ndarray | list[float], from_zero: bool = False, unit_interval: bool = False
+) -> AxisLimits:
+    """One set of limits and ticks for several figures, so that their axes can be compared by eye.
+
+    Give the values of every figure that will share the axis; pass the result as ``limits`` to each chart.
+
+    Args:
+        *values: The columns or arrays of all the figures; ``NaN`` is ignored.
+        from_zero: Start the axis at 0, for an error or a width.
+        unit_interval: Fix the axis to 0 to 1, for a rate.
+
+    Returns:
+        The limits and ticks that hold every value.
+
+    Raises:
+        ValueError: If there is no finite value to fit.
+
+    Examples:
+        >>> shared_limits([1.0, 3.0], [2.0, 9.0]).top
+        10.0
+    """
+    return nice_limits(*values, from_zero=from_zero, unit_interval=unit_interval)
+
+
 def integer_ticks(low: float, high: float, intervals: int = INTEGER_TICK_INTERVALS) -> tuple[float, ...]:
     """Whole-number ticks for an axis of counts, slots or years, never a half.
 
