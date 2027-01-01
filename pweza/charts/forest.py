@@ -27,18 +27,18 @@ class ForestSpec:
     Attributes:
         rows: The row names, first row on top.
         colours: The colour of each row, in the same order.
-        reference: Where the reference line is drawn.
+        reference: Where the reference line is drawn, or ``None`` for plain estimates with no reference.
         noise: Half of the grey bar behind each row, or ``None`` for no bar.
         texts: The printed estimate of each row.
-        sides: The names of the side left of the reference and of the side right of it.
+        sides: The names of the side left of the reference and of the side right of it; ``None`` without a reference.
     """
 
     rows: list[str]
     colours: list[str]
-    reference: float
+    reference: float | None
     noise: np.ndarray | None
     texts: list[str]
-    sides: tuple[str, str]
+    sides: tuple[str, str] | None
 
 
 def forest(
@@ -50,7 +50,8 @@ def forest(
     *,
     noise: str | None = None,
     lower_is_better: bool = True,
-    reference: float = 0.0,
+    reference: float | None = 0.0,
+    change: bool = True,
     sort: bool = True,
     decimals: int = 1,
     title: str | None = None,
@@ -78,7 +79,11 @@ def forest(
             leaves that row without a bar.
         lower_is_better: Whether an estimate below the reference is the better side; ``False`` for a score such as
             coverage-width error that should be large.
-        reference: The value of the reference line, zero for a difference.
+        reference: The value of the reference line, zero for a difference; ``None`` draws no line, which needs
+            ``change=False``.
+        change: Whether the estimates are changes from the reference. ``False`` draws plain quantities, such as a
+            quoted life or a rate: every interval is in the subject colour, the two sides are not named and the
+            estimates are printed without a sign; the reference, when given, is a dotted level such as a warranty.
         sort: Order the rows best first, the better side of the reference at the top; first-appearance order when
             ``False``.
         decimals: Digits after the point of the printed estimates.
@@ -94,12 +99,15 @@ def forest(
 
     Raises:
         MissingColumnError: If a named column is not in the frame.
-        ValueError: If a row has an interval with ``low`` above ``high``.
+        ValueError: If a row has an interval with ``low`` above ``high``, ``reference`` is ``None`` for changes,
+        or ``noise`` is given without a reference.
     """
     columns = {"label": label, "estimate": estimate, "low": low, "high": high, "noise": noise}
     check_columns(frame, columns)
     if (frame[low] > frame[high]).any():
         raise ValueError(f"an interval has {low!r} above {high!r}")
+    if reference is None and (change or noise is not None):
+        raise ValueError("changes and noise bars are measured from a reference, so give one")
     rows = frame.sort_values(estimate, ascending=lower_is_better, kind="stable") if sort else frame
     rows = rows.reset_index(drop=True).assign(key=lambda table: table[label].astype(str))
     setup = prepare(
@@ -119,12 +127,17 @@ def forest(
         row_names=rows["key"],
     )
     palette = setup.style.palette
-    better = (rows[high] < reference) if lower_is_better else (rows[low] > reference)
-    worse = (rows[low] > reference) if lower_is_better else (rows[high] < reference)
-    colours = np.where(better, palette.subject, np.where(worse, palette.highlight, palette.grey_dark)).tolist()
+    if not change:
+        colours = [palette.subject] * len(rows)
+        texts = [f"{value:.{decimals}f}" for value in rows[estimate]]
+        sides = None
+    else:
+        better = (rows[high] < reference) if lower_is_better else (rows[low] > reference)
+        worse = (rows[low] > reference) if lower_is_better else (rows[high] < reference)
+        colours = np.where(better, palette.subject, np.where(worse, palette.highlight, palette.grey_dark)).tolist()
+        texts = [signed(value, decimals) for value in rows[estimate]]
+        sides = ("Better", "Worse") if lower_is_better else ("Worse", "Better")
     bars = None if noise is None else rows[noise].to_numpy(dtype=float)
-    texts = [signed(value, decimals) for value in rows[estimate]]
-    sides = ("Better", "Worse") if lower_is_better else ("Worse", "Better")
     spec = ForestSpec(list(rows["key"]), colours, reference, bars, texts, sides)
     draw = draw_matplotlib if setup.backend == "matplotlib" else draw_grammar
     return draw(setup, rows, spec, estimate, low, high)
@@ -162,8 +175,10 @@ def horizontal_limits(rows: pd.DataFrame, spec: ForestSpec, low: str, high: str)
     Returns:
         The lower limit, the upper limit and the ticks.
     """
-    edges = [float(rows[low].min()), float(rows[high].max()), spec.reference]
-    if spec.noise is not None and np.isfinite(spec.noise).any():
+    edges = [float(rows[low].min()), float(rows[high].max())]
+    if spec.reference is not None:
+        edges.append(spec.reference)
+    if spec.reference is not None and spec.noise is not None and np.isfinite(spec.noise).any():
         reach = 2 * float(np.nanmax(spec.noise))
         edges += [spec.reference - reach, spec.reference + reach]
     limits = nice_limits(edges, padding=0.0)
@@ -218,14 +233,15 @@ def draw_grammar(setup: ChartSetup, rows: pd.DataFrame, spec: ForestSpec, estima
             color=palette.wash(palette.grey, 0.5),
             size=grammar.line_size(NOISE_POINTS),
         )
-    ends = pd.DataFrame({"x": [spec.reference], "first": [spec.rows[-1]], "last": [HEADER_ROW]})
-    plot = plot + grammar.geom_segment(
-        grammar.aes(x="x", xend="x", y="first", yend="last"),
-        data=ends,
-        color=palette.ink,
-        linetype="dotted",
-        size=grammar.line_size(style.context_width * 1.2),
-    )
+    if spec.reference is not None:
+        ends = pd.DataFrame({"x": [spec.reference], "first": [spec.rows[-1]], "last": [HEADER_ROW]})
+        plot = plot + grammar.geom_segment(
+            grammar.aes(x="x", xend="x", y="first", yend="last"),
+            data=ends,
+            color=palette.ink,
+            linetype="dotted",
+            size=grammar.line_size(style.context_width * 1.2),
+        )
     plot = plot + grammar.geom_segment(
         grammar.aes(x=low, xend=high, y="key", yend="key", color="colour"),
         data=shown,
@@ -237,22 +253,23 @@ def draw_grammar(setup: ChartSetup, rows: pd.DataFrame, spec: ForestSpec, estima
     plot = plot + grammar.value_label(
         grammar.aes(x="at", y="key", label="text"), shown, palette.ink, style.label_size, style.font, align="right"
     )
-    sides = pd.DataFrame(
-        {
-            "x": [spec.reference - pad, spec.reference + pad],
-            "key": HEADER_ROW,
-            "text": list(spec.sides),
-        }
-    )
-    for part, align in ((sides.iloc[[0]], "right"), (sides.iloc[[1]], "left")):
-        plot = plot + grammar.value_label(
-            grammar.aes(x="x", y="key", label="text"),
-            part,
-            palette.grey_dark,
-            style.label_size,
-            style.font,
-            align=align,
+    if spec.sides is not None and spec.reference is not None:
+        sides = pd.DataFrame(
+            {
+                "x": [spec.reference - pad, spec.reference + pad],
+                "key": HEADER_ROW,
+                "text": list(spec.sides),
+            }
         )
+        for part, align in ((sides.iloc[[0]], "right"), (sides.iloc[[1]], "left")):
+            plot = plot + grammar.value_label(
+                grammar.aes(x="x", y="key", label="text"),
+                part,
+                palette.grey_dark,
+                style.label_size,
+                style.font,
+                align=align,
+            )
     plot = plot + grammar.scale_color_identity()
     plot = plot + grammar.scale_x_continuous(
         limits=(limits[0], limits[1]), breaks=list(limits[2:]), labels=tick_labels(limits)
@@ -297,35 +314,37 @@ def draw_matplotlib(setup: ChartSetup, rows: pd.DataFrame, spec: ForestSpec, est
                         solid_capstyle="butt",
                         zorder=1,
                     )
-        axes.vlines(
-            spec.reference,
-            0 - 0.5,
-            count,
-            color=palette.ink,
-            linestyle=":",
-            linewidth=style.context_width * 1.2,
-            zorder=2,
-        )
+        if spec.reference is not None:
+            axes.vlines(
+                spec.reference,
+                0 - 0.5,
+                count,
+                color=palette.ink,
+                linestyle=":",
+                linewidth=style.context_width * 1.2,
+                zorder=2,
+            )
         axes.hlines(positions, rows[low], rows[high], colors=spec.colours, linewidth=style.second_width, zorder=3)
         axes.scatter(rows[estimate], positions, s=MARKER_POINTS**2, c=spec.colours, zorder=4)
         for position, text in zip(positions, spec.texts, strict=True):
             axes.text(
                 limits[1], float(position), text, ha="right", va="center", fontsize=style.label_size, color=palette.ink
             )
-        names: list[tuple[float, str, Literal["left", "right"]]] = [
-            (-pad, spec.sides[0], "right"),
-            (pad, spec.sides[1], "left"),
-        ]
-        for offset, text, align in names:
-            axes.text(
-                spec.reference + offset,
-                count,
-                text,
-                ha=align,
-                va="center",
-                fontsize=style.label_size,
-                color=palette.grey_dark,
-            )
+        if spec.sides is not None and spec.reference is not None:
+            names: list[tuple[float, str, Literal["left", "right"]]] = [
+                (-pad, spec.sides[0], "right"),
+                (pad, spec.sides[1], "left"),
+            ]
+            for offset, text, align in names:
+                axes.text(
+                    spec.reference + offset,
+                    count,
+                    text,
+                    ha=align,
+                    va="center",
+                    fontsize=style.label_size,
+                    color=palette.grey_dark,
+                )
         axes.set_xlim(limits[0], limits[1])
         axes.set_ylim(-0.6, count + 0.5)
         axes.set_xticks(list(limits[2:]), tick_labels(limits))

@@ -228,15 +228,17 @@ def battery_figures() -> dict[str, object]:
             size=SIZE,
         ),
         "case-battery-value": pw.value_curves(replacement_value(), "ratio", "value", by="rule", size=SIZE),
-        "case-battery-quotes": pw.bar(
+        "case-battery-quotes": pw.forest(
             quoted_life(),
             "prior",
             "life",
-            lower="low",
-            upper="high",
+            "low",
+            "high",
+            change=False,
             reference=1500.0,
-            xlabel="Prior",
-            ylabel="Quoted life, cycles",
+            sort=False,
+            decimals=0,
+            xlabel="Quoted life, cycles",
             size=SIZE,
         ),
     }
