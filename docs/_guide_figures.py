@@ -192,7 +192,7 @@ def swatch_figure(rows: dict[str, list[str]], title: str, size: str = "column"):
                     colour.upper(),
                     ha="center",
                     va="center",
-                    fontsize=style.note_size * 0.85,
+                    fontsize=style.note_size,
                     color=ink,
                 )
             axes.text(
