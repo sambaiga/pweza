@@ -102,7 +102,9 @@ class Grammar:
         """Whether this engine sizes figures and text in pixels (lets-plot) instead of inches and points."""
         return self.backend == "letsplot"
 
-    def end_label(self, mapping: Any, data: Any, colour: str, points: float, font: str, background: str) -> Any:
+    def end_label(
+        self, mapping: Any, data: Any, colour: str, points: float, font: str, background: str, align: str = "left"
+    ) -> Any:
         """A text layer for direct labels, left-aligned and kept legible over lines by a halo of the background.
 
         lets-plot draws its halo option in SVG but fails to export it to PNG, so there the halo is a borderless,
@@ -115,6 +117,7 @@ class Grammar:
             points: Text size in points.
             font: Font family.
             background: The colour of the halo.
+            align: ``"left"`` to start the text at its position, ``"centre"`` to centre it, ``"right"`` to end it there.
 
         Returns:
             A layer to add to a plot.
@@ -131,7 +134,7 @@ class Grammar:
                 label_r=0,
                 size=self.text_size(points),
                 family=font,
-                hjust=0,
+                hjust={"left": 0, "centre": 0.5, "right": 1}[align],
             )
         from matplotlib.patheffects import withStroke
 
@@ -141,7 +144,7 @@ class Grammar:
             color=colour,
             size=self.text_size(points),
             family=font,
-            ha="left",
+            ha={"left": "left", "centre": "center", "right": "right"}[align],
             path_effects=[withStroke(linewidth=PLOTNINE_HALO_WIDTH, foreground=background)],
         )
 

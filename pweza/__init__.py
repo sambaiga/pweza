@@ -8,7 +8,7 @@ never points up the list; ``make layers`` checks it.
 from importlib.metadata import PackageNotFoundError, version
 from typing import Any
 
-from pweza.charts import bar, change_bars, coverage, dumbbell, heatmap, line, pit_ecdf, strip
+from pweza.charts import bar, change_bars, coverage, density, dumbbell, fan, heatmap, line, pit_ecdf, strip
 from pweza.export import save
 from pweza.palette import OCEAN, PWEZA, Palette
 from pweza.settings import current_backend, current_style, reset, use, using
@@ -28,7 +28,9 @@ __all__ = [
     "coverage",
     "current_backend",
     "current_style",
+    "density",
     "dumbbell",
+    "fan",
     "figure_size",
     "flow",
     "flowchart",
