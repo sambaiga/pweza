@@ -10,6 +10,7 @@ from typing import Any
 
 from pweza.axes import shared_limits
 from pweza.charts import (
+    acf,
     bar,
     change_bars,
     coverage,
@@ -43,6 +44,7 @@ __all__ = [
     "Palette",
     "Style",
     "__version__",
+    "acf",
     "bar",
     "canvas",
     "change_bars",

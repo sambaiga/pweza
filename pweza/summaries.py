@@ -1,5 +1,8 @@
 """Reductions of a table of results to the frame a chart draws: extremes, rescaling within a group, a fold matrix."""
 
+from collections.abc import Sequence
+
+import numpy as np
 import pandas as pd
 
 MEAN_NAME = "Mean"  # the name of the column that closes a matrix of folds
@@ -105,3 +108,35 @@ def with_mean(frame: pd.DataFrame, row: str, column: str, value: str, *, target:
     long[column] = pd.Categorical(long[column], categories=list(wide.columns), ordered=True)
     ordered = long.sort_values([row, column], kind="stable")
     return ordered.astype({row: str, column: str}).reset_index(drop=True)
+
+
+def autocorrelation(values: Sequence[float] | pd.Series | np.ndarray, max_lag: int) -> pd.DataFrame:
+    """The sample autocorrelation of a series at lags 0 to ``max_lag``, ready for :func:`pweza.acf`.
+
+    The series is centred on its mean and each lag is the sum of products divided by the sum of squares, the usual
+    biased estimator, which keeps the values within -1 and 1.
+
+    Args:
+        values: The series, at a regular step.
+        max_lag: The largest lag, below the length of the series.
+
+    Returns:
+        A frame with the columns ``lag`` and ``acf``.
+
+    Raises:
+        ValueError: If ``max_lag`` is not between 1 and one less than the length, or the series is constant.
+
+    Examples:
+        >>> autocorrelation([1.0, 2.0, 3.0, 4.0], 1)["acf"].round(2).tolist()
+        [1.0, 0.25]
+    """
+    series = np.asarray(values, dtype=float)
+    series = series[np.isfinite(series)]
+    if not 1 <= max_lag < len(series):
+        raise ValueError(f"max_lag must be between 1 and {len(series) - 1}, got {max_lag}")
+    centred = series - series.mean()
+    total = float(centred @ centred)
+    if total == 0.0:
+        raise ValueError("the autocorrelation of a constant series is undefined")
+    correlation = [float(centred[: len(centred) - lag] @ centred[lag:]) / total for lag in range(max_lag + 1)]
+    return pd.DataFrame({"lag": np.arange(max_lag + 1), "acf": correlation})
