@@ -3,8 +3,8 @@
 from pathlib import Path
 
 from _alt import alt_for, alt_texts
+from _backtest_figures import effects, fold_windows, reliability_curves
 from _forecast_figures import forecast_day, level_errors
-from _study_figures import effects, fold_windows, reliability_curves
 import numpy as np
 import pandas as pd
 

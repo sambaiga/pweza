@@ -22,7 +22,7 @@ def all_diagrams() -> dict[str, object]:
     Returns:
         Figure name to figure.
     """
-    return {**_diagram_figures.workflow_diagrams(), **_diagram_figures.study_diagrams()}
+    return {**_diagram_figures.workflow_diagrams(), **_diagram_figures.screening_diagrams()}
 
 
 def test_every_diagram_of_the_examples_page_is_drawn():

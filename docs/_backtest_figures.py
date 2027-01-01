@@ -1,4 +1,4 @@
-"""The figures of the study examples: the diagnostics of a backtest of probabilistic forecasters, and a slide."""
+"""The figures of the backtest examples: the diagnostics of a backtest of probabilistic forecasters, and a slide."""
 
 import numpy as np
 import pandas as pd
@@ -129,7 +129,7 @@ def interval_table() -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["method", "level", "coverage", "width"])
 
 
-def study_figures() -> dict[str, object]:
+def backtest_figures() -> dict[str, object]:
     """The figures of the backtest diagnostics example.
 
     Returns:
@@ -140,8 +140,8 @@ def study_figures() -> dict[str, object]:
     best = extremes(scores, "method", "winkler")
     palette = pw.preset("ocean").palette
     return {
-        "study-folds": pw.folds(fold_windows(), "fold", "part", "start", "end", size="half"),
-        "study-matrix": pw.heatmap(
+        "folds-backtest": pw.folds(fold_windows(), "fold", "part", "start", "end", size="half"),
+        "heatmap-coverage": pw.heatmap(
             with_mean(fold_coverage(), "method", "fold", "coverage", target=0.9),
             "fold",
             "method",
@@ -152,8 +152,8 @@ def study_figures() -> dict[str, object]:
             ylabel="",
             size="two_thirds",
         ),
-        "study-dumbbell": pw.dumbbell(best, "method", "worst", "best", xlabel="Daily Winkler score", size="half"),
-        "study-rescaled": pw.bar(
+        "dumbbell-extremes": pw.dumbbell(best, "method", "worst", "best", xlabel="Daily Winkler score", size="half"),
+        "bar-rescaled": pw.bar(
             summary,
             "dataset",
             "rescaled",
@@ -162,7 +162,7 @@ def study_figures() -> dict[str, object]:
             ylabel="Rescaled score, 1 is best",
             size="two_thirds",
         ),
-        "study-forest": pw.forest(
+        "forest-effects": pw.forest(
             effects(),
             "method",
             "change",
@@ -172,10 +172,10 @@ def study_figures() -> dict[str, object]:
             xlabel="Change in Winkler score, %",
             size="half",
         ),
-        "study-reliability": pw.reliability(
+        "reliability-curves": pw.reliability(
             reliability_curves(), "level", "observed", by="forecast", xlabel="Nominal quantile level", size="half"
         ),
-        "study-tradeoff": pw.coverage_width(
+        "coverage-width-tradeoff": pw.coverage_width(
             interval_table(), "width", "coverage", "level", "method", xlabel="Normalised width", size="half"
         ),
     }

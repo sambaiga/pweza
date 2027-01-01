@@ -3,12 +3,12 @@
 from pathlib import Path
 
 from _alt import alt_for, alt_texts
+from _backtest_figures import backtest_figures, slide_figures
 from _calibration_figures import calibration_figures as onset_calibration_figures
-from _case_figures import case_figures
-from _diagram_figures import concept_diagrams, study_diagrams, workflow_diagrams
+from _diagram_figures import concept_diagrams, screening_diagrams, workflow_diagrams
 from _forecast_figures import forecast_figures
 from _gallery import feeder_day, skill_change, skill_matrix
-from _study_figures import slide_figures, study_figures
+from _simulated_figures import simulated_figures
 from matplotlib.patches import Rectangle
 import numpy as np
 import pandas as pd
@@ -389,12 +389,12 @@ def write_guide_figures(target: Path) -> None:
         calibration_figures,
         change_figures,
         forecast_figures,
-        study_figures,
-        case_figures,
+        backtest_figures,
+        simulated_figures,
         onset_calibration_figures,
         slide_figures,
         workflow_diagrams,
-        study_diagrams,
+        screening_diagrams,
         concept_diagrams,
         palette_figures,
         preset_figures,

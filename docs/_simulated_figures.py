@@ -1,4 +1,4 @@
-"""The figures of the case examples: grouping and anomalies, the end of life of a battery, a planting date.
+"""The figures of the simulated examples: grouping and anomalies, the end of life of a battery, a planting date.
 
 Every data set is simulated for the documentation, with the shape of the real case it stands for.
 """
@@ -176,7 +176,7 @@ def group_figures() -> dict[str, object]:
     """
     p_values = household_p_values()
     return {
-        "case-group-index": pw.line(
+        "group-index": pw.line(
             group_selection(),
             "groups",
             "silhouette",
@@ -186,13 +186,13 @@ def group_figures() -> dict[str, object]:
             ylabel="Silhouette index",
             size=SIZE,
         ),
-        "case-group-pvalues": pw.histogram(
+        "pvalue-histogram": pw.histogram(
             p_values, "p_value", bins=20, expected="uniform", xlabel="P-value of the household", size=SIZE
         ),
-        "case-group-flags": pw.bar(
+        "flag-counts": pw.bar(
             flagged_households(p_values["p_value"]), "rule", "flagged", ylabel="Households flagged", size=SIZE
         ),
-        "case-group-detection": pw.line(
+        "detection-curves": pw.line(
             detection_curves(),
             "size",
             "detected",
@@ -212,7 +212,7 @@ def battery_figures() -> dict[str, object]:
         Figure name to figure.
     """
     return {
-        "case-battery-survival": pw.line(
+        "survival-curve": pw.line(
             survival_curves(),
             "cycles",
             "survival",
@@ -227,8 +227,8 @@ def battery_figures() -> dict[str, object]:
             ylabel="Chance of survival",
             size=SIZE,
         ),
-        "case-battery-value": pw.value_curves(replacement_value(), "ratio", "value", by="rule", size=SIZE),
-        "case-battery-quotes": pw.forest(
+        "value-curves-ratio": pw.value_curves(replacement_value(), "ratio", "value", by="rule", size=SIZE),
+        "forest-quoted-life": pw.forest(
             quoted_life(),
             "prior",
             "life",
@@ -253,8 +253,8 @@ def planting_figures() -> dict[str, object]:
     loss = planting_loss()
     best = loss.loc[loss["loss"].idxmin()]
     return {
-        "case-rains-onset": pw.strip(onset_days(), "zone", "onset", ylabel="Onset, day of year", size=SIZE),
-        "case-rains-loss": pw.line(
+        "onset-strip": pw.strip(onset_days(), "zone", "onset", ylabel="Onset, day of year", size=SIZE),
+        "loss-curve": pw.line(
             loss,
             "day",
             "loss",
@@ -264,7 +264,7 @@ def planting_figures() -> dict[str, object]:
             ylabel="Expected loss",
             size=SIZE,
         ),
-        "case-rains-skill": pw.line(
+        "skill-lines": pw.line(
             brier_skill(),
             "lead",
             "skill",
@@ -277,7 +277,7 @@ def planting_figures() -> dict[str, object]:
             ylabel="Brier skill",
             size=SIZE,
         ),
-        "case-rains-dipole": pw.scatter(
+        "dipole-scatter": pw.scatter(
             dipole_seasons(),
             "dipole",
             "delay",
@@ -289,8 +289,8 @@ def planting_figures() -> dict[str, object]:
     }
 
 
-def case_figures() -> dict[str, object]:
-    """Every figure of the three case pages.
+def simulated_figures() -> dict[str, object]:
+    """Every figure of the simulated examples.
 
     Returns:
         Figure name to figure.

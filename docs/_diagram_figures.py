@@ -1,4 +1,4 @@
-"""Block diagrams for the documentation examples, rebuilt from diagrams of a course, a review and a study."""
+"""Block diagrams for the documentation examples, of a workflow, a split, a gate, a screening and a procedure."""
 
 import pweza as pw
 from pweza.diagrams import Input, Node, Site, Stage, Step, Term
@@ -51,8 +51,8 @@ def workflow_diagrams() -> dict[str, object]:
     }
 
 
-def study_diagrams() -> dict[str, object]:
-    """Diagrams of how a review screens its records and how a study chooses a number of groups.
+def screening_diagrams() -> dict[str, object]:
+    """Diagrams of how a review screens its records and how a number of groups is chosen.
 
     Returns:
         Figure name to figure.
