@@ -29,4 +29,5 @@ results/
 # Sphinx
 docs/_build/
 docs/_static/gallery/
+docs/_static/guide/
 .jupyter_cache/
