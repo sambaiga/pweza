@@ -72,7 +72,7 @@ Three things are stated rather than hidden. `ink` and `support` are roles, not h
 and support a pale secondary fill (contrast 2.2:1 and 1.8:1 on white), so wherever either carries identity the
 chart names it directly or prints its values. The `pweza` brand teal has chroma 0.094, just under the floor, and is
 kept because it is the logo colour. The danger colour is `#A31515`, not the brand red `#DC2626`, because the brand
-red sat 9 units from the highlight orange and collapsed onto it under deuteranopia. 
+red sat 9 units from the highlight orange and collapsed onto it under deuteranopia.
 
 ### The night palette
 
