@@ -6,7 +6,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from pweza.axes import AxisLimits, nice_limits
+from pweza.axes import AxisLimits, horizontal_ticks, nice_limits
 from pweza.charts.preparation import ChartSetup, capitalised
 from pweza.labels import CHARACTER_WIDTH, LABEL_OFFSET
 from pweza.palette import Palette
@@ -218,7 +218,6 @@ def plan_end_labels(
             break
         limits = nice_limits([limits.bottom, limits.top], heights)
     right = right_edge(frame, horizontal, room_share([label.text for label in labels], plot_width, points))
-    low, high = frame[horizontal].min(), frame[horizontal].max()
     numeric = pd.api.types.is_numeric_dtype(frame[horizontal])
-    ticks = tuple(tick for tick in nice_limits([low, high]).ticks if low <= tick <= high) if numeric else ()
+    ticks = horizontal_ticks(frame[horizontal]) if numeric else ()
     return EndLabelPlan(tuple(labels), limits, right, ticks)

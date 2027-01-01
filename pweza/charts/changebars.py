@@ -10,9 +10,11 @@ from pweza.charts.preparation import ChartSetup, capitalised, check_columns, pre
 from pweza.engines.grammar import Grammar
 from pweza.style import Style
 
+HEADER_ROW = " "  # the empty row above the bars that holds the name of the reference
 MINUS = "\u2212"
 ROW_HEIGHT = 0.3  # inches of plotting area for each row
 MINIMUM_HEIGHT = 1.2
+EMPTY_SIDE_PADDING = 0.12  # the same, on a side with no bar, for the zero label
 LABEL_PADDING = 0.3  # share of the range of the changes left beyond each end for the printed value
 BAR_POINTS = 7.0  # thickness of a bar, in points
 SUBJECT_BAR_POINTS = 9.0
@@ -30,6 +32,8 @@ class ChangeSpec:
         weights: The bar thickness in points of each row, in order.
         text: The printed value of each row, in order.
         limits: The axis limits and ticks.
+        header: The text above the zero line naming the reference, or ``None`` when the axis is drawn.
+        axis: Whether the horizontal axis is drawn.
     """
 
     label: str
@@ -39,6 +43,8 @@ class ChangeSpec:
     weights: list[float]
     text: list[str]
     limits: AxisLimits
+    header: str | None
+    axis: bool
 
 
 def percent(value: float) -> str:
@@ -48,16 +54,16 @@ def percent(value: float) -> str:
         value: The fraction; ``0.123`` is 12.3 %.
 
     Returns:
-        The text, with no decimals from 10 % up and one below.
+        The text, in whole percent from 1 % up and with one decimal below.
 
     Examples:
-        >>> percent(-0.123), percent(0.04), percent(0.0)
-        ('\u221212%', '+4.0%', '0%')
+        >>> percent(-0.123), percent(0.04), percent(0.004), percent(0.0)
+        ('\u221212%', '+4%', '+0.4%', '0%')
     """
     points = value * 100
     if abs(points) < 0.05:
         return "0%"
-    digits = 0 if abs(points) >= 10 else 1
+    digits = 0 if abs(points) >= 1 else 1
     text = f"{abs(points):.{digits}f}%"
     return f"{MINUS if points < 0 else '+'}{text}"
 
@@ -86,6 +92,7 @@ def change_bars(
     subject: str | None = None,
     lower_is_better: bool = True,
     reference: str = "the reference",
+    axis: bool = False,
     title: str | None = None,
     xlabel: str | None = None,
     size: str | float = "column",
@@ -97,7 +104,8 @@ def change_bars(
 
     Zero is the reference. A bar on the worse side of zero is drawn in the highlight colour, so a model that is no
     better than the reference is seen at once; the subject is drawn in the subject colour and a little thicker, and
-    every other bar in grey. The value is printed at the bar end, so the axis needs no reading.
+    every other bar in grey. The value is printed at the bar end, so the axis needs no reading and is left out unless
+    asked for; the room beyond an end is kept only on the side that has a bar.
 
     Args:
         frame: One row for each model or method.
@@ -106,7 +114,9 @@ def change_bars(
         subject: The row to emphasise, such as the proposed method; none when omitted.
         lower_is_better: Whether a lower value of the measure is better, as for an error; when ``False`` a positive
             change is the good one.
-        reference: The name of the reference, used in the axis title.
+        reference: The name of the reference, written above the zero line, or in the axis title when ``axis`` is set.
+        axis: Whether to draw the horizontal axis with its ticks and title. The printed values make it unnecessary, so
+            it is left out by default.
         title: The figure title.
         xlabel: The horizontal axis title; "Change against <reference>" when omitted, ``""`` to hide it.
         size: A size name or a fraction of the text width.
@@ -129,7 +139,7 @@ def change_bars(
         frame,
         {"label": label, "change": change},
         title=title,
-        xlabel=xlabel,
+        xlabel=xlabel if axis else "",
         ylabel="",
         default_horizontal=f"Change against {reference}",
         default_vertical="",
@@ -138,7 +148,7 @@ def change_bars(
         style=style,
         kind="cloud",
         aspect=aspect,
-        plot_height=None if aspect else max(len(ordered) * ROW_HEIGHT, MINIMUM_HEIGHT),
+        plot_height=None if aspect else max((len(ordered) + (0 if axis else 1)) * ROW_HEIGHT, MINIMUM_HEIGHT),
     )
     palette = setup.style.palette
     worse = ordered[change] > 0 if lower_is_better else ordered[change] < 0
@@ -148,10 +158,20 @@ def change_bars(
     ]
     weights = [SUBJECT_BAR_POINTS if row == subject else BAR_POINTS for row in ordered["key"]]
     low, high = min(float(ordered[change].min()), 0.0), max(float(ordered[change].max()), 0.0)
-    room = max(high - low, 1e-9) * LABEL_PADDING  # beyond each end, for the printed value
-    limits = nice_limits([low - room, high + room, 0.0], padding=0.0)
+    span = max(high - low, 1e-9)
+    room_low = span * (LABEL_PADDING if low < 0 else EMPTY_SIDE_PADDING)  # beyond each end, for the printed value
+    room_high = span * (LABEL_PADDING if high > 0 else EMPTY_SIDE_PADDING)
+    limits = nice_limits([low - room_low, high + room_high, 0.0], padding=0.0)
     spec = ChangeSpec(
-        label, change, list(ordered["key"]), colours, weights, [percent(value) for value in ordered[change]], limits
+        label,
+        change,
+        list(ordered["key"]),
+        colours,
+        weights,
+        [percent(value) for value in ordered[change]],
+        limits,
+        None if axis else capitalised([reference])[0],
+        axis,
     )
     drawn = ordered.reset_index(drop=True)
     return draw_matplotlib(setup, drawn, spec) if setup.backend == "matplotlib" else draw_grammar(setup, drawn, spec)
@@ -179,7 +199,9 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: ChangeSpec) -> An
         end=frame[spec.change] + [(-1 if value < 0 else 1) * 0.015 * spec.limits.top for value in frame[spec.change]],
     )
     bars = grammar.aes(x="zero", xend=spec.change, y="key", yend="key", color="colour", size="weight")
-    plot = grammar.ggplot() + grammar.geom_vline(xintercept=0.0, color=palette.ink, size=grammar.line_size(0.6))
+    axis_line = pd.DataFrame({"zero": [0.0], "first": [spec.rows[0]], "last": [spec.rows[-1]]})
+    zero = grammar.aes(x="zero", xend="zero", y="first", yend="last")
+    plot = grammar.ggplot() + grammar.geom_segment(zero, data=axis_line, color=palette.ink, size=grammar.line_size(0.6))
     plot = plot + grammar.geom_segment(bars, data=shown)
     font, points = setup.style.font, setup.style.label_size
     for side, align in ((True, "right"), (False, "left")):
@@ -187,13 +209,20 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: ChangeSpec) -> An
         if len(part):
             mapping = grammar.aes(x="end", y="key", label="text")
             plot = plot + grammar.value_label(mapping, part, palette.ink, points, font, align=align)
+    rows, names = spec.rows[::-1], capitalised(spec.rows[::-1])
+    if spec.header is not None:
+        header = pd.DataFrame({"zero": [0.0], "key": [HEADER_ROW], "text": [spec.header]})
+        plot = plot + grammar.value_label(
+            grammar.aes(x="zero", y="key", label="text"), header, palette.grey_dark, points, font, align="centre"
+        )
+        rows, names = [*rows, HEADER_ROW], [*names, ""]
     plot = plot + grammar.scale_color_identity() + grammar.scale_size_identity()
     plot = plot + grammar.scale_x_continuous(
         limits=(spec.limits.bottom, spec.limits.top),
-        breaks=list(spec.limits.ticks),
-        labels=[tick_text(tick) for tick in spec.limits.ticks],
+        breaks=list(spec.limits.ticks) if spec.axis else [],
+        labels=[tick_text(tick) for tick in spec.limits.ticks] if spec.axis else [],
     )
-    plot = plot + grammar.scale_y_discrete(limits=spec.rows[::-1], labels=capitalised(spec.rows[::-1]))
+    plot = plot + grammar.scale_y_discrete(limits=rows, labels=names)
     return grammar.finish(plot, setup.style, setup.titles, setup.width, setup.height, legend=False)
 
 
@@ -217,7 +246,9 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: ChangeSpec) ->
         row_points = setup.height / max(len(spec.rows), 1) * 72 * 0.4
         heights = [min(weight, row_points * 1.3) / row_points * 0.5 for weight in spec.weights]
         axes.barh(positions, values, height=heights, color=spec.colours, zorder=2)
-        axes.axvline(0.0, color=palette.ink, linewidth=setup.style.context_width * 1.2, zorder=3)
+        axes.vlines(
+            0.0, -0.45, len(spec.rows) - 0.55, color=palette.ink, linewidth=setup.style.context_width * 1.2, zorder=3
+        )
         pad = 0.015 * spec.limits.top
         for position, value, text in zip(positions, values, spec.text, strict=True):
             axes.text(
@@ -230,8 +261,22 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: ChangeSpec) ->
                 color=palette.ink,
             )
         axes.set_xlim(spec.limits.bottom, spec.limits.top)
-        axes.set_xticks(list(spec.limits.ticks), [tick_text(tick) for tick in spec.limits.ticks])
+        if spec.axis:
+            axes.set_xticks(list(spec.limits.ticks), [tick_text(tick) for tick in spec.limits.ticks])
+        else:
+            axes.set_xticks([])
         axes.set_yticks(positions, capitalised(spec.rows))
-        axes.set_ylim(-0.6, len(spec.rows) - 0.4)
+        top = len(spec.rows) + (0 if spec.header is None else 1)
+        if spec.header is not None:
+            axes.text(
+                0.0,
+                len(spec.rows),
+                spec.header,
+                ha="center",
+                va="center",
+                fontsize=setup.style.label_size,
+                color=palette.grey_dark,
+            )
+        axes.set_ylim(-0.6, top - 0.4)
         pyplot.apply_titles(axes, setup.titles, setup.style)
     return figure
