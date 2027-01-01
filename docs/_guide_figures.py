@@ -4,6 +4,7 @@ from pathlib import Path
 
 from _forecast_figures import forecast_figures
 from _gallery import feeder_day, skill_change, skill_matrix
+from _study_figures import slide_figures, study_figures
 from matplotlib.patches import Rectangle
 import numpy as np
 import pandas as pd
@@ -384,6 +385,8 @@ def write_guide_figures(target: Path) -> None:
         calibration_figures,
         change_figures,
         forecast_figures,
+        study_figures,
+        slide_figures,
         palette_figures,
         preset_figures,
     )

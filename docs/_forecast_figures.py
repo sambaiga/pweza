@@ -26,6 +26,22 @@ def forecast_day() -> pd.DataFrame:
     return frame
 
 
+def level_errors() -> pd.DataFrame:
+    """Forecast errors at four levels of the low-voltage grid: the higher the level, the smaller the spread.
+
+    Returns:
+        One row per error, with ``error`` in kW and ``level``.
+    """
+    generator = np.random.default_rng(4)
+    spreads = {"household": (0.4, 1.0), "feeder": (0.1, 0.5), "transformer": (-0.05, 0.3), "substation": (0.02, 0.15)}
+    return pd.concat(
+        [
+            pd.DataFrame({"error": generator.normal(centre, spread, 400), "level": name})
+            for name, (centre, spread) in spreads.items()
+        ]
+    )
+
+
 def sky_samples() -> pd.DataFrame:
     """Net load at 14:00 on clear and on cloudy days of a substation with solar generation.
 
@@ -182,6 +198,9 @@ def forecast_figures() -> dict[str, object]:
         ),
         "forecast-density": pw.density(
             sky_samples(), "load", by="sky", unit="kW", xlabel="Net load at 14:00, kW", size="half"
+        ),
+        "forecast-ridgeline": pw.ridgeline(
+            level_errors(), "error", "level", band=(-0.5, 0.5), xlabel="Forecast error, kW", size="half"
         ),
         "forecast-heads": pw.change_bars(
             heads,

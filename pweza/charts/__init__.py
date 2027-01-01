@@ -6,21 +6,31 @@ from pweza.charts.density import density
 from pweza.charts.diagnostics import coverage, pit_ecdf
 from pweza.charts.dumbbell import dumbbell
 from pweza.charts.fan import fan
+from pweza.charts.folds import folds
+from pweza.charts.forest import forest
 from pweza.charts.heatmap import heatmap
 from pweza.charts.line import line
+from pweza.charts.reliability import reliability
+from pweza.charts.ridgeline import ridgeline
 from pweza.charts.significance import significance
 from pweza.charts.strip import strip
+from pweza.charts.tradeoff import coverage_width
 
 __all__ = [
     "bar",
     "change_bars",
     "coverage",
+    "coverage_width",
     "density",
     "dumbbell",
     "fan",
+    "folds",
+    "forest",
     "heatmap",
     "line",
     "pit_ecdf",
+    "reliability",
+    "ridgeline",
     "significance",
     "strip",
 ]

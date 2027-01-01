@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+from _forecast_figures import forecast_day, level_errors
+from _study_figures import effects, fold_windows, reliability_curves
 import numpy as np
 import pandas as pd
 
@@ -186,6 +188,34 @@ def charts(backend: str) -> dict[str, object]:
             xlabel="",
             backend=backend,
         ),
+        "fan": pw.fan(
+            forecast_day(),
+            "hour",
+            "median",
+            bands=[("lower_10", "upper_10"), ("lower_25", "upper_25"), ("lower_40", "upper_40")],
+            observed="observed",
+            ticks="hours",
+            xlabel="Hour of the day",
+            ylabel="Net load (kW)",
+            backend=backend,
+        ),
+        "ridgeline": pw.ridgeline(
+            level_errors(), "error", "level", band=(-0.5, 0.5), xlabel="Forecast error (kW)", backend=backend
+        ),
+        "forest": pw.forest(
+            effects(),
+            "method",
+            "change",
+            "low",
+            "high",
+            noise="noise",
+            xlabel="Change in Winkler score (%)",
+            backend=backend,
+        ),
+        "reliability": pw.reliability(
+            reliability_curves(), "level", "observed", by="forecast", xlabel="Nominal quantile level", backend=backend
+        ),
+        "folds": pw.folds(fold_windows(), "fold", "part", "start", "end", backend=backend),
     }
 
 
