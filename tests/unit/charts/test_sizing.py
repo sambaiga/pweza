@@ -49,3 +49,27 @@ def test_a_missing_column_is_reported_by_name_before_the_height_is_computed(name
             pw.heatmap(frame, "nope", "b", "v", backend="matplotlib")
         else:
             pw.dumbbell(frame, "nope", "v", "v", backend="matplotlib")
+
+
+def plot_area_aspect(path) -> float:
+    """Width over height of the plotting area, read from the longest horizontal and vertical axis lines of a PNG."""
+    import numpy as np
+    from PIL import Image
+
+    dark = np.asarray(Image.open(path).convert("L")) < 235
+    return float(dark.sum(axis=1).max() / dark.sum(axis=0).max())
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    ("backend", "tolerance"), [("matplotlib", 0.02), ("letsplot", 0.06), ("plotnine", 0.15)], ids=str
+)
+@pytest.mark.parametrize("options", [{}, {"by": "series"}, {"by": "series", "title": "Title"}], ids=str)
+def test_the_plotting_area_keeps_the_aspect_of_the_style_on_every_engine(backend, tolerance, options, tmp_path):
+    hours = list(range(24))
+    frame = pd.DataFrame(
+        {"hour": hours * 2, "load": [2 + h / 24 for h in hours] * 2, "series": ["a"] * 24 + ["b"] * 24}
+    )
+    figure = pw.line(frame, "hour", "load", size="half", backend=backend, **options)
+    measured = plot_area_aspect(pw.save(figure, tmp_path / "chart.png"))
+    assert measured == pytest.approx(BOOK_STYLE.aspect_of("line"), rel=tolerance)
