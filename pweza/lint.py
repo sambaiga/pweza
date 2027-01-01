@@ -2,8 +2,8 @@
 
 The rules are those the documentation states: text of at least 7 pt at the printed size, text contrast of at least
 4.5:1 and mark contrast of at least 3:1 on the background, and a text alternative in every SVG file. ``save`` runs the
-style and figure checks and warns about what it finds; ``python -m pweza.lint folder`` checks the alternative text of
-every SVG file in a folder and exits with 1 when one is missing.
+style and figure checks and warns about what it finds; ``python -m pweza.lint folder ...`` checks the alternative
+text of every SVG file in the folders and exits with 1 when one is missing.
 """
 
 from collections.abc import Sequence
@@ -136,19 +136,19 @@ def check_folder(folder: str | Path) -> dict[str, list[Finding]]:
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
-    """Check the SVG files of a folder and print what is missing.
+    """Check the SVG files of folders and print what is missing.
 
     Args:
-        arguments: The command line without the program name; ``sys.argv`` when omitted.
+        arguments: The folders to check, as on the command line without the program name; ``sys.argv`` when omitted.
 
     Returns:
         0 when every file passes, 1 otherwise.
     """
     given = list(sys.argv[1:] if arguments is None else arguments)
-    if len(given) != 1:
-        sys.stderr.write("usage: python -m pweza.lint FOLDER\n")
+    if not given:
+        sys.stderr.write("usage: python -m pweza.lint FOLDER [FOLDER ...]\n")
         return 2
-    found = check_folder(given[0])
+    found = {f"{folder}/{name}": findings for folder in given for name, findings in check_folder(folder).items()}
     for name, findings in found.items():
         for finding in findings:
             sys.stdout.write(f"{name}: {finding.rule}: {finding.message}\n")
