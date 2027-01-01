@@ -1,5 +1,6 @@
 """Tests of the heatmap: its colour scales, the symmetric limits and the contrast of each printed number."""
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -93,3 +94,46 @@ def test_the_numbers_are_set_at_the_label_size_of_the_style(signed):
 def test_an_unknown_scale_is_refused_before_drawing(signed):
     with pytest.raises(UnknownChoiceError, match="colour scale"):
         pw.heatmap(signed, "horizon", "model", "change", scale="rainbow", backend="matplotlib")
+
+
+QUALITY_PRESETS = ["ocean", "night", "pweza", "journal"]
+SCALES = ["sequential", "diverging", "worst_best", "coverage"]
+GREYSCALE_GAP = 20.0  # lightness points between the two ends of a signed scale, for a greyscale print
+
+
+def tile_samples(preset: str, scale: str) -> list[str]:
+    from pweza.colour import sample
+
+    anchors = pw.preset(preset).palette.scale(scale)
+    return [sample(anchors, share) for share in np.linspace(0.0, 1.0, 21)]
+
+
+@pytest.mark.parametrize("scale", SCALES)
+@pytest.mark.parametrize("preset", QUALITY_PRESETS)
+def test_the_number_on_every_tile_of_every_scale_reaches_the_contrast_for_small_text(preset, scale):
+    from pweza.charts.heatmap import READABLE_CONTRAST, readable_on
+    from pweza.colour import contrast_ratio
+
+    palette = pw.preset(preset).palette
+    for tile in tile_samples(preset, scale):
+        text = readable_on(tile, palette.ink, palette.background)
+        assert contrast_ratio(text, tile) >= READABLE_CONTRAST, (tile, text)
+
+
+@pytest.mark.parametrize("scale", ["diverging", "coverage"])
+@pytest.mark.parametrize("preset", QUALITY_PRESETS)
+def test_the_two_ends_of_a_signed_scale_stay_apart_under_every_colour_vision_deficiency(preset, scale):
+    from pweza.colour import colour_distance
+
+    ends = tile_samples(preset, scale)
+    for deficiency in ("protanopia", "deuteranopia", "tritanopia"):
+        assert colour_distance(ends[0], ends[-1], deficiency) >= 15.0, deficiency
+
+
+@pytest.mark.parametrize("scale", ["diverging", "coverage"])
+@pytest.mark.parametrize("preset", ["ocean", "pweza", "journal"])
+def test_the_two_ends_of_a_signed_scale_differ_in_lightness_for_a_greyscale_print(preset, scale):
+    from pweza.colour import lightness
+
+    ends = tile_samples(preset, scale)
+    assert abs(lightness(ends[0]) - lightness(ends[-1])) >= GREYSCALE_GAP

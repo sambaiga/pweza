@@ -6,7 +6,7 @@ from itertools import pairwise
 import pytest
 
 from pweza import OCEAN, PWEZA
-from pweza.colour import contrast_ratio, smallest_distance
+from pweza.colour import contrast_ratio, lightness, smallest_distance
 from pweza.errors import UnknownChoiceError
 
 pytestmark = pytest.mark.unit
@@ -112,11 +112,15 @@ def test_the_sequential_scale_runs_from_a_pale_subject_to_the_subject():
 
 
 def test_the_diverging_scale_passes_through_the_background_between_subject_and_highlight():
-    assert OCEAN.scale("diverging") == [OCEAN.subject, OCEAN.background, OCEAN.highlight]
+    low, middle, high = OCEAN.scale("diverging")
+    assert middle == OCEAN.background and high == OCEAN.highlight
+    assert lightness(low) < lightness(OCEAN.subject)  # a deeper shade of the subject
 
 
 def test_the_coverage_scale_marks_under_coverage_with_the_danger_colour_and_the_nominal_level_white():
-    assert OCEAN.scale("coverage") == [OCEAN.danger, OCEAN.background, OCEAN.subject]
+    low, middle, high = OCEAN.scale("coverage")
+    assert low == OCEAN.danger and middle == OCEAN.background
+    assert lightness(high) > lightness(OCEAN.subject)  # a lighter wash of the subject
 
 
 def test_the_worst_best_scale_ends_in_the_subject_and_starts_in_a_pale_highlight():

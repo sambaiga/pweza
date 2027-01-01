@@ -18,6 +18,9 @@ from pweza.colour.convert import hex_to_rgb, rgb_to_hex
 from pweza.errors import UnknownChoiceError
 
 DEEP_SHADE = 0.3  # share of black in the deep shade of the subject colour
+LIGHT_BACKGROUND = 0.5  # relative luminance above which a background counts as light
+DIVERGING_SHADE = 0.3  # share of black in the subject end of a diverging scale on a light background
+COVERAGE_WASH = 0.3  # share of the background in the subject end of the coverage scale on a light background
 SEQUENTIAL_START_TINT = 0.9  # share of white in the pale end of the sequential scale
 SIGNIFICANT_TINT = 0.9  # share of white in the tile of a significant difference
 DARK_BACKGROUND_LUMINANCE = 0.18  # a background below this relative luminance is dark
@@ -221,10 +224,13 @@ class Palette:
         """The anchor colours of a named colour scale, spread evenly from the lowest value to the highest.
 
         - ``"sequential"``: a pale tint of the subject to the subject, for a magnitude (an error, a count).
-        - ``"diverging"``: subject, background, highlight, for a signed quantity around a centre.
+        - ``"diverging"``: subject, background, highlight, for a signed quantity around a centre. On a light
+          background the subject end is a deep shade of the subject, so the two ends also differ in lightness and
+          the sign survives a greyscale print.
         - ``"worst_best"``: pale highlight, background, pale subject, subject, for a score where one end is better;
           print the values, since the two ends are not told apart by lightness alone.
-        - ``"coverage"``: danger, background, subject, for a coverage below, at and above its nominal level.
+        - ``"coverage"``: danger, background, subject, for a coverage below, at and above its nominal level; on a
+          light background the subject end is a lighter wash, so under and over coverage differ in lightness too.
 
         Args:
             name: One of the scale names above.
@@ -241,16 +247,25 @@ class Palette:
         """
         if name not in SCALE_NAMES:
             raise UnknownChoiceError("colour scale", name, SCALE_NAMES)
+        light = luminance(self.background) > LIGHT_BACKGROUND
         anchors = {
             "sequential": [self.role_tint("subject", SEQUENTIAL_START_TINT), self.subject],
-            "diverging": [self.subject, self.background, self.highlight],
+            "diverging": [
+                shade(self.subject, DIVERGING_SHADE) if light else self.subject,
+                self.background,
+                self.highlight,
+            ],
             "worst_best": [
                 self.wash(self.highlight, 0.72),
                 self.background,
                 self.wash(self.subject, 0.55),
                 self.subject,
             ],
-            "coverage": [self.danger, self.background, self.subject],
+            "coverage": [
+                self.danger,
+                self.background,
+                self.wash(self.subject, COVERAGE_WASH) if light else self.subject,
+            ],
         }
         return anchors[name]
 
