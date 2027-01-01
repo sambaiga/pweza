@@ -16,6 +16,9 @@ dependencies = [
     "numpy>=2.0",
 ]
 
+[project.scripts]
+pweza = "pweza.cli:main"
+
 [project.optional-dependencies]
 letsplot = ["lets-plot>=4.5", "pandas>=2.2", "fonttools>=4.40"]
 plotnine = ["plotnine>=0.15", "pandas>=2.2"]
