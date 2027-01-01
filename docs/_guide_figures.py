@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from _case_figures import case_figures
 from _diagram_figures import study_diagrams, workflow_diagrams
 from _forecast_figures import forecast_figures
 from _gallery import feeder_day, skill_change, skill_matrix
@@ -387,6 +388,7 @@ def write_guide_figures(target: Path) -> None:
         change_figures,
         forecast_figures,
         study_figures,
+        case_figures,
         slide_figures,
         workflow_diagrams,
         study_diagrams,
