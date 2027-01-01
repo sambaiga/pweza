@@ -9,12 +9,15 @@ from pweza.charts.fan import fan
 from pweza.charts.folds import folds
 from pweza.charts.forest import forest
 from pweza.charts.heatmap import heatmap
+from pweza.charts.histogram import histogram
 from pweza.charts.line import line
 from pweza.charts.reliability import reliability
 from pweza.charts.ridgeline import ridgeline
+from pweza.charts.scatter import scatter
 from pweza.charts.significance import significance
 from pweza.charts.strip import strip
 from pweza.charts.tradeoff import coverage_width
+from pweza.charts.value import value_curves
 
 __all__ = [
     "bar",
@@ -27,10 +30,13 @@ __all__ = [
     "folds",
     "forest",
     "heatmap",
+    "histogram",
     "line",
     "pit_ecdf",
     "reliability",
     "ridgeline",
+    "scatter",
     "significance",
     "strip",
+    "value_curves",
 ]
