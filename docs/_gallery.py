@@ -236,6 +236,19 @@ def apparent_power() -> pd.DataFrame:
     return pd.DataFrame({"active": active, "reactive": reactive + generator.normal(0, 3, 1500)})
 
 
+def score_surface() -> pd.DataFrame:
+    """A simulated score of a forecast over two dispersions, lowest where the forecast matches the reference.
+
+    Returns:
+        One row for each point of a 40 by 40 grid, with ``forecast``, ``reference`` and ``score``.
+    """
+    grid = np.linspace(0.3, 3.0, 40)
+    forecast, reference = np.meshgrid(grid, grid)
+    score = 1.0 - 0.8 * np.exp(-((np.log(forecast)) ** 2 + (np.log(reference) - 0.1) ** 2) / 0.6)
+    score = score + 0.15 * (np.log(forecast) - np.log(reference)) ** 2
+    return pd.DataFrame({"forecast": forecast.ravel(), "reference": reference.ravel(), "score": score.ravel()})
+
+
 def daily_peaks() -> pd.DataFrame:
     """Observed and forecast peak load of a feeder on weekdays and weekends, with the largest errors flagged.
 
@@ -459,6 +472,18 @@ def charts(backend: str) -> dict[str, object]:
             limit=130.0,
             xlabel="Active power (kW)",
             ylabel="Reactive power (kvar)",
+            backend=backend,
+            size=GALLERY_SIZE,
+        ),
+        "contour": pw.contour(
+            score_surface(),
+            "forecast",
+            "reference",
+            "score",
+            mark="min",
+            mark_label="Lowest score",
+            xlabel="Dispersion of the forecast",
+            ylabel="Dispersion of the reference",
             backend=backend,
             size=GALLERY_SIZE,
         ),

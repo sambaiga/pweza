@@ -3,6 +3,7 @@
 from pweza.charts.autocorrelation import acf
 from pweza.charts.bar import bar
 from pweza.charts.changebars import change_bars
+from pweza.charts.contour import contour
 from pweza.charts.density import density
 from pweza.charts.diagnostics import coverage, pit_ecdf
 from pweza.charts.dumbbell import dumbbell
@@ -25,6 +26,7 @@ __all__ = [
     "acf",
     "bar",
     "change_bars",
+    "contour",
     "coverage",
     "coverage_width",
     "density",
