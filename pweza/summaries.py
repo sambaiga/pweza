@@ -140,3 +140,36 @@ def autocorrelation(values: Sequence[float] | pd.Series | np.ndarray, max_lag: i
         raise ValueError("the autocorrelation of a constant series is undefined")
     correlation = [float(centred[: len(centred) - lag] @ centred[lag:]) / total for lag in range(max_lag + 1)]
     return pd.DataFrame({"lag": np.arange(max_lag + 1), "acf": correlation})
+
+
+def rank_by_condition(
+    frame: pd.DataFrame, condition: str, item: str, value: str, *, lower_is_better: bool = True
+) -> pd.DataFrame:
+    """The rank of each item inside each condition, 1 for the best, ready for :func:`pweza.rank_lines`.
+
+    Ties are broken by the order of the rows, so that every rank from 1 to the number of items is used once in each
+    condition.
+
+    Args:
+        frame: One row for each item and condition.
+        condition: Column of the conditions, such as a test window or a backtest.
+        item: Column of the items that are ranked, such as models.
+        value: Column of the score.
+        lower_is_better: Whether a lower score ranks first, as an error does.
+
+    Returns:
+        The frame with a ``rank`` column added.
+
+    Raises:
+        MissingColumnError: If a named column is not in the frame.
+
+    Examples:
+        >>> table = pd.DataFrame({"c": ["a", "a"], "m": ["x", "y"], "s": [2.0, 1.0]})
+        >>> rank_by_condition(table, "c", "m", "s")["rank"].tolist()
+        [2, 1]
+    """
+    from pweza.charts.preparation import check_columns
+
+    check_columns(frame, {"condition": condition, "item": item, "value": value})
+    ranks = frame.groupby(condition, sort=False)[value].rank(method="first", ascending=lower_is_better)
+    return frame.assign(rank=ranks.astype(int))
