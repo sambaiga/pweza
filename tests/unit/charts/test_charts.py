@@ -112,3 +112,22 @@ def test_the_band_is_drawn_only_from_rows_that_have_an_interval(day):
     spec = pw.line(partial, "hour", "load", by="series", lower="lower", upper="upper", backend="letsplot").as_dict()
     ribbon = next(layer for layer in spec["layers"] if layer["geom"] == "ribbon")
     assert len(ribbon["data"]["lower"]) == 24
+
+
+def test_error_bars_sit_on_each_bar_and_need_both_ends(scores):
+    spread = scores.assign(low=scores["nrmse"] - 0.01, high=scores["nrmse"] + 0.02)
+    figure = pw.bar(spread, "model", "nrmse", by="feeder", lower="low", upper="high", backend="matplotlib")
+    whiskers = [
+        collection for collection in figure.axes[0].collections if len(collection.get_segments()) == len(spread) // 2
+    ]
+    assert len(whiskers) == 2  # one set of error bars for each group
+    assert len(figure.axes[0].containers) >= 2
+    with pytest.raises(UnsupportedFeatureError, match="both lower and upper"):
+        pw.bar(spread, "model", "nrmse", lower="low", backend="matplotlib")
+
+
+@pytest.mark.parametrize("engine", ["letsplot", "plotnine"])
+def test_error_bars_draw_on_the_grammar_engines(engine, scores, tmp_path):
+    spread = scores.assign(low=scores["nrmse"] - 0.01, high=scores["nrmse"] + 0.02)
+    figure = pw.bar(spread, "model", "nrmse", by="feeder", lower="low", upper="high", backend=engine)
+    assert pw.save(figure, tmp_path / "bars.png").stat().st_size > 2000

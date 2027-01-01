@@ -72,6 +72,52 @@ def dispersion_ratios() -> pd.DataFrame:
     )
 
 
+def method_pairs() -> pd.DataFrame:
+    """Adjusted p-values and score differences for every ordered pair of four methods.
+
+    Returns:
+        One row per ordered pair, with ``method``, ``other``, ``p`` and ``effect`` (the row method's score minus the
+        column method's, so a negative effect means the row method has the lower error).
+    """
+    scores = {"BNN": 0.10, "Laplace": 0.30, "MLPQF": 0.05, "QR": 0.11}
+    adjusted = {
+        ("BNN", "Laplace"): 0.0001,
+        ("BNN", "MLPQF"): 0.002,
+        ("BNN", "QR"): 0.673,
+        ("Laplace", "MLPQF"): 0.0001,
+        ("Laplace", "QR"): 0.0001,
+        ("MLPQF", "QR"): 0.0001,
+    }
+    rows = [
+        (
+            first,
+            second,
+            1.0 if first == second else adjusted.get((first, second), adjusted.get((second, first))),
+            scores[first] - scores[second],
+        )
+        for first in scores
+        for second in scores
+    ]
+    return pd.DataFrame(rows, columns=["method", "other", "p", "effect"])
+
+
+def head_scores() -> pd.DataFrame:
+    """Coverage-width efficiency of four prediction heads on two datasets, with an interval over the folds.
+
+    Returns:
+        One row per dataset and head, with the mean and the lower and upper ends of its interval.
+    """
+    frame = pd.DataFrame(
+        {
+            "dataset": ["MLVS-PT"] * 4 + ["MLVS-UK"] * 4,
+            "head": ["BNN", "Laplace", "MLPQF", "QR"] * 2,
+            "cwe": [0.61, 0.31, 0.84, 0.69, 0.71, 0.36, 0.83, 0.75],
+            "spread": [0.09, 0.06, 0.03, 0.08, 0.09, 0.04, 0.03, 0.04],
+        }
+    )
+    return frame.assign(lower=frame["cwe"] - frame["spread"], upper=frame["cwe"] + frame["spread"])
+
+
 def forecast_figures() -> dict[str, object]:
     """The figures of the forecast examples page.
 
@@ -87,6 +133,17 @@ def forecast_figures() -> dict[str, object]:
         }
     )
     return {
+        "forecast-significance": pw.significance(method_pairs(), "method", "other", "p", "effect", size="half"),
+        "forecast-bars": pw.bar(
+            head_scores(),
+            "dataset",
+            "cwe",
+            by="head",
+            lower="lower",
+            upper="upper",
+            ylabel="Coverage-width efficiency",
+            size="half",
+        ),
         "forecast-fan": pw.fan(
             day,
             "hour",
