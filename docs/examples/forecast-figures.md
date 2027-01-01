@@ -1,6 +1,6 @@
-# Forecast figures
+# A forecast study in figures
 
-Six figures that a forecasting study needs, each drawn in a few lines from synthetic data with the shape of the real
+The figures that a forecasting study needs, each drawn in a few lines from synthetic data with the shape of the real
 case: the forecast of one day and the spread round it, the width of that spread at two hours, the distribution of the
 load on two kinds of day, a comparison of methods with the reference, the quantile levels a model chose and how far
 they moved from the fixed ones. Every figure uses the same colours by role, the same line weights and the same type,

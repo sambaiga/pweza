@@ -1,0 +1,107 @@
+"""Reductions of a table of results to the frame a chart draws: extremes, rescaling within a group, a fold matrix."""
+
+import pandas as pd
+
+MEAN_NAME = "Mean"  # the name of the column that closes a matrix of folds
+
+
+def extremes(frame: pd.DataFrame, group: str, value: str) -> pd.DataFrame:
+    """The best and the worst value of each group, with the most consistent group first.
+
+    A lower value is better. The frame is ready for :func:`pweza.dumbbell` with ``left="best"`` and
+    ``right="worst"``.
+
+    Args:
+        frame: One row for each observation, such as a day of a method.
+        group: Column naming the groups, such as the methods.
+        value: Column of the scores; missing values are ignored.
+
+    Returns:
+        One row for each group with ``group``, ``best`` (the smallest value) and ``worst`` (the largest), ordered by
+        the gap between them, smallest first.
+
+    Raises:
+        KeyError: If ``group`` or ``value`` is not a column.
+
+    Examples:
+        >>> scores = pd.DataFrame({"method": list("aabb"), "error": [1.0, 5.0, 2.0, 3.0]})
+        >>> extremes(scores, "method", "error")
+          method  best  worst
+        0      b   2.0    3.0
+        1      a   1.0    5.0
+    """
+    table = frame.groupby(group, sort=False)[value].agg(best="min", worst="max")
+    ordered = table.loc[(table["worst"] - table["best"]).sort_values(kind="stable").index]
+    return ordered.reset_index()
+
+
+def rescale(frame: pd.DataFrame, within: str, value: str, *, lower_is_better: bool = True) -> pd.Series:
+    """Each value rescaled inside its own group so that 0 is the worst and 1 the best.
+
+    Scores of different datasets differ in scale, so each is min-max rescaled among the rows of its dataset. A group
+    whose values are all equal, and a missing value, give ``NaN``.
+
+    Args:
+        frame: One row for each condition and group.
+        within: Column naming the groups inside which to rescale, such as the datasets.
+        value: Column of the scores.
+        lower_is_better: Whether a lower score is better; ``False`` for a score such as a skill or a width-free
+            coverage error that should be large.
+
+    Returns:
+        The rescaled values, aligned to the rows of ``frame``.
+
+    Raises:
+        KeyError: If ``within`` or ``value`` is not a column.
+
+    Examples:
+        >>> scores = pd.DataFrame({"set": list("aaabb"), "error": [1.0, 2.0, 3.0, 5.0, 5.0]})
+        >>> rescale(scores, "set", "error").tolist()
+        [1.0, 0.5, 0.0, nan, nan]
+    """
+    grouped = frame.groupby(within, sort=False)[value]
+    low, high = grouped.transform("min"), grouped.transform("max")
+    span = (high - low).where(high != low)
+    scaled = (high - frame[value]) / span if lower_is_better else (frame[value] - low) / span
+    return scaled.astype(float)
+
+
+def with_mean(frame: pd.DataFrame, row: str, column: str, value: str, *, target: float | None = None) -> pd.DataFrame:
+    """A matrix of scores in long form with a closing Mean column, the rows ordered by how close they are to a target.
+
+    The rows are the conditions and the columns the folds in the order they first appear. Repeats of one cell are
+    averaged. The result feeds :func:`pweza.heatmap`.
+
+    Args:
+        frame: One row for each ``row``, ``column`` and repeat.
+        row: Column naming the rows, such as the methods.
+        column: Column naming the columns, such as the folds.
+        value: Column of the scores.
+        target: A value the rows should be close to, such as a nominal coverage. The row whose mean is nearest comes
+            first. Without a target the rows keep the order of their first appearance.
+
+    Returns:
+        One row for each cell, in long form, with the ``Mean`` column last and the rows ordered; the row and column
+        names are text.
+
+    Raises:
+        KeyError: If a named column is not in the frame.
+
+    Examples:
+        >>> scores = pd.DataFrame({"m": list("aabb"), "fold": [1, 2, 1, 2], "cov": [0.8, 0.9, 0.88, 0.92]})
+        >>> with_mean(scores, "m", "fold", "cov", target=0.9)["m"].tolist()[:2]
+        ['b', 'b']
+    """
+    cells = frame.assign(**{row: frame[row].astype(str), column: frame[column].astype(str)})
+    wide = cells.pivot_table(index=row, columns=column, values=value, sort=False)
+    wide = wide.reindex(index=list(dict.fromkeys(cells[row])), columns=list(dict.fromkeys(cells[column])))
+    mean = wide.mean(axis=1)
+    if target is not None:
+        wide = wide.loc[(mean - target).abs().sort_values(kind="stable").index]
+        mean = mean.loc[wide.index]
+    wide[MEAN_NAME] = mean
+    long = wide.rename_axis(columns=column).reset_index().melt(id_vars=row, var_name=column, value_name=value)
+    long[row] = pd.Categorical(long[row], categories=list(wide.index), ordered=True)
+    long[column] = pd.Categorical(long[column], categories=list(wide.columns), ordered=True)
+    ordered = long.sort_values([row, column], kind="stable")
+    return ordered.astype({row: str, column: str}).reset_index(drop=True)

@@ -11,6 +11,10 @@
 .. autofunction:: pweza.charts.density.density
 .. autofunction:: pweza.charts.ridgeline.ridgeline
 .. autofunction:: pweza.charts.significance.significance
+.. autofunction:: pweza.charts.forest.forest
+.. autofunction:: pweza.charts.folds.folds
+.. autofunction:: pweza.charts.reliability.reliability
+.. autofunction:: pweza.charts.tradeoff.coverage_width
 .. autofunction:: pweza.charts.diagnostics.coverage
 .. autofunction:: pweza.charts.diagnostics.pit_ecdf
 ```
@@ -27,6 +31,12 @@
 .. automodule:: pweza.charts.strip
    :members: jittered_positions
    :no-index:
+```
+
+## Summaries
+
+```{eval-rst}
+.. automodule:: pweza.summaries
 ```
 
 ## Density computation

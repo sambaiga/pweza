@@ -1,0 +1,101 @@
+import numpy as np
+import pandas as pd
+import pytest
+
+from pweza.summaries import MEAN_NAME, extremes, rescale, with_mean
+
+
+def daily_scores() -> pd.DataFrame:
+    generator = np.random.default_rng(7)
+    return pd.DataFrame(
+        {
+            "condition": np.repeat(["quantile", "fpqr", "uniform"], 30),
+            "day": np.tile(np.arange(30), 3),
+            "score": generator.gamma(2.0, 2.0, 90),
+        }
+    )
+
+
+def old_best_worst(scores: pd.DataFrame, value: str) -> pd.DataFrame:
+    """The computation both diagnostics modules of the experiment repositories used before the move."""
+    table = scores.groupby("condition")[value].agg(best="min", worst="max")
+    return table.loc[(table["worst"] - table["best"]).sort_values().index]
+
+
+def old_normalised(summary: pd.DataFrame, metric: str, lower: bool) -> dict[tuple[str, str], float]:
+    """The per-cell loop of ``normalised_comparison`` in both repositories."""
+    found = {}
+    for dataset in dict.fromkeys(summary["dataset"]):
+        part = summary[summary["dataset"] == dataset].set_index("condition")[metric]
+        low, high = part.min(), part.max()
+        for condition in part.index:
+            value = part.get(condition, np.nan)
+            if high == low or not np.isfinite(value):
+                found[(dataset, condition)] = np.nan
+            else:
+                found[(dataset, condition)] = (high - value) / (high - low) if lower else (value - low) / (high - low)
+    return found
+
+
+def test_extremes_reproduce_the_best_and_worst_day_of_both_repositories_and_order_by_gap():
+    scores = daily_scores()
+    expected = old_best_worst(scores, "score")
+    found = extremes(scores, "condition", "score")
+    assert list(found["condition"]) == list(expected.index)
+    np.testing.assert_allclose(found[["best", "worst"]].to_numpy(), expected.to_numpy(), atol=1e-12)
+    assert (found["worst"] - found["best"]).is_monotonic_increasing
+
+
+def test_extremes_ignore_missing_values_and_name_a_missing_column():
+    scores = pd.DataFrame({"g": list("aab"), "v": [np.nan, 2.0, 1.0]})
+    assert extremes(scores, "g", "v").set_index("g").loc["a", "best"] == 2.0
+    with pytest.raises(KeyError):
+        extremes(scores, "g", "missing")
+
+
+@pytest.mark.parametrize("lower", [True, False])
+def test_rescale_reproduces_the_normalised_comparison_of_both_repositories(lower):
+    generator = np.random.default_rng(3)
+    summary = pd.DataFrame(
+        {
+            "dataset": np.repeat(["ds1", "ds2", "ds3"], 4),
+            "condition": np.tile(["a", "b", "c", "d"], 3),
+            "metric": generator.normal(5.0, 2.0, 12),
+        }
+    )
+    summary.loc[8:11, "metric"] = 2.0  # a dataset on which every condition ties
+    summary.loc[1, "metric"] = np.nan
+    expected = old_normalised(summary, "metric", lower)
+    found = rescale(summary, "dataset", "metric", lower_is_better=lower)
+    for row, value in found.items():
+        reference = expected[(summary.loc[row, "dataset"], summary.loc[row, "condition"])]
+        assert (np.isnan(value) and np.isnan(reference)) or value == pytest.approx(reference, abs=1e-12)
+    assert found.between(0, 1).sum() == found.notna().sum()
+
+
+def test_rescale_gives_one_to_the_best_and_zero_to_the_worst_of_each_group():
+    frame = pd.DataFrame({"set": list("aaabbb"), "error": [1.0, 2.0, 3.0, 10.0, 30.0, 20.0]})
+    assert rescale(frame, "set", "error").tolist() == [1.0, 0.5, 0.0, 1.0, 0.0, 0.5]
+    assert rescale(frame, "set", "error", lower_is_better=False).tolist() == [0.0, 0.5, 1.0, 0.0, 1.0, 0.5]
+
+
+def test_with_mean_appends_the_mean_column_last_and_orders_rows_by_distance_from_the_target():
+    frame = pd.DataFrame(
+        {
+            "m": np.repeat(["far", "near"], 3),
+            "fold": np.tile([1, 2, 3], 2),
+            "cov": [0.5, 0.6, 0.7, 0.88, 0.9, 0.92],
+        }
+    )
+    long = with_mean(frame, "m", "fold", "cov", target=0.9)
+    assert list(dict.fromkeys(long["m"])) == ["near", "far"]
+    assert list(dict.fromkeys(long["fold"])) == ["1", "2", "3", MEAN_NAME]
+    means = long[long["fold"] == MEAN_NAME].set_index("m")["cov"]
+    assert means["near"] == pytest.approx(0.9) and means["far"] == pytest.approx(0.6)
+
+
+def test_with_mean_averages_repeats_and_keeps_first_seen_order_without_a_target():
+    frame = pd.DataFrame({"m": ["b", "b", "a"], "fold": [1, 1, 1], "v": [1.0, 3.0, 5.0]})
+    long = with_mean(frame, "m", "fold", "v")
+    assert list(dict.fromkeys(long["m"])) == ["b", "a"]
+    assert long[(long["m"] == "b") & (long["fold"] == "1")]["v"].item() == 2.0

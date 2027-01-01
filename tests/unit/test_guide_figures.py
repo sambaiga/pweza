@@ -38,6 +38,16 @@ REFERENCED = (
     "preset-night",
     "preset-pweza",
     "preset-journal",
+    "study-folds",
+    "study-matrix",
+    "study-dumbbell",
+    "study-rescaled",
+    "study-forest",
+    "study-reliability",
+    "study-tradeoff",
+    "slide-forecast",
+    "slide-ridgeline",
+    "slide-change",
 )
 
 
@@ -59,8 +69,7 @@ def test_every_image_a_guide_page_names_is_a_figure_the_generator_writes():
     from pathlib import Path
     import re
 
-    pages = Path(__file__).resolve().parents[2] / "docs" / "guide"
-    named = {
-        name for page in pages.glob("*.md") for name in re.findall(r"_static/guide/([\w-]+)\.svg", page.read_text())
-    }
+    docs = Path(__file__).resolve().parents[2] / "docs"
+    pages = [page for folder in ("guide", "charts", "examples") for page in (docs / folder).glob("*.md")]
+    named = {name for page in pages for name in re.findall(r"_static/guide/([\w-]+)\.svg", page.read_text())}
     assert named <= set(REFERENCED)
