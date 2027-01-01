@@ -88,7 +88,7 @@ html_css_files = [
 html_show_sourcelink = False
 
 html_theme_options = {
-    "logo": {"image_light": "_static/logo.svg", "image_dark": "_static/logo-dark.svg", "alt_text": "pweza"},
+    "logo": {"text": "pweza"},
     "navbar_start": ["navbar-logo"],
     "navbar_center": ["navbar-nav"],
     "navbar_end": ["navbar-version", "theme-switcher", "navbar-icon-links"],

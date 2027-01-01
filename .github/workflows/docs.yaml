@@ -42,6 +42,9 @@ jobs:
       - name: Build (warnings are errors; the gallery is drawn here)
         run: uv run sphinx-build -b html docs docs/_build/html -W --keep-going
 
+      - name: Every figure has a text alternative
+        run: uv run python -m pweza.lint docs/_build/html/_static/guide docs/_build/html/_static/gallery
+
       - name: Deploy to sambaiga/pweza-docs
         if: github.event_name != 'pull_request'
         uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453  # v4

@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from _alt import alt_for, alt_texts
 from _forecast_figures import forecast_day, level_errors
 from _study_figures import effects, fold_windows, reliability_curves
 import numpy as np
@@ -520,8 +521,9 @@ def write_gallery(target: Path) -> None:
         target: The folder to write into, created when missing.
     """
     target.mkdir(parents=True, exist_ok=True)
+    alts = alt_texts(Path(__file__).parent)
     for backend in BACKENDS:
         for name, figure in charts(backend).items():
-            pw.save(figure, target / f"{name}-{backend}.svg")
+            pw.save(figure, target / f"{name}-{backend}.svg", alt=alt_for(f"{name}-{backend}", alts))
     for name, figure in diagrams().items():
-        pw.save(figure, target / f"{name}.svg")
+        pw.save(figure, target / f"{name}.svg", alt=alt_for(name, alts))

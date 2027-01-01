@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+from _alt import alt_for, alt_texts
+from _calibration_figures import calibration_figures as onset_calibration_figures
 from _case_figures import case_figures
 from _diagram_figures import study_diagrams, workflow_diagrams
 from _forecast_figures import forecast_figures
@@ -389,14 +391,16 @@ def write_guide_figures(target: Path) -> None:
         forecast_figures,
         study_figures,
         case_figures,
+        onset_calibration_figures,
         slide_figures,
         workflow_diagrams,
         study_diagrams,
         palette_figures,
         preset_figures,
     )
+    alts = alt_texts(Path(__file__).parent)
     for group in groups:
         for name, figure in group().items():
-            pw.save(figure, target / f"{name}.svg")
+            pw.save(figure, target / f"{name}.svg", alt=alt_for(name, alts))
     for name, html in table_html().items():
         (target / name).write_text(html, encoding="utf-8")
