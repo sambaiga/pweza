@@ -1,8 +1,10 @@
 """Colour-vision deficiency: how a colour looks to a viewer who lacks one cone, and how far apart two colours stay."""
 
 import numpy as np
+from numpy.typing import NDArray
 
-from pweza.choices import DEFICIENCIES
+from pweza.choices import DEFICIENCIES, VISIONS
+from pweza.colour.contrast import LUMINANCE_WEIGHTS
 from pweza.colour.convert import from_linear, hex_to_rgb, rgb_to_hex, to_linear, to_oklab
 from pweza.errors import UnknownChoiceError
 
@@ -41,6 +43,44 @@ def simulate(colour: str, deficiency: str) -> str:
         raise UnknownChoiceError("colour-vision deficiency", deficiency, DEFICIENCIES)
     linear = DEFICIENCY_MATRICES[deficiency] @ to_linear(hex_to_rgb(colour))
     return rgb_to_hex(from_linear(linear))
+
+
+def simulate_image(pixels: NDArray[np.uint8], vision: str) -> NDArray[np.uint8]:
+    """A picture as it looks in greyscale or to a viewer with one colour-vision deficiency.
+
+    Greyscale keeps the luminance of each pixel, which is what a black and white print or a screen reader of contrast
+    sees. A deficiency applies the Machado, Oliveira and Fernandes matrix to linear light. The alpha channel, when
+    there is one, is kept.
+
+    Args:
+        pixels: An image of 8-bit channels, height by width by 3 (RGB) or 4 (RGBA).
+        vision: ``"greyscale"``, ``"protanopia"``, ``"deuteranopia"`` or ``"tritanopia"``.
+
+    Returns:
+        The simulated image of the same shape.
+
+    Raises:
+        UnknownChoiceError: If ``vision`` is not one of the four.
+        ValueError: If ``pixels`` does not have three or four channels.
+
+    Examples:
+        >>> white = np.full((1, 1, 3), 255, dtype=np.uint8)
+        >>> simulate_image(white, "greyscale")[0, 0].tolist()
+        [255, 255, 255]
+    """
+    if vision not in VISIONS:
+        raise UnknownChoiceError("vision", vision, VISIONS)
+    if pixels.ndim != 3 or pixels.shape[2] not in (3, 4):
+        raise ValueError("an image has three (RGB) or four (RGBA) channels")
+    linear = to_linear(pixels[..., :3].astype(np.float64) / 255.0)
+    if vision == "greyscale":
+        level = linear @ LUMINANCE_WEIGHTS
+        seen = np.repeat(level[..., None], 3, axis=2)
+    else:
+        seen = linear @ DEFICIENCY_MATRICES[vision].T
+    result = pixels.copy()
+    result[..., :3] = np.round(from_linear(seen) * 255.0).astype(np.uint8)
+    return result
 
 
 def colour_distance(first: str, second: str, deficiency: str | None = None) -> float:
