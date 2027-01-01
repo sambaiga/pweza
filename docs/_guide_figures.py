@@ -211,6 +211,25 @@ def swatch_figure(rows: dict[str, list[str]], title: str, size: str = "column"):
     return figure
 
 
+def change_figures() -> dict[str, object]:
+    """The change chart for a proposed method against a reference.
+
+    Returns:
+        Figure name to figure.
+    """
+    models = pd.DataFrame(
+        {
+            "model": ["Persistence", "Linear", "Forest", "Neural", "Transformer", "Proposed"],
+            "change": [0.0, -0.12, -0.2, -0.27, 0.04, -0.38],
+        }
+    )
+    return {
+        "change-bars": pw.change_bars(
+            models, "model", "change", subject="Proposed", reference="persistence", title="Change in MAE", size="half"
+        )
+    }
+
+
 def palette_figures() -> dict[str, object]:
     """Swatch figures of the palette, its ramps and what it looks like under colour-vision deficiency.
 
@@ -304,7 +323,7 @@ def write_guide_figures(target: Path) -> None:
         target: The folder to write into, created when missing.
     """
     target.mkdir(parents=True, exist_ok=True)
-    groups = (line_figures, size_figures, heatmap_figures, palette_figures, preset_figures)
+    groups = (line_figures, size_figures, heatmap_figures, change_figures, palette_figures, preset_figures)
     for group in groups:
         for name, figure in group().items():
             pw.save(figure, target / f"{name}.svg")

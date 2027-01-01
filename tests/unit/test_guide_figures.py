@@ -18,6 +18,7 @@ REFERENCED = (
     "scale-diverging",
     "scale-coverage",
     "scale-worst-best",
+    "change-bars",
     "palette-roles",
     "palette-ramps",
     "palette-vision",
