@@ -57,3 +57,34 @@ def test_too_many_leaves_or_levels_and_a_long_word_are_refused():
 
 def test_a_title_adds_a_header_row():
     assert tree_layout(TREE, width=6.0, title="T").height > tree_layout(TREE, width=6.0).height
+
+
+ICONS = Node(
+    "Total",
+    (Node("A", (Node("a", icon="house"), Node("b", icon="house")), icon="plug"),),
+    icon="lightning-charge",
+)
+
+
+def test_a_node_with_an_icon_is_a_disc_solid_for_a_leaf_and_ringed_for_a_parent():
+    layout = tree_layout(ICONS, width=5.0)
+    assert len(layout.blocks) == 0 and len(layout.badges) == 4
+    assert sorted(badge.filled for badge in layout.badges) == [False, False, True, True]
+
+
+def test_named_levels_are_written_at_the_left_in_place_of_node_names():
+    layout = tree_layout(ICONS, width=5.0, levels=("Top", "Middle", "Bottom"))
+    texts = {label.text: label.position for label in layout.labels}
+    assert set(texts) == {"Top", "Middle", "Bottom"}
+    assert texts["Top"][1] > texts["Middle"][1] > texts["Bottom"][1]
+    assert all(badge.centre[0] > texts["Top"][0] + 0.5 for badge in layout.badges)
+
+
+def test_without_levels_each_disc_carries_its_name_under_it():
+    layout = tree_layout(ICONS, width=5.0)
+    assert {label.text for label in layout.labels} == {"Total", "A", "a", "b"}
+
+
+def test_the_levels_must_match_the_depth():
+    with pytest.raises(ValueError, match="3 levels"):
+        tree_layout(ICONS, width=5.0, levels=("Top", "Bottom"))

@@ -94,6 +94,18 @@ def study_diagrams() -> dict[str, object]:
     }
 
 
+def house(name: str) -> Node:
+    """A leaf of the hierarchy that is a house.
+
+    Args:
+        name: Name of the house.
+
+    Returns:
+        The node.
+    """
+    return Node(name, icon="house")
+
+
 def concept_diagrams() -> dict[str, object]:
     """Diagrams of forecasting ideas: a hierarchy, what is known at the origin, two strategies, a feeder and a chain.
 
@@ -105,13 +117,13 @@ def concept_diagrams() -> dict[str, object]:
             Node(
                 "Substation",
                 (
-                    Node("Feeder A", (Node("House 1"), Node("House 2"))),
-                    Node("Feeder B", (Node("House 3"), Node("House 4"), Node("House 5"))),
+                    Node("Transformer A", (house("House 1"), house("House 2")), icon="plug"),
+                    Node("Transformer B", (house("House 3"), house("House 4")), icon="plug"),
                 ),
-                "highlight",
+                icon="lightning-charge",
             ),
-            title="Each level adds up to the level above",
-            subtitle="A forecast at every level should agree with its parts",
+            levels=("Substation", "Transformer", "Customer"),
+            title="Each node sums the nodes below",
             width=6.0,
         ),
         "diagram-origin": pw.information(
