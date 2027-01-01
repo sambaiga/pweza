@@ -134,3 +134,19 @@ def test_plotnine_gets_the_same_scales_and_a_hollow_circle(day):
 def test_a_name_that_is_not_a_series_is_refused(day, keywords, message):
     with pytest.raises(UnsupportedFeatureError, match=message):
         draw(day, backend="matplotlib", **keywords)
+
+
+def test_a_legend_key_shows_a_marker_only_for_a_series_drawn_as_markers_on_lets_plot(day):
+    spec = draw(day, backend="letsplot").as_dict()
+    shapes = spec["guides"]["color"]["override_aes"]["shape"]
+    assert shapes == ["", 21, ""]  # forecast, observed, persistence
+
+
+def test_a_legend_key_shows_a_marker_only_for_a_series_drawn_as_markers_on_plotnine(day):
+    plot = draw(day, backend="plotnine")
+    assert plot.guides.color.override_aes["shape"] == ["", "o", ""]
+
+
+def test_without_markers_no_legend_override_is_added(day):
+    spec = draw(day, backend="letsplot", points=[]).as_dict()
+    assert "guides" not in spec or "color" not in spec["guides"]

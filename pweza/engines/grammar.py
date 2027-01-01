@@ -209,6 +209,20 @@ class Grammar:
         return points * LETSPLOT_SMALL_MARKER_SCALE if self.pixels else points * PLOTNINE_SMALL_MARKER_SCALE
 
     @property
+    def no_line(self) -> str:
+        """The line type of a series that is drawn as markers only.
+
+        plotnine draws nothing for ``"None"``, so the legend key shows the marker alone. lets-plot drops the whole key
+        for a blank line type, so there the key keeps a short line stub beside the marker.
+        """
+        return "solid" if self.pixels else "None"
+
+    @property
+    def no_shape(self) -> int | str:
+        """The ``shape`` that draws nothing, for a legend key that should show no marker."""
+        return ""
+
+    @property
     def hollow_circle(self) -> int | str:
         """The ``shape`` argument of a point layer for a circle with an outline and its own fill.
 
