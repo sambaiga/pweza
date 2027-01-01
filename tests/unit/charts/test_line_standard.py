@@ -39,18 +39,18 @@ def draw(day: pd.DataFrame, **keywords: Any):
 def test_the_subject_is_heavy_in_blue_a_second_series_is_light_and_dashed_and_observations_are_hollow(day):
     figure = draw(day, backend="matplotlib")
     axes = figure.axes[0]
-    book = pw.preset("book")
+    standard = pw.preset("standard")
     lines = {
         line.get_label(): line for line in axes.get_lines() if line.get_label() and not line.get_label().startswith("_")
     }
-    assert lines["Forecast"].get_linewidth() == book.subject_width
-    assert lines["Forecast"].get_color() == book.palette.subject
-    assert lines["Persistence"].get_linewidth() == book.second_width
+    assert lines["Forecast"].get_linewidth() == standard.subject_width
+    assert lines["Forecast"].get_color() == standard.palette.subject
+    assert lines["Persistence"].get_linewidth() == standard.second_width
     assert lines["Persistence"].get_linestyle() == "--"
     observed = lines["Observed"]
     assert observed.get_linestyle() == "None" and observed.get_marker() == "o"
-    assert observed.get_markerfacecolor() == book.palette.background
-    assert observed.get_markeredgecolor() == book.palette.highlight
+    assert observed.get_markerfacecolor() == standard.palette.background
+    assert observed.get_markeredgecolor() == standard.palette.highlight
 
 
 def test_the_subject_takes_the_first_colour_whatever_its_position(day):
@@ -58,7 +58,7 @@ def test_the_subject_takes_the_first_colour_whatever_its_position(day):
     assert ordered_names(["a", "b"], None) == ["a", "b"]
     figure = draw(day, backend="matplotlib")
     forecast = next(line for line in figure.axes[0].get_lines() if line.get_label() == "Forecast")
-    assert forecast.get_color() == pw.preset("book").palette.subject
+    assert forecast.get_color() == pw.preset("standard").palette.subject
 
 
 def test_a_dotted_reference_line_is_thin_and_grey_and_inside_the_limits(day):
@@ -66,7 +66,7 @@ def test_a_dotted_reference_line_is_thin_and_grey_and_inside_the_limits(day):
     axes = figure.axes[0]
     dotted = [line for line in axes.get_lines() if line.get_linestyle() == ":"]
     assert len(dotted) == 2
-    assert all(line.get_linewidth() == pw.preset("book").context_width for line in dotted)
+    assert all(line.get_linewidth() == pw.preset("standard").context_width for line in dotted)
     assert axes.get_ylim()[0] <= 30.0 and axes.get_ylim()[1] >= 55.0
 
 

@@ -30,9 +30,9 @@ def draw_shape(axes: Axes, style: Style, shape: Shape) -> Patch:
 
     Examples:
         >>> import matplotlib.pyplot as plt
-        >>> from pweza.style import BOOK_STYLE
+        >>> from pweza.style import STANDARD_STYLE
         >>> figure, axes = plt.subplots()
-        >>> type(draw_shape(axes, BOOK_STYLE, Shape("ellipse", (0.0, 0.0, 1.0, 2.0)))).__name__
+        >>> type(draw_shape(axes, STANDARD_STYLE, Shape("ellipse", (0.0, 0.0, 1.0, 2.0)))).__name__
         'Ellipse'
         >>> plt.close(figure)
     """
