@@ -7,7 +7,7 @@ import pytest
 
 pytestmark = pytest.mark.integration
 
-WIDTH = 88
+WIDTH = 72
 FENCE = re.compile(r"^```(python|bash|console|shell|text)?\s*$")
 CHECKED = {"python", "bash", "console", "shell", "text"}  # a directive such as an image is not code
 
