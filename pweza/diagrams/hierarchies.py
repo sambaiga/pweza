@@ -92,6 +92,23 @@ def place(node: Node, level: int, first_leaf: int, positions: list[tuple[Node, i
     return centre
 
 
+def level_bottom(top: float, level: int) -> float:
+    """Lower edge of the blocks of one level.
+
+    Args:
+        top: Upper edge of the first level, inches.
+        level: The level, zero for the root.
+
+    Returns:
+        The lower edge, inches.
+
+    Examples:
+        >>> level_bottom(2.0, 1) < level_bottom(2.0, 0)
+        True
+    """
+    return top - NODE_HEIGHT - level * (NODE_HEIGHT + LEVEL_GAP)
+
+
 def tree_layout(root: Node, *, width: float, title: str | None = None, subtitle: str = "") -> Layout:
     """Lay a hierarchy out from the top, with each parent centred over its children and joined to them by lines.
 
@@ -126,23 +143,26 @@ def tree_layout(root: Node, *, width: float, title: str | None = None, subtitle:
     height = 2 * MARGIN + levels * NODE_HEIGHT + (levels - 1) * LEVEL_GAP + header
     top = height - MARGIN - header
 
-    def bottom_of(level: int) -> float:
-        return top - NODE_HEIGHT - level * (NODE_HEIGHT + LEVEL_GAP)
-
     centre_of = {id(node): MARGIN + centre * slot for node, _, centre in positions}
     blocks = tuple(
-        Block((centre_of[id(node)] - block_width / 2, bottom_of(level), block_width, NODE_HEIGHT), node.name, node.role)
+        Block(
+            (centre_of[id(node)] - block_width / 2, level_bottom(top, level), block_width, NODE_HEIGHT),
+            node.name,
+            node.role,
+        )
         for node, level, _ in reversed(positions)
     )
     rules: list[Rule] = []
     for node, level, _ in positions:
         if not node.children:
             continue
-        start = bottom_of(level)
+        start = level_bottom(top, level)
         bus = start - LEVEL_GAP / 2
         xs = [centre_of[id(child)] for child in node.children]
         rules.append(Rule((centre_of[id(node)], start), (centre_of[id(node)], bus), False, None, CONNECTOR_WIDTH))
         if min(xs) != max(xs):
             rules.append(Rule((min(xs), bus), (max(xs), bus), False, None, CONNECTOR_WIDTH))
-        rules.extend(Rule((x, bus), (x, bottom_of(level + 1) + NODE_HEIGHT), False, None, CONNECTOR_WIDTH) for x in xs)
+        rules.extend(
+            Rule((x, bus), (x, level_bottom(top, level + 1) + NODE_HEIGHT), False, None, CONNECTOR_WIDTH) for x in xs
+        )
     return Layout(blocks, (), width, round(height, 6), title, subtitle, rules=tuple(rules))
