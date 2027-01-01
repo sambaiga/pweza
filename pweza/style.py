@@ -29,7 +29,7 @@ class Style:
             ``cloud``); a chart's ``aspect`` argument overrides it.
         line_width: Width in points of data lines.
         subject_width: Width in points of the one subject line of a panel.
-        second_width: Width in points of a second series, drawn dashed.
+        second_width: Width in points of a second series; it is drawn dashed when it shares the subject colour.
         context_width: Width in points of references, hairlines and axes.
         point_size: Diameter in points of data points.
         grid: Whether axes draw grid lines; the family draws none.
