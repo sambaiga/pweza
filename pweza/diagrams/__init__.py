@@ -13,7 +13,7 @@ from pweza.diagrams.containment import nested_layout
 from pweza.diagrams.dials import gauge_layout
 from pweza.diagrams.hierarchies import Node, tree_layout
 from pweza.diagrams.layout import inches_to_millimetres, millimetres_to_inches
-from pweza.diagrams.origins import information_layout
+from pweza.diagrams.origins import Input, information_layout
 from pweza.diagrams.pathways import Lane, lanes_layout
 from pweza.diagrams.procedures import Stage, Step, flowchart_layout, procedure_layout
 from pweza.diagrams.schedules import Bar, Milestone, timeline_layout
@@ -27,6 +27,7 @@ __all__ = [
     "Canvas",
     "Card",
     "Group",
+    "Input",
     "Label",
     "Lane",
     "Layout",

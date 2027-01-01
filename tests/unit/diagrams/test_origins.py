@@ -1,42 +1,35 @@
-"""Tests of the layout of the information at a forecast origin."""
+"""Tests of the layout of the lanes of inputs at a forecast origin."""
 
 import pytest
 
-from pweza.diagrams import information_layout
+from pweza.diagrams import Input, information_layout
 
 pytestmark = pytest.mark.unit
 
-SEGMENTS = (("History", "Load"), ("Known future", "Calendar"), ("Unknown", "Load ahead"))
+LANES = [Input("History", "load", "graph-up"), Input("Calendar", "known", "calendar3", after="seen")]
 
 
-def test_three_segments_follow_one_another_and_fill_the_width():
-    layout = information_layout(*SEGMENTS, width=6.0)
-    boxes = [block.box for block in layout.blocks]
-    assert [block.role for block in layout.blocks] == ["subject", "support", "highlight"]
-    assert boxes[0][0] + boxes[0][2] == pytest.approx(boxes[1][0])
-    assert boxes[1][0] + boxes[1][2] == pytest.approx(boxes[2][0])
-    assert boxes[2][0] + boxes[2][2] == pytest.approx(6.0 - 0.1)
+def test_the_layout_holds_one_region_and_grows_with_each_lane():
+    two = information_layout(LANES, width=7.0)
+    three = information_layout(
+        [*LANES, Input("Weather", "forecast", "cloud-sun", before="none", after="forecast")], width=7.0
+    )
+    assert [region.name for region in two.regions] == ["information"]
+    assert three.height - two.height == pytest.approx(0.85)
 
 
-def test_the_origin_line_stands_where_the_history_ends():
-    layout = information_layout(*SEGMENTS, width=6.0)
-    history = layout.blocks[0].box
-    (rule,) = layout.rules
-    assert rule.start[0] == pytest.approx(history[0] + history[2]) and rule.dashed
+def test_a_title_adds_a_header_row():
+    assert information_layout(LANES, width=7.0, title="T").height > information_layout(LANES, width=7.0).height
 
 
-def test_shares_change_the_segment_widths_and_must_sum_to_one():
-    layout = information_layout(*SEGMENTS, width=6.0, shares=(0.6, 0.2, 0.2))
-    assert layout.blocks[0].box[2] == pytest.approx(0.6 * 5.8)
-    with pytest.raises(ValueError, match="sum to one"):
-        information_layout(*SEGMENTS, width=6.0, shares=(0.5, 0.2, 0.2))
+@pytest.mark.parametrize("count", [1, 6])
+def test_too_few_or_many_lanes_are_refused(count):
+    with pytest.raises(ValueError, match="between 2 and 5"):
+        information_layout(LANES[:1] * count, width=7.0)
 
 
-def test_the_origin_is_named_and_the_notes_are_labels():
-    layout = information_layout(*SEGMENTS, width=6.0, origin="Origin t")
-    assert {label.text for label in layout.labels} >= {"Origin t", "Load", "Calendar", "Load ahead"}
-
-
-def test_a_word_longer_than_its_segment_is_refused():
-    with pytest.raises(ValueError, match="word"):
-        information_layout(*SEGMENTS[:2], ("Unknown", "Extraordinarily"), width=2.0)
+def test_an_unknown_state_is_refused_on_either_side_of_the_origin():
+    with pytest.raises(ValueError, match="after the origin"):
+        information_layout([LANES[0], Input("x", "y", "graph-up", after="maybe")], width=7.0)
+    with pytest.raises(ValueError, match="before the origin"):
+        information_layout([LANES[0], Input("x", "y", "graph-up", before="forecast")], width=7.0)

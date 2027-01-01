@@ -1,7 +1,7 @@
 """Block diagrams for the documentation examples, rebuilt from diagrams of a course, a review and a study."""
 
 import pweza as pw
-from pweza.diagrams import Node, Site, Stage, Step
+from pweza.diagrams import Input, Node, Site, Stage, Step
 from pweza.diagrams.arrange import flow_layout
 
 
@@ -127,12 +127,25 @@ def concept_diagrams() -> dict[str, object]:
             width=6.0,
         ),
         "diagram-origin": pw.information(
-            ("History", "Load and weather observed up to the origin"),
-            ("Known future", "Calendar and weather forecast"),
-            ("Unknown", "Load to be forecast"),
-            title="What is known when the forecast is made",
-            subtitle="Only the left two segments may be used as inputs",
-            width=6.0,
+            [
+                Input("$y_{t-W+1:t}$", "History: load or sales", "graph-up", after_note="Unknown at the origin"),
+                Input(
+                    "$u_{t-W+1:t}$",
+                    "Observed: temperature or price",
+                    "sliders",
+                    after_note="Measured after $t$: unavailable",
+                ),
+                Input("$c_{t-W+1:t+H}$", "Known: calendar or plan", "calendar3", after="seen"),
+                Input(
+                    "$\\hat{w}_{t+1:t+H|t}$",
+                    "Forecast: weather or price",
+                    "cloud-sun",
+                    before="none",
+                    after="forecast",
+                    after_note="Issued at $t$",
+                ),
+            ],
+            width=7.0,
         ),
         "diagram-direct": pw.strategy("direct", title="Direct", subtitle="One model for each lead time", width=5.0),
         "diagram-recursive": pw.strategy(
