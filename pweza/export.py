@@ -4,12 +4,13 @@ from html import escape
 from pathlib import Path
 import re
 from typing import Any
+import warnings
 
 DEFAULT_DPI = 200
 LETSPLOT_SCALE = 2
 
 
-def save(figure: Any, path: str | Path, *, dpi: int = DEFAULT_DPI, alt: str | None = None) -> Path:
+def save(figure: Any, path: str | Path, *, dpi: int = DEFAULT_DPI, alt: str | None = None, lint: bool = True) -> Path:
     """Save a figure made by any chart function; the file type follows the extension.
 
     PNG output of a lets-plot figure needs the ``export`` extra: ``pip install 'pweza[export]'``.
@@ -19,6 +20,8 @@ def save(figure: Any, path: str | Path, *, dpi: int = DEFAULT_DPI, alt: str | No
         path: The file to write: ``.png``, ``.svg`` or ``.pdf``.
         dpi: Resolution of bitmap output.
         alt: A text for readers who cannot see the figure, written into an SVG file as its title and description.
+        lint: Warn about a broken rule of the figure standard (text under 7 pt, low contrast) before writing; see
+            :mod:`pweza.lint`.
 
     Returns:
         The path written.
@@ -27,6 +30,11 @@ def save(figure: Any, path: str | Path, *, dpi: int = DEFAULT_DPI, alt: str | No
         TypeError: If ``figure`` is not from a supported engine.
     """
     target = Path(path)
+    if lint:
+        from pweza.lint import lint as find
+
+        for finding in find(figure):
+            warnings.warn(f"{target.name}: {finding.rule}: {finding.message}", stacklevel=2)
     target.parent.mkdir(parents=True, exist_ok=True)
     engine = type(figure).__module__.split(".")[0]
     if engine == "lets_plot":
