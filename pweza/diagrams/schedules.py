@@ -53,6 +53,48 @@ class Milestone:
     label: str
 
 
+def milestone_marks(
+    milestones: Sequence[Milestone], *, left: float, unit: float, line: float, width: float
+) -> tuple[list[Shape], list[Label]]:
+    """The dots and the labels of the milestones on their line, alternating the labels over two tiers.
+
+    Args:
+        milestones: The milestones.
+        left: Left edge of the time axis, inches.
+        unit: Width of one period, inches.
+        line: Height of the milestone line, inches.
+        width: Width of the diagram, inches.
+
+    Returns:
+        The dots and the labels.
+
+    Examples:
+        >>> dots, notes = milestone_marks([Milestone(1.0, "Done")], left=1.0, unit=0.5, line=0.5, width=4.0)
+        >>> len(dots), len(notes)
+        (1, 1)
+    """
+    shapes: list[Shape] = []
+    labels: list[Label] = []
+    for index, milestone in enumerate(sorted(milestones, key=lambda item: item.position)):
+        centre = left + milestone.position * unit
+        shapes.append(
+            Shape(
+                "ellipse",
+                (centre - MILESTONE_SIZE / 2, line - MILESTONE_SIZE / 2, MILESTONE_SIZE, MILESTONE_SIZE),
+                "highlight",
+                0.0,
+                False,
+            )
+        )
+        text = wrap_text(milestone.label, MILESTONE_LABEL_WIDTH, CAPTION_POINTS)
+        at_edge = centre + MILESTONE_LABEL_WIDTH / 2 > width
+        anchor, align = (width - 0.02, "right") if at_edge else (centre, "center")
+        labels.append(
+            Label((anchor, line - 0.14 - (index % 2) * MILESTONE_TIER), text, "highlight", -3.0, False, align, "top")
+        )
+    return shapes, labels
+
+
 def timeline_layout(
     bars: Sequence[Bar],
     milestones: Sequence[Milestone] = (),
@@ -173,25 +215,9 @@ def timeline_layout(
         line = bars_bottom - BAND_ROW / 2
         rules.append(Rule((left, line), (left + periods * unit, line)))
         labels.append(Label((left - 0.1, line), milestones_name, "muted", -2.0, True, "right", "center"))
-        for index, milestone in enumerate(sorted(milestones, key=lambda item: item.position)):
-            centre = left + milestone.position * unit
-            shapes.append(
-                Shape(
-                    "ellipse",
-                    (centre - MILESTONE_SIZE / 2, line - MILESTONE_SIZE / 2, MILESTONE_SIZE, MILESTONE_SIZE),
-                    "highlight",
-                    0.0,
-                    False,
-                )
-            )
-            text = wrap_text(milestone.label, MILESTONE_LABEL_WIDTH, CAPTION_POINTS)
-            at_edge = centre + MILESTONE_LABEL_WIDTH / 2 > width
-            anchor, align = (width - 0.02, "right") if at_edge else (centre, "center")
-            labels.append(
-                Label(
-                    (anchor, line - 0.14 - (index % 2) * MILESTONE_TIER), text, "highlight", -3.0, False, align, "top"
-                )
-            )
+        marks, notes = milestone_marks(milestones, left=left, unit=unit, line=line, width=width)
+        shapes.extend(marks)
+        labels.extend(notes)
     return Layout(
         (),
         (),

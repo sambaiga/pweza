@@ -183,3 +183,22 @@ def test_markers_and_uniform_lines_draw_on_the_grammar_engines(backend, tmp_path
     slots = pd.DataFrame({"slot": list(range(1, 5)) * 2, "level": np.arange(8.0), "head": np.repeat(["a", "b"], 4)})
     figure = pw.line(slots, "slot", "level", by="head", uniform=True, markers=True, backend=backend)
     assert pw.save(figure, tmp_path / "markers.png").stat().st_size > 1000
+
+
+def test_a_named_line_that_is_not_a_group_is_refused_with_the_group_and_the_names():
+    from pweza.charts.line import check_named
+    from pweza.errors import UnsupportedFeatureError
+
+    check_named(["a", "b"], "group", "a", ["b"], [])
+    with pytest.raises(UnsupportedFeatureError, match=r"dashed \['c'\] are not values of 'group'"):
+        check_named(["a", "b"], "group", "a", ["c"], [])
+
+
+def test_the_axis_ticks_are_the_ones_asked_for_then_the_plan_then_whole_numbers():
+    import pandas as pd
+
+    from pweza.charts.line import axis_ticks
+
+    column = pd.Series([1, 2, 3])
+    assert axis_ticks((0.0, 5.0), None, column) == (0.0, 5.0)
+    assert axis_ticks(None, None, column) == (1.0, 2.0, 3.0)

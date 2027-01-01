@@ -1,4 +1,4 @@
-.PHONY: help sync hooks lint fmt typecheck test deps layers docker-build check
+.PHONY: help sync hooks lint fmt typecheck test deps layers docstrings size docker-build check
 
 help:  ## Show the targets
 	@grep -E '^[a-z-]+:.*##' Makefile | sed 's/:.*##/\t/'
@@ -29,7 +29,13 @@ deps:  ## Unused and missing dependencies
 layers:  ## Imports point one way (import-linter contracts in pyproject.toml)
 	uv run lint-imports
 
+docstrings:  ## Docstring coverage of at least 90 % in each file
+	uv run python scripts/check_docstrings.py --fail-under 90 $$(git ls-files 'pweza/*.py' 'scripts/*.py')
+
+size:  ## No module over 1000 lines and no function over 150
+	uv run python scripts/check_size.py
+
 docker-build:  ## Build the lightweight image (docker/Dockerfile)
 	docker build $(DOCKER_FLAGS) -f docker/Dockerfile -t pweza .
 
-check: lint typecheck deps layers test  ## Everything CI runs
+check: lint typecheck deps layers docstrings size test  ## Everything CI runs

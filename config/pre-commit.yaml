@@ -39,6 +39,13 @@ repos:
         types: [python]
         files: ^(pweza|scripts)/
         stages: [pre-push]
+      - id: size
+        name: size (module at most 1000 lines, function at most 150)
+        entry: python scripts/check_size.py
+        language: python
+        types: [python]
+        files: ^pweza/
+        stages: [pre-push]
       - id: import-linter
         name: import-linter (imports point one way)
         entry: uv run lint-imports
