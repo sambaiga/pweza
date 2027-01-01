@@ -8,6 +8,7 @@ never points up the list; ``make layers`` checks it.
 from importlib.metadata import PackageNotFoundError, version
 from typing import Any
 
+from pweza.axes import shared_limits
 from pweza.charts import (
     bar,
     change_bars,
@@ -73,6 +74,7 @@ __all__ = [
     "ridgeline",
     "save",
     "scatter",
+    "shared_limits",
     "significance",
     "stack",
     "strip",

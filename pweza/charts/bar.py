@@ -14,6 +14,7 @@ from pweza.errors import UnsupportedFeatureError
 from pweza.style import Style
 
 GROUP_WIDTH = 0.8
+TEXTURES = ("///", "\\\\\\", "xxx", "...")  # one hatch for each of at most four groups
 ERROR_CAP = 0.25  # width of an error bar's cap, as a share of a category
 
 
@@ -31,6 +32,7 @@ class BarSpec:
         lower: Column of the lower end of an error bar, or ``None``.
         upper: Column of the upper end of an error bar, or ``None``.
         marks: The dotted reference lines.
+        texture: Whether each group also has its own hatch.
     """
 
     category: str
@@ -42,6 +44,7 @@ class BarSpec:
     lower: str | None = None
     upper: str | None = None
     marks: Annotations = field(default_factory=Annotations)
+    texture: bool = False
 
 
 def bar(
@@ -53,6 +56,7 @@ def bar(
     lower: str | None = None,
     upper: str | None = None,
     reference: float | Sequence[float] | None = None,
+    texture: bool = False,
     colours: Sequence[str] | None = None,
     title: str | None = None,
     subtitle: str | None = None,
@@ -77,6 +81,8 @@ def bar(
         upper: Column of the upper end of an error bar, such as the 95th percentile over folds; with ``lower``.
         reference: Height or heights of dotted reference lines, such as a target or zero; keep them inside the range
             of the bars.
+        texture: Fill each group with its own hatch as well as its colour, so that the groups stay apart in greyscale
+            and in print; matplotlib only, and it needs ``by``.
         colours: Hex colours for the groups in order of first appearance; the palette series when omitted.
         title: The figure title.
         subtitle: A line under the title that says what is plotted, or ``None`` for none.
@@ -94,11 +100,14 @@ def bar(
 
     Raises:
         MissingColumnError: If a named column is not in the frame.
-        UnsupportedFeatureError: If only one of ``lower`` and ``upper`` is given.
+        UnsupportedFeatureError: If only one of ``lower`` and ``upper`` is given, or ``texture`` is asked for without
+            ``by`` or on a grammar engine.
         UnknownChoiceError: If the size, style or engine is not valid.
     """
     if (lower is None) != (upper is None):
         raise UnsupportedFeatureError("error bars need both lower and upper columns")
+    if texture and not by:
+        raise UnsupportedFeatureError("a texture tells groups apart, so give by")
     setup = prepare(
         frame,
         {"category": category, "value": value, "by": by, "lower": lower, "upper": upper},
@@ -128,7 +137,10 @@ def bar(
         lower,
         upper,
         annotations(None, reference, None),
+        texture,
     )
+    if texture and setup.backend != "matplotlib":
+        raise UnsupportedFeatureError("texture is drawn by the matplotlib engine; pass backend='matplotlib'")
     return draw_matplotlib(setup, frame, spec) if setup.backend == "matplotlib" else draw_grammar(setup, frame, spec)
 
 
@@ -216,6 +228,9 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: BarSpec) -> An
                 width=width * 0.9,
                 color=colour,
                 label=capitalised([name])[0] if name else None,
+                hatch=TEXTURES[index % len(TEXTURES)] if spec.texture else None,
+                edgecolor=setup.style.palette.background if spec.texture else None,
+                linewidth=0,
             )
         axes.set_xticks(positions, capitalised(spec.categories))
         draw_levels_matplotlib(axes, setup.style, spec.marks)
