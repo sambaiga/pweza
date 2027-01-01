@@ -6,6 +6,13 @@ import pytest
 pytestmark = pytest.mark.integration
 
 REFERENCED = (
+    "diagram-workflow",
+    "diagram-split",
+    "diagram-gates",
+    "diagram-contract",
+    "diagram-screening",
+    "diagram-groups",
+    "diagram-recommend",
     "line-subject",
     "line-dashed-points",
     "line-interval",
