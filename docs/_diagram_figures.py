@@ -1,7 +1,7 @@
 """Block diagrams for the documentation examples, rebuilt from diagrams of a course, a review and a study."""
 
 import pweza as pw
-from pweza.diagrams import Node, Stage, Step
+from pweza.diagrams import Node, Site, Stage, Step
 from pweza.diagrams.arrange import flow_layout
 
 
@@ -128,22 +128,27 @@ def concept_diagrams() -> dict[str, object]:
         "diagram-recursive": pw.strategy(
             "recursive", title="The recursive strategy", subtitle="One model, its forecast fed back", width=5.0
         ),
-        "diagram-feeder": pw.flow(
-            ["Supply", "Feeder", "Houses", "Solar panels", "Chargers"],
-            icons=["lightning-charge", "plug", "house", "sun-fill", "plug-fill"],
-            highlight=2,
-            links=["supplies", "serves", "carry", "offset"],
+        "diagram-feeder": pw.chain(
+            [
+                Site("Substation", "lightning-charge", "Load of the substation", "kW"),
+                Site("Feeder", "plug", "Load of the feeder", "kW"),
+                Site("Houses", "house", "Load of the houses", "kW"),
+            ],
+            goods="power",
+            orders="demand",
             title="A low-voltage feeder",
-            subtitle="The load to forecast is the sum of the houses behind one transformer",
-            width=6.6,
+            width=5.5,
         ),
-        "diagram-supply-chain": pw.flow(
-            ["Supplier", "Factory", "Depot", "Shop", "Shoppers"],
-            icons=["truck", "building-gear", "boxes", "shop", "people"],
-            highlight=3,
-            links=["ships", "delivers", "restocks", "sells"],
+        "diagram-supply-chain": pw.chain(
+            [
+                Site("Supplier", "box-seam"),
+                Site("Factory", "building-gear", "Orders of the factory", "units of material"),
+                Site("Depot", "boxes", "Orders of the depot", "units of product"),
+                Site("Shop", "shop", "Orders of the shops", "units of product"),
+                Site("Shoppers", "people", "Purchases of shoppers", "units of product"),
+            ],
+            lead="lead time",
             title="A retail supply chain",
-            subtitle="The demand to forecast is the sales of a shop, which sets the orders upstream",
-            width=6.6,
+            width=6.8,
         ),
     }

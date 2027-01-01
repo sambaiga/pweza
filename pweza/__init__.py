@@ -49,6 +49,7 @@ __all__ = [
     "acf",
     "bar",
     "canvas",
+    "chain",
     "change_bars",
     "contour",
     "contrast",
@@ -118,6 +119,7 @@ def __getattr__(name: str) -> Any:
         return getattr(tables, name)
     if name in (
         "canvas",
+        "chain",
         "contrast",
         "coverage",
         "flow",

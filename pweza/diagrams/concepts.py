@@ -1,8 +1,11 @@
-"""Diagrams that explain a forecasting idea: ``tree``, ``information`` and ``strategy``."""
+"""Diagrams that explain a forecasting idea: ``tree``, ``information``, ``strategy`` and ``chain``."""
+
+from collections.abc import Sequence
 
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
+from pweza.diagrams.chains import Site, chain_layout
 from pweza.diagrams.hierarchies import Node, tree_layout
 from pweza.diagrams.origins import DEFAULT_SHARES, information_layout
 from pweza.diagrams.rendering import render
@@ -140,4 +143,50 @@ def strategy(
     """
     wide = figure_size(size)[0] if width is None else width
     layout = strategies_layout(kind, horizons=horizons, width=wide, title=title, subtitle=subtitle)
+    return render(layout, style=style, axes=axes, origin=origin, scale=scale)
+
+
+def chain(
+    sites: Sequence[Site],
+    *,
+    goods: str = "goods",
+    orders: str = "orders",
+    lead: str = "",
+    title: str | None = None,
+    subtitle: str = "",
+    size: str = "column",
+    width: float | None = None,
+    axes: Axes | None = None,
+    origin: tuple[float, float] = (0.0, 0.0),
+    scale: float = 1.0,
+    style: str | Style | None = None,
+) -> Figure | Axes:
+    """Draw a chain of sites with goods moving forward and orders moving back, each order a demand to forecast.
+
+    Args:
+        sites: The sites from the source of the goods to the customer, two to six.
+        goods: Name of the flow from left to right.
+        orders: Name of the flow from right to left.
+        lead: Word written under each goods arrow, for example ``"lead time"``.
+        title: Heading of the diagram.
+        subtitle: One line under the heading.
+        size: A named figure size that sets the width when ``width`` is ``None``.
+        width: Width of the diagram in inches.
+        axes: An existing axes to draw onto instead of a new figure.
+        origin: Lower left corner of the diagram on ``axes``, in the axes' units.
+        scale: Axes units in one inch.
+        style: A style or preset name; the current style when ``None``.
+
+    Returns:
+        The axes when ``axes`` was given, otherwise a matplotlib figure not registered with pyplot.
+
+    Raises:
+        ValueError: If the number of sites is not between two and six, or a name or demand does not fit.
+
+    Examples:
+        >>> type(chain([Site("Factory", "building-gear"), Site("Shop", "shop", "Sales", "units")])).__name__
+        'Figure'
+    """
+    wide = figure_size(size)[0] if width is None else width
+    layout = chain_layout(sites, width=wide, goods=goods, orders=orders, lead=lead, title=title, subtitle=subtitle)
     return render(layout, style=style, axes=axes, origin=origin, scale=scale)

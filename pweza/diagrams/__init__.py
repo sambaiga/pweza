@@ -7,6 +7,7 @@ another library can place a diagram inside its own figure.
 
 from typing import Any
 
+from pweza.diagrams.chains import Site, chain_layout
 from pweza.diagrams.components import Badge, Block, Card, Group, Label, Layout, Link, Region, Rule, Shape
 from pweza.diagrams.containment import nested_layout
 from pweza.diagrams.dials import gauge_layout
@@ -36,9 +37,12 @@ __all__ = [
     "Region",
     "Rule",
     "Shape",
+    "Site",
     "Stage",
     "Step",
     "canvas",
+    "chain",
+    "chain_layout",
     "contrast",
     "contrast_layout",
     "draw_badge",
@@ -97,6 +101,7 @@ DRAWING = {
     "draw_layout": "scene",
     "icon": "icons",
     "icon_names": "icons",
+    "chain": "concepts",
     "contrast": "comparisons",
     "information": "concepts",
     "strategy": "concepts",
