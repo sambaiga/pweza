@@ -159,3 +159,27 @@ def test_integer_data_gets_whole_number_ticks_and_the_caller_can_set_ticks():
     hours = pd.DataFrame({"hour": range(25), "load": np.arange(25.0)})
     chosen = pw.line(hours, "hour", "load", ticks=range(0, 25, 6), backend="matplotlib")
     assert list(chosen.axes[0].get_xticks()) == [0, 6, 12, 18, 24]
+
+
+def test_uniform_lines_share_one_light_weight_and_markers_sit_on_every_point():
+    slots = pd.DataFrame(
+        {"slot": list(range(1, 5)) * 3, "level": np.arange(12.0), "head": np.repeat(["a", "b", "c"], 4)}
+    )
+    plain = pw.line(slots, "slot", "level", by="head", backend="matplotlib").axes[0].lines
+    uniform = pw.line(slots, "slot", "level", by="head", uniform=True, markers=True, backend="matplotlib").axes[0].lines
+    style = pw.preset("ocean")
+    assert plain[0].get_linewidth() == pytest.approx(style.subject_width) and plain[0].get_marker() in (
+        "None",
+        None,
+        "",
+    )
+    drawn = [line for line in uniform if len(line.get_xdata()) == 4]
+    assert {line.get_linewidth() for line in drawn} == {style.second_width}
+    assert all(line.get_marker() == "o" for line in drawn)
+
+
+@pytest.mark.parametrize("backend", ["letsplot", "plotnine"])
+def test_markers_and_uniform_lines_draw_on_the_grammar_engines(backend, tmp_path):
+    slots = pd.DataFrame({"slot": list(range(1, 5)) * 2, "level": np.arange(8.0), "head": np.repeat(["a", "b"], 4)})
+    figure = pw.line(slots, "slot", "level", by="head", uniform=True, markers=True, backend=backend)
+    assert pw.save(figure, tmp_path / "markers.png").stat().st_size > 1000
