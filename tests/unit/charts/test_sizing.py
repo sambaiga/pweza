@@ -4,7 +4,6 @@ import pandas as pd
 import pytest
 
 import pweza as pw
-from pweza.charts.heatmap import cell_aspect
 from pweza.errors import MissingColumnError
 from pweza.style import BOOK_STYLE, DEFAULT_ASPECTS
 
@@ -23,11 +22,6 @@ def test_an_aspect_can_be_changed_for_a_style_and_for_one_chart():
     single = pw.line(frame, "hour", "load", size="half", backend="matplotlib", aspect=1.2).get_size_inches()
     assert squarer[1] > default[1]
     assert tuple(single) == pytest.approx(tuple(squarer))
-
-
-@pytest.mark.parametrize(("columns", "rows", "expected"), [(8, 4, 3.0), (2, 4, 1.0), (4, 4, 1.7), (3, 0, 3.0)])
-def test_a_matrix_is_as_wide_as_its_cells_need_within_limits(columns, rows, expected):
-    assert cell_aspect(columns, rows) == pytest.approx(expected)
 
 
 def test_a_dumbbell_grows_with_its_rows():

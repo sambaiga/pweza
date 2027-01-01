@@ -142,3 +142,29 @@ def test_smallest_distance_of_identical_colours_is_zero_and_needs_two_colours():
     assert smallest_distance(["#0369A1", "#0369A1"]) == 0.0
     with pytest.raises(ValueError, match="at least two"):
         smallest_distance(["#0369A1"])
+
+
+def test_sampling_a_scale_returns_its_anchors_at_the_ends_and_the_middle_anchor_at_half():
+    from pweza.colour import sample
+
+    anchors = ["#0369A1", "#FFFFFF", "#E26029"]
+    assert (sample(anchors, 0.0), sample(anchors, 0.5), sample(anchors, 1.0)) == tuple(anchors)
+
+
+def test_sampling_outside_a_scale_is_clipped_to_its_ends():
+    from pweza.colour import sample
+
+    assert sample(["#000000", "#FFFFFF"], -3.0) == "#000000" and sample(["#000000", "#FFFFFF"], 7.0) == "#FFFFFF"
+
+
+def test_a_sample_between_two_anchors_is_between_them_in_lightness():
+    from pweza.colour import lightness, sample
+
+    assert lightness("#000000") < lightness(sample(["#000000", "#FFFFFF"], 0.5)) < lightness("#FFFFFF")
+
+
+def test_a_scale_needs_two_colours():
+    from pweza.colour import sample
+
+    with pytest.raises(ValueError, match="at least two"):
+        sample(["#000000"], 0.5)

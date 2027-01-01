@@ -7,6 +7,7 @@ import pytest
 
 from pweza import BOOK, PWEZA
 from pweza.colour import contrast_ratio, smallest_distance
+from pweza.errors import UnknownChoiceError
 
 pytestmark = pytest.mark.unit
 PRESETS = [BOOK, PWEZA]
@@ -96,3 +97,39 @@ def test_readable_keeps_blue_and_slate_and_darkens_orange_and_light_blue():
     for colour in (BOOK.highlight, BOOK.support, BOOK.grey_dark):
         assert contrast_ratio(BOOK.readable(colour), BOOK.background) >= 4.5
     assert BOOK.readable(BOOK.highlight) != BOOK.highlight
+
+
+@pytest.mark.parametrize("name", ["sequential", "diverging", "worst_best", "coverage"])
+def test_every_named_scale_is_a_list_of_hex_anchors_that_starts_from_the_roles(name):
+    anchors = BOOK.scale(name)
+    assert len(anchors) >= 2 and all(anchor.startswith("#") and len(anchor) == 7 for anchor in anchors)
+
+
+def test_the_sequential_scale_runs_from_a_pale_subject_to_the_subject():
+    anchors = BOOK.scale("sequential")
+    assert anchors[-1] == BOOK.subject and contrast_ratio(anchors[0], BOOK.background) < 1.3
+
+
+def test_the_diverging_scale_passes_through_the_background_between_subject_and_highlight():
+    assert BOOK.scale("diverging") == [BOOK.subject, BOOK.background, BOOK.highlight]
+
+
+def test_the_coverage_scale_marks_under_coverage_with_the_danger_colour_and_the_nominal_level_white():
+    assert BOOK.scale("coverage") == [BOOK.danger, BOOK.background, BOOK.subject]
+
+
+def test_the_worst_best_scale_ends_in_the_subject_and_starts_in_a_pale_highlight():
+    anchors = BOOK.scale("worst_best")
+    assert anchors[-1] == BOOK.subject and anchors[1] == BOOK.background
+    assert contrast_ratio(anchors[0], BOOK.background) < 2.0
+
+
+def test_an_unknown_scale_lists_the_valid_ones():
+    with pytest.raises(UnknownChoiceError, match="choose one of sequential, diverging, worst_best, coverage"):
+        BOOK.scale("rainbow")
+
+
+def test_a_significant_cell_is_pale_and_one_that_is_not_is_dark():
+    significant, not_significant = BOOK.significance
+    assert contrast_ratio(significant, BOOK.background) < 1.3
+    assert contrast_ratio(not_significant, BOOK.background) > 3.0

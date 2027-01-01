@@ -4,9 +4,13 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from pweza.brand.tokens import TOKENS
+from pweza.choices import SCALE_NAMES
 from pweza.colour import check_hex, darken_to_contrast, diverging, sequential, shade, tint
+from pweza.errors import UnknownChoiceError
 
 DEEP_SHADE = 0.3  # share of black in the deep shade of the subject colour
+SEQUENTIAL_START_TINT = 0.9  # share of white in the pale end of the sequential scale
+SIGNIFICANT_TINT = 0.9  # share of white in the tile of a significant difference
 TEXT_CONTRAST = 4.5  # WCAG ratio that a label reaches on the background
 
 
@@ -171,6 +175,47 @@ class Palette:
             The colours.
         """
         return diverging(self.subject, self.highlight, steps, self.background)
+
+    def scale(self, name: str) -> list[str]:
+        """The anchor colours of a named colour scale, spread evenly from the lowest value to the highest.
+
+        - ``"sequential"``: a pale tint of the subject to the subject, for a magnitude (an error, a count).
+        - ``"diverging"``: subject, background, highlight, for a signed quantity around a centre.
+        - ``"worst_best"``: pale highlight, background, pale subject, subject, for a score where one end is better;
+          print the values, since the two ends are not told apart by lightness alone.
+        - ``"coverage"``: danger, background, subject, for a coverage below, at and above its nominal level.
+
+        Args:
+            name: One of the scale names above.
+
+        Returns:
+            The anchors, from the lowest value to the highest.
+
+        Raises:
+            UnknownChoiceError: If ``name`` is not a scale.
+
+        Examples:
+            >>> BOOK.scale("diverging")[1] == BOOK.background
+            True
+        """
+        if name not in SCALE_NAMES:
+            raise UnknownChoiceError("colour scale", name, SCALE_NAMES)
+        anchors = {
+            "sequential": [self.role_tint("subject", SEQUENTIAL_START_TINT), self.subject],
+            "diverging": [self.subject, self.background, self.highlight],
+            "worst_best": [tint(self.highlight, 0.72), self.background, tint(self.subject, 0.55), self.subject],
+            "coverage": [self.danger, self.background, self.subject],
+        }
+        return anchors[name]
+
+    @property
+    def significance(self) -> tuple[str, str]:
+        """The tile colours of a significance matrix: a pale tint where the difference is significant, grey where not.
+
+        A significant cell is nearly white so the eye passes over it; a cell that is not significant is dark, so the
+        pairs that cannot be told apart stand out.
+        """
+        return (tint(self.subject, SIGNIFICANT_TINT), self.grey_dark)
 
     def role_tint(self, role: str, amount: float = 0.85) -> str:
         """A role's colour mixed towards white, for fills under marks.

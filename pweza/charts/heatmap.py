@@ -7,10 +7,9 @@ import numpy as np
 import pandas as pd
 
 from pweza.charts.preparation import ChartSetup, capitalised, check_columns, column_title, first_seen, prepare
+from pweza.colour import contrast_ratio, sample
 from pweza.engines.grammar import Grammar
 from pweza.style import Style
-
-LIGHT_TILE_TINT = 0.9
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,6 +23,8 @@ class HeatmapSpec:
         columns: The values of ``horizontal`` in order of first appearance.
         rows: The values of ``vertical`` in order of first appearance, first row on top.
         decimals: Digits after the decimal point in the printed numbers; ``None`` prints no numbers.
+        scale: The colour scale name.
+        centre: The value at the middle of the scale, or ``None``.
     """
 
     horizontal: str
@@ -32,6 +33,8 @@ class HeatmapSpec:
     columns: list[str]
     rows: list[str]
     decimals: int | None
+    scale: str = "sequential"
+    centre: float | None = None
 
 
 def heatmap(
@@ -41,6 +44,8 @@ def heatmap(
     value: str,
     *,
     decimals: int | None = 2,
+    scale: str = "sequential",
+    centre: float | None = None,
     title: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
@@ -51,8 +56,8 @@ def heatmap(
 ) -> Any:
     """Draw ``value`` as a tile for each pair of ``horizontal`` and ``vertical``, darker for larger values.
 
-    The tiles run from a pale tint to the subject colour, and each number is printed in ink or white,
-    whichever reads better on its tile. Give one row for each pair.
+    The tiles follow a colour scale of the palette (``sequential`` by default: a pale tint to the subject colour),
+    and each number is printed in ink or white, whichever contrasts more with its tile. Give one row for each pair.
 
     Args:
         frame: The data, one row per tile.
@@ -60,6 +65,9 @@ def heatmap(
         vertical: Column of the vertical categories, top to bottom in order of first appearance.
         value: Column of the tile values.
         decimals: Digits shown in each tile; ``None`` shows no numbers.
+        scale: ``"sequential"`` for a magnitude, ``"diverging"`` for a signed quantity (centred on 0), ``"worst_best"``
+            for a score where one end is better, or ``"coverage"`` for a coverage around its nominal level.
+        centre: The value at the middle of the scale, such as the nominal coverage; the scale is symmetric about it.
         title: The figure title.
         xlabel: The horizontal axis title; the capitalised column name by default, ``""`` to hide it.
         ylabel: The vertical axis title; the capitalised column name by default, ``""`` to hide it.
@@ -74,7 +82,7 @@ def heatmap(
 
     Raises:
         MissingColumnError: If a named column is not in the frame.
-        UnknownChoiceError: If the size, style or engine is not valid.
+        UnknownChoiceError: If the size, style, engine or colour scale is not valid.
     """
     check_columns(frame, {"horizontal": horizontal, "vertical": vertical, "value": value})
     setup = prepare(
@@ -90,8 +98,9 @@ def heatmap(
         style=style,
         aspect=aspect or cell_aspect(frame[horizontal].nunique(), frame[vertical].nunique()),
     )
+    setup.style.palette.scale(scale)  # refuses a name that is not a scale before anything is drawn
     spec = HeatmapSpec(
-        horizontal, vertical, value, first_seen(frame[horizontal]), first_seen(frame[vertical]), decimals
+        horizontal, vertical, value, first_seen(frame[horizontal]), first_seen(frame[vertical]), decimals, scale, centre
     )
     return draw_matplotlib(setup, frame, spec) if setup.backend == "matplotlib" else draw_grammar(setup, frame, spec)
 
@@ -117,24 +126,69 @@ def cell_aspect(columns: int, rows: int) -> float:
     return min(max(columns * CELL_SHAPE / max(rows, 1), CELL_ASPECTS[0]), CELL_ASPECTS[1])
 
 
-def text_colours(values: pd.Series, ink: str, light: str) -> pd.Series:
-    """The colour of the number on each tile: ``light`` on the darker half of the value range, else ``ink``.
+def scale_limits(values: pd.Series, scale: str, centre: float | None) -> tuple[float, float]:
+    """The values at the two ends of the colour scale.
+
+    A scale with a centre (diverging, or any scale given ``centre``) is symmetric about it, so that equal distances
+    above and below read as equally strong; any other scale runs from the smallest to the largest value.
 
     Args:
         values: The tile values.
-        ink: Colour for pale tiles.
-        light: Colour for dark tiles.
+        scale: A colour scale name.
+        centre: The value at the middle of the scale; ``None`` for 0 on a diverging scale and none otherwise.
+
+    Returns:
+        The lowest and highest value of the scale.
+
+    Examples:
+        >>> scale_limits(pd.Series([-1.0, 3.0]), "diverging", None)
+        (-3.0, 3.0)
+        >>> scale_limits(pd.Series([2.0, 6.0]), "sequential", None)
+        (2.0, 6.0)
+    """
+    middle = 0.0 if centre is None and scale == "diverging" else centre
+    if middle is None:
+        return float(values.min()), float(values.max())
+    reach = float((values - middle).abs().max()) or 1.0
+    return middle - reach, middle + reach
+
+
+def tile_colours(values: pd.Series, anchors: list[str], limits: tuple[float, float]) -> pd.Series:
+    """The colour each value has on a scale, as the reader sees it on the tile.
+
+    Args:
+        values: The tile values.
+        anchors: The anchor colours of the scale, lowest value first.
+        limits: The values at the two ends of the scale.
 
     Returns:
         One colour per value, with the index of ``values``.
 
     Examples:
-        >>> text_colours(pd.Series([0.0, 1.0]), "#000000", "#FFFFFF").tolist()
+        >>> tile_colours(pd.Series([0.0, 1.0]), ["#000000", "#FFFFFF"], (0.0, 1.0)).tolist()
         ['#000000', '#FFFFFF']
     """
-    spread = values.max() - values.min()
-    position = (values - values.min()) / spread if spread > 0 else values * 0.0
-    return position.map(lambda share: light if share > 0.5 else ink)
+    low, high = limits
+    spread = high - low
+    return values.map(lambda number: sample(anchors, (number - low) / spread if spread > 0 else 0.0))
+
+
+def text_colours(tiles: pd.Series, ink: str, light: str) -> pd.Series:
+    """The colour of the number on each tile: whichever of ``ink`` and ``light`` contrasts more with the tile.
+
+    Args:
+        tiles: The colour of each tile.
+        ink: Colour for pale tiles.
+        light: Colour for dark tiles.
+
+    Returns:
+        One colour per tile, with the index of ``tiles``.
+
+    Examples:
+        >>> text_colours(pd.Series(["#FFFFFF", "#000000"]), "#111111", "#FFFFFF").tolist()
+        ['#111111', '#FFFFFF']
+    """
+    return tiles.map(lambda tile: ink if contrast_ratio(ink, tile) >= contrast_ratio(light, tile) else light)
 
 
 def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: HeatmapSpec) -> Any:
@@ -152,16 +206,18 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: HeatmapSpec) -> A
     palette = setup.style.palette
     plot = grammar.ggplot(frame, grammar.aes(x=spec.horizontal, y=spec.vertical))
     plot = plot + grammar.geom_tile(grammar.aes(fill=spec.value), color=palette.background, size=1.0)
+    anchors = palette.scale(spec.scale)
+    limits = scale_limits(frame[spec.value], spec.scale, spec.centre)
     if spec.decimals is not None:
         shown = frame.assign(
             label=frame[spec.value].map(lambda number: f"{number:.{spec.decimals}f}"),
-            ink=text_colours(frame[spec.value], palette.ink, palette.background),
+            ink=text_colours(tile_colours(frame[spec.value], anchors, limits), palette.ink, palette.background),
         )
         for colour, part in shown.groupby("ink"):
             plot = plot + grammar.geom_text(
-                grammar.aes(label="label"), data=part, color=colour, size=grammar.text_size(9)
+                grammar.aes(label="label"), data=part, color=colour, size=grammar.text_size(setup.style.label_size)
             )
-    plot = plot + grammar.scale_fill_gradient(low=palette.role_tint("subject", LIGHT_TILE_TINT), high=palette.subject)
+    plot = plot + grammar.scale_fill_gradientn(colors=anchors, limits=limits)
     plot = plot + grammar.scale_x_discrete(limits=spec.columns, labels=capitalised(spec.columns))
     plot = plot + grammar.scale_y_discrete(limits=spec.rows[::-1], labels=capitalised(spec.rows[::-1]))
     return grammar.finish(plot, setup.style, setup.titles, setup.width, setup.height, legend=False)
@@ -185,18 +241,25 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: HeatmapSpec) -
     palette = setup.style.palette
     keyed = frame.assign(column_key=frame[spec.horizontal].astype(str), row_key=frame[spec.vertical].astype(str))
     grid = keyed.pivot(index="row_key", columns="column_key", values=spec.value).loc[spec.rows, spec.columns]  # noqa: PD010 - pivot, unlike pivot_table, rejects duplicate tiles
-    colours = (
-        text_colours(pd.Series(grid.to_numpy().ravel()), palette.ink, palette.background).to_numpy().reshape(grid.shape)
-    )
-    colour_map = LinearSegmentedColormap.from_list(
-        "pweza", [palette.role_tint("subject", LIGHT_TILE_TINT), palette.subject]
-    )
+    anchors = palette.scale(spec.scale)
+    limits = scale_limits(frame[spec.value], spec.scale, spec.centre)
+    tiles = tile_colours(pd.Series(grid.to_numpy().ravel()), anchors, limits)
+    colours = text_colours(tiles, palette.ink, palette.background).to_numpy().reshape(grid.shape)
+    colour_map = LinearSegmentedColormap.from_list("pweza", anchors)
     with pyplot.styled_figure(setup.style, setup.width, setup.height, setup.panel) as (figure, axes):
-        axes.imshow(grid.to_numpy(), cmap=colour_map, aspect="auto")
+        axes.imshow(grid.to_numpy(), cmap=colour_map, vmin=limits[0], vmax=limits[1], aspect="auto")
         if spec.decimals is not None:
             for row, column in np.ndindex(grid.shape):
                 text = f"{grid.to_numpy()[row, column]:.{spec.decimals}f}"
-                axes.text(column, row, text, ha="center", va="center", color=colours[row, column], fontsize=9)
+                axes.text(
+                    column,
+                    row,
+                    text,
+                    ha="center",
+                    va="center",
+                    color=colours[row, column],
+                    fontsize=setup.style.label_size,
+                )
         axes.set_xticks(range(len(spec.columns)), capitalised(spec.columns))
         axes.set_yticks(range(len(spec.rows)), capitalised(spec.rows))
         axes.spines[:].set_visible(False)
