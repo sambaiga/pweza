@@ -80,3 +80,23 @@ def test_the_layout_of_a_rollout(kind, snapshot):
 def test_the_layout_of_a_progression(snapshot):
     terms = [Waypoint("Short term", "Weeks", "truck"), Waypoint("Long term", "Years", "building")]
     snapshot(layout_data(progression_layout(terms, width=5.0)))
+
+
+def test_the_layout_of_a_chain_of_pictograms_with_a_stacked_progression(snapshot):
+    from pweza.diagrams.progressions import progression_layout
+    from pweza.diagrams.stacking import stack_layouts
+
+    chain = chain_layout(
+        [
+            Station("Supplier", picture="crates"),
+            Station("Factory", picture="factory", quantity="Orders of the factory", unit="units"),
+        ],
+        width=5.0,
+        lead="lead time",
+        goods_icon="truck",
+        title="Chain",
+    )
+    steps = progression_layout(
+        [Waypoint("Short", "Weeks", "truck"), Waypoint("Long", "Years", "building")], width=5.0, title="Horizon"
+    )
+    snapshot(layout_data(stack_layouts([chain, steps])))

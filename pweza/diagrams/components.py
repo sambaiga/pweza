@@ -231,6 +231,66 @@ class Badge:
 
 
 @dataclass(frozen=True, slots=True)
+class Glyph:
+    """A Bootstrap icon drawn alone, without a badge, such as a truck over an arrow.
+
+    Attributes:
+        centre: Centre, inches.
+        icon: Name of a Bootstrap icon.
+        tone: Text tone of the glyph: ``"ink"``, ``"muted"``, ``"subject"`` or ``"highlight"``.
+        size: Size of the glyph, points.
+    """
+
+    centre: Point
+    icon: str
+    tone: str = "ink"
+    size: float = 9.0
+
+    def transformed(self, factor: float, dx: float, dy: float) -> "Glyph":
+        """The glyph moved; its size in points does not change.
+
+        Args:
+            factor: Multiplier of every length.
+            dx: Shift to the right.
+            dy: Shift upwards.
+
+        Returns:
+            A new glyph.
+        """
+        return Glyph(transform_point(self.centre, factor, dx, dy), self.icon, self.tone, self.size)
+
+
+@dataclass(frozen=True, slots=True)
+class Pictogram:
+    """A flat drawing of a thing that stands on the ground, such as a factory or a house.
+
+    Attributes:
+        base: The middle of the bottom edge, inches.
+        name: Name of a pictogram, one of ``pweza.diagrams.pictograms.PICTOGRAM_NAMES``.
+        height: Height of the drawing, inches.
+        role: Colour role of its windows and accents.
+    """
+
+    base: Point
+    name: str
+    height: float
+    role: str = "support"
+
+    def transformed(self, factor: float, dx: float, dy: float) -> "Pictogram":
+        """The pictogram scaled and then shifted.
+
+        Args:
+            factor: Multiplier of every length.
+            dx: Shift to the right, after scaling.
+            dy: Shift upwards, after scaling.
+
+        Returns:
+            A new pictogram.
+        """
+        return Pictogram(transform_point(self.base, factor, dx, dy), self.name, self.height * factor, self.role)
+
+
+@dataclass(frozen=True, slots=True)
 class Rule:
     """A plain straight line.
 
@@ -364,6 +424,8 @@ class Layout:
         groups: Dashed outlines around shapes that belong together.
         regions: Empty boxes for the caller to draw into.
         shapes: Ellipses, bars and wedges, drawn behind the blocks.
+        glyphs: Icons drawn alone.
+        pictograms: Flat drawings of things that stand on the ground.
     """
 
     blocks: tuple[Block, ...]
@@ -380,6 +442,8 @@ class Layout:
     groups: tuple[Group, ...] = ()
     regions: tuple[Region, ...] = ()
     shapes: tuple[Shape, ...] = ()
+    glyphs: tuple[Glyph, ...] = ()
+    pictograms: tuple[Pictogram, ...] = ()
 
     def transformed(self, factor: float, dx: float, dy: float) -> "Layout":
         """The layout with every position multiplied by a factor and then shifted.
@@ -407,6 +471,8 @@ class Layout:
             tuple(item.transformed(factor, dx, dy) for item in self.groups),
             tuple(item.transformed(factor, dx, dy) for item in self.regions),
             tuple(item.transformed(factor, dx, dy) for item in self.shapes),
+            tuple(item.transformed(factor, dx, dy) for item in self.glyphs),
+            tuple(item.transformed(factor, dx, dy) for item in self.pictograms),
         )
 
     def scaled(self, factor: float) -> "Layout":

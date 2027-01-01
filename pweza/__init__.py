@@ -51,6 +51,7 @@ __all__ = [
     "canvas",
     "chain",
     "change_bars",
+    "compose",
     "contour",
     "contrast",
     "coverage",
@@ -121,6 +122,7 @@ def __getattr__(name: str) -> Any:
     if name in (
         "canvas",
         "chain",
+        "compose",
         "contrast",
         "coverage",
         "flow",

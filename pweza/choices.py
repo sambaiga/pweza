@@ -13,3 +13,5 @@ SIZE_NAMES: tuple[str, ...] = get_args(SizeName.__value__)
 SCALE_NAMES: tuple[str, ...] = get_args(ScaleName.__value__)
 DEFICIENCIES: tuple[str, ...] = get_args(Deficiency.__value__)
 VISIONS: tuple[str, ...] = ("greyscale", *DEFICIENCIES)
+
+PICTOGRAM_NAMES = ("crates", "factory", "warehouse", "shop", "house", "solar-house", "transformer", "people", "car")
