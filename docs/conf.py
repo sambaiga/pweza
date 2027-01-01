@@ -82,6 +82,7 @@ html_static_path = ["_static", "../assets/logo", "../assets/fonts"]
 templates_path = ["_templates"]
 html_css_files = [
     "css/pweza.css",
+    "css/figures.css",
     ("https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css", {"crossorigin": "anonymous"}),
 ]
 html_show_sourcelink = False
@@ -139,8 +140,10 @@ def skip_dataclass_fields(app, what, name, obj, skip, options):
 def build_gallery(app):
     """Draw the gallery figures into the static folder before the pages are built."""
     from _gallery import write_gallery
+    from _guide_figures import write_guide_figures
 
     write_gallery(Path(app.srcdir) / "_static" / "gallery")
+    write_guide_figures(Path(app.srcdir) / "_static" / "guide")
 
 
 def setup(app):
