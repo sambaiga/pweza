@@ -1,46 +1,25 @@
 """Layout of the two ways to forecast several steps ahead: one model for each horizon, or one model used repeatedly.
 
-A pure function that returns a ``Layout`` of inch positions; nothing here draws.
+A pure function that returns a ``Layout`` of inch positions with one region for the sketch of the series; nothing here
+draws. The sketch is ``pweza.diagrams.trajectories.strategy_sketch``.
 """
 
-from pweza.diagrams.arrange import BLOCK_POINTS, MARGIN, TITLE_SPACE
-from pweza.diagrams.components import Block, Layout, Link
-from pweza.diagrams.layout import check_words_fit
+from pweza.diagrams.arrange import MARGIN, TITLE_SPACE
+from pweza.diagrams.components import Layout, Region
 
 KINDS = ("direct", "recursive")
+MINIMUM_HORIZONS = 2
 MAXIMUM_HORIZONS = 5
-ROW_HEIGHT = 0.5
-DIRECT_GAP = 0.2
-RECURSIVE_GAP = 0.5  # room between rows for the arrow that feeds a forecast back
-COLUMN_GAP = 0.45
-
-
-def input_text(step: int) -> str:
-    """What the model is given at a step of the recursive strategy.
-
-    Args:
-        step: The step, one for the first.
-
-    Returns:
-        The text of the input block.
-
-    Examples:
-        >>> input_text(3)
-        'History and t+1, t+2'
-    """
-    if step == 1:
-        return "History"
-    fed = ", ".join(f"t+{later}" for later in range(1, step))
-    return f"History and {fed}"
+BODY_SHARE = 0.7  # height of the sketch as a share of its width
 
 
 def strategies_layout(
     kind: str, *, horizons: int = 3, width: float, title: str | None = None, subtitle: str = ""
 ) -> Layout:
-    """Lay out how a forecast several steps ahead is produced, for the direct or the recursive strategy.
+    """Lay out the space for a series with its forecasts, for the direct or the recursive strategy.
 
-    The direct strategy fits one model for each horizon, and every model reads the same history. The recursive
-    strategy fits one model and feeds each forecast back as an input for the next step.
+    The direct strategy fits one model for each horizon, and every model starts at the forecast origin. The recursive
+    strategy fits one model and starts each hop from the forecast of the hop before.
 
     Args:
         kind: ``"direct"`` or ``"recursive"``.
@@ -50,56 +29,21 @@ def strategies_layout(
         subtitle: One line under the heading.
 
     Returns:
-        The layout.
+        The layout, with one region for the sketch.
 
     Raises:
-        ValueError: If the kind is unknown, the number of horizons is outside two to five, or a label does not fit.
+        ValueError: If the kind is unknown or the number of horizons is outside two to five.
 
     Examples:
         >>> layout = strategies_layout("direct", horizons=3, width=5.0)
-        >>> len(layout.blocks), len(layout.links)
-        (7, 6)
+        >>> len(layout.regions), layout.height > 3.0
+        (1, True)
     """
     if kind not in KINDS:
         raise ValueError(f"unknown strategy {kind!r}; choose one of {', '.join(KINDS)}")
-    if not 2 <= horizons <= MAXIMUM_HORIZONS:
+    if not MINIMUM_HORIZONS <= horizons <= MAXIMUM_HORIZONS:
         raise ValueError(f"a strategy shows between 2 and {MAXIMUM_HORIZONS} horizons, got {horizons}")
-    column = (width - 2 * MARGIN - 2 * COLUMN_GAP) / 3
-    lefts = [MARGIN + index * (column + COLUMN_GAP) for index in range(3)]
-    gap = DIRECT_GAP if kind == "direct" else RECURSIVE_GAP
     header = TITLE_SPACE if title else 0.0
-    rows = horizons * ROW_HEIGHT + (horizons - 1) * gap
-    height = 2 * MARGIN + rows + header
-    top = height - MARGIN - header
-    bottoms = [top - ROW_HEIGHT - index * (ROW_HEIGHT + gap) for index in range(horizons)]
-    forecasts = [f"Forecast t+{step}" for step in range(1, horizons + 1)]
-    models = [f"Model {step}" for step in range(1, horizons + 1)] if kind == "direct" else ["Model"] * horizons
-    check_words_fit([*forecasts, *models, input_text(horizons)], column, BLOCK_POINTS, "box")
-    blocks: list[Block] = []
-    links: list[Link] = []
-    if kind == "direct":
-        blocks.append(Block((lefts[0], bottoms[-1], column, rows), "History", "subject"))
-    for index, bottom in enumerate(bottoms):
-        middle = bottom + ROW_HEIGHT / 2
-        if kind == "recursive":
-            blocks.append(Block((lefts[0], bottom, column, ROW_HEIGHT), input_text(index + 1), "subject"))
-        blocks.append(Block((lefts[1], bottom, column, ROW_HEIGHT), models[index], "support"))
-        blocks.append(Block((lefts[2], bottom, column, ROW_HEIGHT), forecasts[index], "highlight"))
-        links.append(Link(((lefts[0] + column, middle), (lefts[1], middle))))
-        links.append(Link(((lefts[1] + column, middle), (lefts[2], middle))))
-        if kind == "recursive" and index < horizons - 1:
-            cross = bottom - gap / 2
-            feed = lefts[2] + column / 2
-            links.append(
-                Link(
-                    (
-                        (feed, bottom),
-                        (feed, cross),
-                        (lefts[0] + column / 2, cross),
-                        (lefts[0] + column / 2, bottom - gap),
-                    ),
-                    "fed back" if index == 0 else None,
-                    "highlight",
-                )
-            )
-    return Layout(tuple(blocks), tuple(links), width, round(height, 6), title, subtitle)
+    body = BODY_SHARE * width
+    region = Region((MARGIN, MARGIN, width - 2 * MARGIN, body), kind)
+    return Layout((), (), width, round(body + 2 * MARGIN + header, 6), title, subtitle, regions=(region,))

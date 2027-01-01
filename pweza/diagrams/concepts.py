@@ -10,6 +10,7 @@ from pweza.diagrams.hierarchies import Node, tree_layout
 from pweza.diagrams.origins import DEFAULT_SHARES, information_layout
 from pweza.diagrams.rendering import render
 from pweza.diagrams.strategies import strategies_layout
+from pweza.diagrams.trajectories import strategy_sketch
 from pweza.sizes import figure_size
 from pweza.style import Style
 
@@ -146,7 +147,9 @@ def strategy(
     """
     wide = figure_size(size)[0] if width is None else width
     layout = strategies_layout(kind, horizons=horizons, width=wide, title=title, subtitle=subtitle)
-    return render(layout, style=style, axes=axes, origin=origin, scale=scale)
+    return render(
+        layout, style=style, axes=axes, origin=origin, scale=scale, sketches=[strategy_sketch(kind, horizons)]
+    )
 
 
 def chain(

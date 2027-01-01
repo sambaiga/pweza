@@ -134,11 +134,9 @@ def concept_diagrams() -> dict[str, object]:
             subtitle="Only the left two segments may be used as inputs",
             width=6.0,
         ),
-        "diagram-direct": pw.strategy(
-            "direct", title="The direct strategy", subtitle="One model for each horizon", width=5.0
-        ),
+        "diagram-direct": pw.strategy("direct", title="Direct", subtitle="One model for each lead time", width=5.0),
         "diagram-recursive": pw.strategy(
-            "recursive", title="The recursive strategy", subtitle="One model, its forecast fed back", width=5.0
+            "recursive", title="Recursive", subtitle="One model, applied to its own forecast", width=5.0
         ),
         "diagram-feeder": pw.chain(
             [

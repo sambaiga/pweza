@@ -64,26 +64,26 @@ pw.information(
 ## Direct and recursive forecasting
 
 `pw.strategy` draws how a forecast several steps ahead is produced. The direct strategy fits one model for each
-horizon, and every model reads the same history.
+horizon: every span starts at the forecast origin, so the error of one horizon does not enter another.
 
 ```python
 pw.strategy("direct", horizons=3, width=5.0)
 ```
 
 ```{image} ../_static/guide/diagram-direct.svg
-:alt: A tall history block in blue joined to three model blocks in light blue, each joined to a forecast block in orange for one, two and three steps ahead
+:alt: A load series observed up to a clock marking the forecast origin, then three forecasts in blue that follow the outcome, with three spans below that each start at the origin and end at a gear
 :class: pw-figure
 ```
 
 The recursive strategy fits one model and uses it repeatedly: each forecast is fed back as an input for the next
-step, so an error at the first step is carried into every later one, which the arrows in orange trace.
+step, so an error at the first step is carried into every later one and the forecast drifts from the outcome, as the shaded gap shows.
 
 ```python
 pw.strategy("recursive", horizons=3, width=5.0)
 ```
 
 ```{image} ../_static/guide/diagram-recursive.svg
-:alt: Three rows of history, one model and a forecast, with orange arrows carrying each forecast down into the history of the next row
+:alt: A load series observed up to a clock marking the forecast origin, then three forecasts in blue that drift above the outcome with the gap shaded and labelled error accumulates, and a row of hops below that each start from the previous forecast
 :class: pw-figure
 ```
 
