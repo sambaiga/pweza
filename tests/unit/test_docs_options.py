@@ -45,5 +45,17 @@ def test_the_page_lists_exactly_the_charts_that_accept_each_option(option):
 
 
 def test_the_page_covers_the_options_that_several_charts_share():
-    shared = {"reference", "spans", "notes", "rules", "ticks", "limits", "decimals", "sort", "lower_is_better", "log"}
+    shared = {
+        "reference",
+        "spans",
+        "notes",
+        "rules",
+        "xticks",
+        "yticks",
+        "limits",
+        "decimals",
+        "sort",
+        "lower_is_better",
+        "log",
+    }
     assert shared <= set(documented())

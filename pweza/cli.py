@@ -69,7 +69,7 @@ def write_specimens(folder: Path, styles: Sequence[str], backend: str) -> list[P
             source="Simulated data",
             xlabel="Hour of the day",
             ylabel="Load, kW",
-            ticks="hours",
+            xticks="hours",
             label_ends=True,
             style=name,
             backend=backend,

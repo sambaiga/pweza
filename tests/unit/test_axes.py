@@ -115,6 +115,6 @@ def test_a_line_chart_of_years_gives_the_engine_its_own_tick_text():
     import pweza as pw
 
     frame = pd.DataFrame({"year": [2023, 2024], "value": [1.0, 2.0]})
-    specification = pw.line(frame, "year", "value", ticks=[2023, 2024], backend="letsplot").as_dict()
+    specification = pw.line(frame, "year", "value", xticks=[2023, 2024], backend="letsplot").as_dict()
     scales = [scale for scale in specification["scales"] if scale.get("aesthetic") == "x"]
     assert scales[0]["labels"] == ["2023", "2024"]

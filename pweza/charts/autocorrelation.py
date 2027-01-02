@@ -7,7 +7,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from pweza.axes import AxisLimits, horizontal_ticks, nice_limits
+from pweza.axes import AxisLimits, horizontal_ticks, nice_limits, with_ticks
 from pweza.charts.preparation import ChartSetup, check_columns, column_title, prepare
 from pweza.engines.grammar import Grammar
 from pweza.style import Style
@@ -49,7 +49,8 @@ def acf(
     band: float | None = None,
     window: tuple[float, float] | None = None,
     retained: Sequence[float] = (),
-    ticks: Sequence[float] | None = None,
+    xticks: Sequence[float] | None = None,
+    yticks: Sequence[float] | None = None,
     title: str | None = None,
     subtitle: str | None = None,
     source: str | None = None,
@@ -73,7 +74,8 @@ def acf(
         band: Half width of the band of no correlation, for example ``1.96 / sqrt(n)``; none when omitted.
         window: The lags ``(start, end)`` to shade, for the look-back window of a model.
         retained: The lags to mark with a filled marker, for the lags kept as inputs.
-        ticks: Horizontal tick positions; round ticks when omitted.
+        xticks: Horizontal tick positions; round ticks when omitted.
+        yticks: Vertical tick positions; the axis widens to hold them. Round ticks when omitted.
         title: The figure title.
         subtitle: A line under the title that says what is plotted, or ``None`` for none.
         source: Where the data come from, written under the plot after ``Source:``, or ``None`` for none.
@@ -102,7 +104,7 @@ def acf(
         raise ValueError(f"window must run from a lower to a higher lag, got {window}")
     lags, values = kept[lag].to_numpy(dtype=float), kept[value].to_numpy(dtype=float)
     spread = [band, -band] if band else []
-    vertical = nice_limits(values, [0.0, *spread], floor=-1.0, cap=1.0)
+    vertical = with_ticks(nice_limits(values, [0.0, *spread], floor=-1.0, cap=1.0), yticks)
     setup = prepare(
         frame,
         {"lag": lag, "value": value},
@@ -121,7 +123,7 @@ def acf(
     )
     spec = AcfSpec(
         lags, values, band, window, tuple(float(item) for item in retained), vertical,
-        tuple(ticks) if ticks is not None else horizontal_ticks(lags),
+        tuple(xticks) if xticks is not None else horizontal_ticks(lags),
     )  # fmt: skip
     return draw_matplotlib(setup, spec) if setup.backend == "matplotlib" else draw_grammar(setup, spec)
 

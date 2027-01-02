@@ -19,7 +19,7 @@ np.trapezoid(curve, grid)  # 1.00
 
 ## Ticks and limits
 
-`pweza.axes` chooses the ticks that every chart uses. `round_step` returns the smallest round step (1, 2, 2.5, 5 or 10 times a power of ten) that gives at most a number of intervals, `integer_ticks` whole numbers for counts and years, `horizontal_ticks` the ticks of a numeric axis, `log_limits` whole powers of ten round the data, `resolve_ticks` the ticks a chart was asked for (`"hours"` gives 0, 6, 12, 18 and 24) and `tick_text` their text without a thousands separator, so that a year reads 2024.
+`pweza.axes` chooses the ticks that every chart uses. `round_step` returns the smallest round step (1, 2, 2.5, 5 or 10 times a power of ten) that gives at most a number of intervals, `integer_ticks` whole numbers for counts and years, `horizontal_ticks` the ticks of a numeric axis, `log_limits` whole powers of ten round the data, `resolve_ticks` the ticks a chart was asked for (`"hours"` gives 0, 6, 12, 18 and 24), `with_ticks` the limits widened to hold the ticks that were asked for, and `tick_text` their text without a thousands separator, so that a year reads 2024.
 
 ```python
 from pweza import axes
@@ -28,6 +28,9 @@ axes.round_step(37.0)  # 10.0
 axes.integer_ticks(0, 10, 5)  # (0.0, 2.0, 4.0, 6.0, 8.0, 10.0)
 axes.log_limits([0.02, 3.0])  # 0.01 to 10, ticks at each power
 axes.resolve_ticks("hours")  # (0.0, 6.0, 12.0, 18.0, 24.0)
+axes.with_ticks(
+    axes.AxisLimits(0.0, 60.0, (0.0, 30.0, 60.0)), [0, 25, 50, 75]
+)  # top 75
 axes.tick_text([2024, 2025])  # ["2024", "2025"]
 ```
 

@@ -20,7 +20,7 @@ pw.fan(
     "median",
     bands=bands,
     observed="observed",
-    ticks=range(0, 25, 6),
+    xticks=range(0, 25, 6),
     xlabel="Hour of the day",
     ylabel="Net load, kW",
     size="half",
@@ -36,7 +36,7 @@ pw.fan(
 
 `spans` shades a range of the horizontal axis behind the data, in a pale wash of the highlight colour, for a window or
 a regime such as the hours of a peak; `notes` writes text at data positions in ink with a halo; `reference` draws a dotted
-level. All three work on `pw.line` and `pw.fan`, and `reference` also on `pw.bar` and `pw.strip`. `ticks="hours"` gives
+level. All three work on `pw.line` and `pw.fan`, and `reference` also on `pw.bar` and `pw.strip`. `xticks="hours"` gives
 the ticks of one day at 0, 6, 12, 18 and 24.
 
 ```python
@@ -48,7 +48,7 @@ pw.fan(
     spans=[(17.0, 23.0)],
     notes=[(17.3, 58.0, "Evening peak")],
     reference=0.0,
-    ticks="hours",
+    xticks="hours",
     xlabel="Hour of the day",
     ylabel="Net load, kW",
     size="half",
@@ -79,7 +79,7 @@ pw.fan(
     bands=bands,
     observed="observed",
     limits=shared,
-    ticks=range(0, 25, 6),
+    xticks=range(0, 25, 6),
     xlabel="Hour of the day",
     ylabel="Net load, kW",
     size="half",
@@ -101,7 +101,7 @@ pw.fan(
     spans=[(11.0, 15.0)],
     notes=[(11.3, 52.0, "Passing cloud")],
     limits=shared,
-    ticks=range(0, 25, 6),
+    xticks=range(0, 25, 6),
     xlabel="Hour of the day",
     ylabel="Net load, kW",
     size="half",
@@ -126,7 +126,7 @@ pw.fan(
     bands=bands[:1],
     widths_at=[6, 14],
     unit="kW",
-    ticks=range(0, 25, 6),
+    xticks=range(0, 25, 6),
     xlabel="Hour of the day",
     ylabel="Net load, kW",
     size="half",
@@ -154,7 +154,7 @@ pw.line(
     reference=[slot / 10 for slot in range(1, 10)],
     legend=False,
     unit_interval=True,
-    ticks=range(0, 25, 6),
+    xticks=range(0, 25, 6),
     xlabel="Hour of the day",
     ylabel="Quantile level",
     size="half",
@@ -182,7 +182,7 @@ pw.line(
     markers=True,
     label_ends=True,
     legend=False,
-    ticks=[2023, 2024],
+    xticks=[2023, 2024],
     xlabel="Year",
     ylabel="NRMSE",
     size="half",

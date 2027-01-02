@@ -61,7 +61,7 @@ def test_observations_brackets_and_reference_are_drawn_when_asked_for():
         widths_at=[12],
         unit="kW",
         reference=0,
-        ticks=range(0, 25, 6),
+        xticks=range(0, 25, 6),
         backend="matplotlib",
     )
     axes = figure.axes[0]

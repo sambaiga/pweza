@@ -7,7 +7,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from pweza.axes import AxisLimits, horizontal_ticks, nice_limits, resolve_ticks, tick_text
+from pweza.axes import AxisLimits, horizontal_ticks, nice_limits, resolve_ticks, tick_text, with_ticks
 from pweza.charts.annotations import (
     Annotations,
     annotations,
@@ -139,7 +139,8 @@ def fan(
     widths_at: Sequence[float] = (),
     unit: str = "",
     reference: float | Sequence[float] | None = None,
-    ticks: Sequence[float] | str | None = None,
+    xticks: Sequence[float] | str | None = None,
+    yticks: Sequence[float] | None = None,
     limits: AxisLimits | None = None,
     spans: Sequence[tuple[float, float]] | None = None,
     notes: Sequence[tuple[float, float, str]] | None = None,
@@ -170,7 +171,8 @@ def fan(
         widths_at: Horizontal positions at which to draw a ruler across the outermost band.
         unit: The unit written after a ruler's width, such as ``"kW"``.
         reference: Height or heights of dotted reference lines, such as zero.
-        ticks: Horizontal tick positions, for example ``range(0, 25, 6)``, or ``"hours"`` for one day.
+        xticks: Horizontal tick positions, for example ``range(0, 25, 6)``, or ``"hours"`` for one day.
+        yticks: Vertical tick positions; the axis widens to hold them. Round ticks from the data when omitted.
         limits: Limits and ticks of the vertical axis from :func:`pweza.shared_limits`; computed from the data when
             omitted.
         spans: Horizontal ranges to shade behind the bands, each ``(start, end)``, for a window such as a peak.
@@ -232,7 +234,8 @@ def fan(
     if brackets and fixed is None:
         lift = (limits.top - limits.bottom) * 2.5 * LIFT_SHARE
         limits = nice_limits(*heights, levels, [bracket.upper + lift for bracket in brackets])
-    x_ticks = resolved if (resolved := resolve_ticks(ticks)) is not None else horizontal_ticks(frame[horizontal])
+    limits = with_ticks(limits, yticks)
+    x_ticks = resolved if (resolved := resolve_ticks(xticks)) is not None else horizontal_ticks(frame[horizontal])
     spec = FanSpec(
         horizontal,
         median,
