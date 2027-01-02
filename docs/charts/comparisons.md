@@ -68,6 +68,30 @@ pw.dumbbell(
 :class: pw-figure
 ```
 
+A row can carry more than two conditions. `others` adds further dots after `right`, in the highlight colour and then in
+ink, and the line spans the smallest to the largest value of the row, so the spread of the conditions is the length of
+the line. Give `colours`, one for each condition in the order `left`, `right`, `others`, when the roles do not fit: here
+the condition to notice, the agreement of consecutive periods, is the orange dot. A dumbbell draws at most four
+conditions, as a categorical figure does.
+
+```python
+pw.dumbbell(
+    agreement,
+    "site",
+    "consecutive",
+    "resampled",
+    others=["repeated"],
+    colours=[palette.highlight, palette.subject, palette.ink],
+    xlabel="Agreement between two sets of groups",
+    size="half",
+)
+```
+
+```{image} ../_static/guide/dumbbell-conditions.svg
+:alt: Three sites as dumbbells with three dots each, the agreement of consecutive periods lowest and of repeated runs highest
+:class: pw-figure
+```
+
 ## Effects with their intervals
 
 `pw.forest` draws an estimate and its interval for each row against a dotted reference. The estimates are printed in a
