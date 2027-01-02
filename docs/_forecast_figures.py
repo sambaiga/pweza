@@ -256,6 +256,38 @@ def coverage_intervals() -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["feeder", "method", "coverage", "low", "high"])
 
 
+def feature_importance() -> pd.DataFrame:
+    """Share of the error reduction that each input of a synthetic load model accounts for.
+
+    Returns:
+        One row per input, with ``feature`` and ``importance`` in per cent.
+    """
+    names = ["Temperature", "Lagged load", "Hour of day", "Holiday", "Wind", "Cloud cover", "Humidity"]
+    return pd.DataFrame({"feature": names, "importance": [18.2, 31.5, 22.4, 6.1, 4.3, 9.8, 2.9]})
+
+
+def error_steps() -> pd.DataFrame:
+    """The NRMSE of a synthetic forecaster as inputs and a loss are added one at a time, and the level reached.
+
+    Returns:
+        One row per step, with ``step`` and ``nrmse``: the two levels and the four changes between them.
+    """
+    steps = ["Persistence", "Add lagged load", "Add weather", "Add calendar", "Use a quantile loss", "Tuned model"]
+    return pd.DataFrame({"step": steps, "nrmse": [0.36, -0.09, -0.05, -0.03, 0.02, 0.21]})
+
+
+def slope_errors() -> pd.DataFrame:
+    """The NRMSE of four simulated methods in two years, for a line from one year to the next.
+
+    Returns:
+        One row per method and year, with ``method``, ``year`` and ``nrmse``.
+    """
+    before = {"Persistence": 0.36, "Linear": 0.29, "Gradient boosting": 0.26, "Neural": 0.27}
+    after = {"Persistence": 0.35, "Linear": 0.28, "Gradient boosting": 0.24, "Neural": 0.19}
+    rows = [(name, year, values[name]) for year, values in ((2023, before), (2024, after)) for name in before]
+    return pd.DataFrame(rows, columns=["method", "year", "nrmse"])
+
+
 def forecast_figures() -> dict[str, object]:
     """The figures of the forecast examples page.
 
@@ -277,6 +309,37 @@ def forecast_figures() -> dict[str, object]:
         *(frame[["lower_10", "upper_10", "observed"]].to_numpy().ravel() for frame in (calm, disturbed))
     )
     return {
+        "forecast-slope": pw.line(
+            slope_errors(),
+            "year",
+            "nrmse",
+            by="method",
+            subject="Neural",
+            markers=True,
+            label_ends=True,
+            legend=False,
+            ticks=[2023, 2024],
+            xlabel="Year",
+            ylabel="NRMSE",
+            size="half",
+        ),
+        "forecast-ranking": pw.ranking(
+            feature_importance(),
+            "feature",
+            "importance",
+            highlight=["Lagged load"],
+            xlabel="Importance, %",
+            size="half",
+        ),
+        "forecast-waterfall": pw.waterfall(
+            error_steps(),
+            "step",
+            "nrmse",
+            totals=["Persistence", "Tuned model"],
+            decimals=2,
+            xlabel="NRMSE",
+            size="half",
+        ),
         "forecast-coverage-intervals": pw.intervals(
             coverage_intervals(),
             "feeder",

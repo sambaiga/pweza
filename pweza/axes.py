@@ -207,6 +207,22 @@ def integer_ticks(low: float, high: float, intervals: int = INTEGER_TICK_INTERVA
     return tuple(float(tick) + 0.0 for tick in np.arange(first, high + step / 2, step))
 
 
+def tick_text(ticks: Any) -> list[str]:
+    """The text of the ticks of an axis, without a thousands separator, so that a year reads 2024 and not 2,024.
+
+    Args:
+        ticks: The tick positions.
+
+    Returns:
+        One text for each tick: a whole number without decimals, any other number in its shortest form.
+
+    Examples:
+        >>> tick_text([2023, 2024.0, 0.25])
+        ['2023', '2024', '0.25']
+    """
+    return [f"{int(tick)}" if float(tick).is_integer() else f"{float(tick):g}" for tick in ticks]
+
+
 def horizontal_ticks(values: Any) -> tuple[float, ...]:
     """The ticks of a numeric horizontal axis: whole numbers for whole-number data, else round steps inside the data.
 

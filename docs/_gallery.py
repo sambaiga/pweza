@@ -4,7 +4,7 @@ from pathlib import Path
 
 from _alt import alt_for, alt_texts
 from _backtest_figures import effects, fold_windows, reliability_curves
-from _forecast_figures import forecast_day, level_errors
+from _forecast_figures import error_steps, feature_importance, forecast_day, level_errors
 import numpy as np
 import pandas as pd
 
@@ -473,6 +473,25 @@ def charts(backend: str) -> dict[str, object]:
             hollow=["baseline"],
             reference=0.9,
             xlabel="Coverage of the 90 % interval",
+            backend=backend,
+            size=GALLERY_SIZE,
+        ),
+        "ranking": pw.ranking(
+            feature_importance(),
+            "feature",
+            "importance",
+            highlight=["Lagged load"],
+            xlabel="Importance, %",
+            backend=backend,
+            size=GALLERY_SIZE,
+        ),
+        "waterfall": pw.waterfall(
+            error_steps(),
+            "step",
+            "nrmse",
+            totals=["Persistence", "Tuned model"],
+            decimals=2,
+            xlabel="NRMSE",
             backend=backend,
             size=GALLERY_SIZE,
         ),
