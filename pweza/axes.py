@@ -56,6 +56,39 @@ def round_step(span: float, intervals: int = TICK_INTERVALS) -> float:
     return float(10.0 * magnitude)  # pragma: no cover - the last factor is 10, which always passes
 
 
+def padded_limits(*values: Any, share: float = PADDING, minimum: float = 1e-9) -> tuple[float, float] | None:
+    """The smallest and largest value of every array, each side widened by a share of their range.
+
+    A small margin keeps a marker at an extreme off the axis line. Pass every array the axis will show, so that all of
+    them set the margin.
+
+    Args:
+        *values: The arrays the axis will show; empty ones are skipped.
+        share: Margin as a share of the range, or of the magnitude (or of one) for a constant.
+        minimum: The smallest margin.
+
+    Returns:
+        ``(lower, upper)``, or ``None`` when there is nothing to show or a value is not finite, so that the caller
+        keeps the engine's own limits.
+
+    Examples:
+        >>> padded_limits([0.0, 10.0], share=0.1)
+        (-1.0, 11.0)
+        >>> padded_limits([]), padded_limits([1.0, float("nan")])
+        (None, None)
+    """
+    arrays = [np.asarray(array, dtype=float).ravel() for array in values if np.size(array)]
+    if not arrays:
+        return None
+    together = np.concatenate(arrays)
+    if not np.all(np.isfinite(together)):
+        return None
+    lower, upper = float(together.min()), float(together.max())
+    margin = share * (upper - lower) if upper > lower else max(abs(upper), 1.0) * share
+    margin = max(margin, minimum)
+    return lower - margin, upper + margin
+
+
 def nice_limits(
     *values: np.ndarray | list[float],
     padding: float = PADDING,

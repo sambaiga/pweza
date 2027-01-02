@@ -126,6 +126,10 @@ def __getattr__(name: str) -> Any:
     Raises:
         AttributeError: For any other name.
     """
+    if name == "toolkit":
+        import importlib
+
+        return importlib.import_module("pweza.toolkit")
     if name in ("table", "metrics"):
         from pweza import tables
 

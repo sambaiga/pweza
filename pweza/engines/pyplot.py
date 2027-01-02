@@ -190,6 +190,22 @@ def set_value_ticks(axes: Axes, limits: Any, *, horizontal: bool = False) -> Non
         axes.set_yticks(ticks, labels or None)
 
 
+def reference_line(
+    axes: Axes, style: Style, value: float, *, horizontal: bool = True, label: str | None = None
+) -> None:
+    """Draw a dotted reference line in the grey of the style, behind the data.
+
+    Args:
+        axes: The axes.
+        style: The style whose grey and hairline width draw it.
+        value: The height of a horizontal line, or the position of a vertical one.
+        horizontal: Whether the line runs across the axes.
+        label: The legend entry, if any.
+    """
+    draw = axes.axhline if horizontal else axes.axvline
+    draw(value, color=style.palette.grey_dark, linestyle=":", linewidth=style.context_width, label=label, zorder=1)
+
+
 def legend_below(axes: Axes, columns: int, drop: float = 3.9) -> None:
     """Put the legend under the axes in a single row, as the other engines do.
 
@@ -198,9 +214,11 @@ def legend_below(axes: Axes, columns: int, drop: float = 3.9) -> None:
         columns: Number of legend columns, normally the number of entries.
         drop: Distance in points under the axes, which clears the tick labels and the axis title.
     """
+    from matplotlib.font_manager import FontProperties
     from matplotlib.transforms import ScaledTranslation
 
-    below = axes.transAxes + ScaledTranslation(0, -drop * rcParams["axes.labelsize"] / 72, axes.figure.dpi_scale_trans)
+    size = FontProperties(size=rcParams["axes.labelsize"]).get_size_in_points()  # a name such as "medium" too
+    below = axes.transAxes + ScaledTranslation(0, -drop * size / 72, axes.figure.dpi_scale_trans)
     axes.legend(loc="upper center", bbox_to_anchor=(0.5, 0), bbox_transform=below, ncol=columns)
 
 

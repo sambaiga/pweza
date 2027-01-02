@@ -22,7 +22,7 @@ The layout follows twiga and kobe: the package at the repository root with `py.t
 | Settings | `settings` | The current style and engine, set with `use` and `using`. |
 | Engines and checks | `engines/`, `lint`, `provenance` | The grammar adapter (lets-plot and plotnine), the matplotlib engine, the figure lint, provenance records. |
 | Export | `export` | `save` with alt text. |
-| Drawing | `charts/`, `tables/`, `diagrams/` | What a user calls. A diagram is pure `Layout` data drawn by `draw_layout`. |
+| Drawing | `charts/`, `tables/`, `diagrams/`, `toolkit/` | What a user calls. A diagram is pure `Layout` data drawn by `draw_layout`; the toolkit is the charts' matplotlib rules as functions for a user's own axes, imported lazily. |
 | Entry points | `preview`, `cli` | Thin: parse, call the layers below, print. |
 
 The contracts in `pyproject.toml`, checked by `make layers` (import-linter) in CI and the pre-push hook, are:

@@ -187,7 +187,7 @@ type = "layers"
 layers = [
     "pweza.cli",
     "pweza.preview",
-    "pweza.charts | pweza.tables | pweza.diagrams",
+    "pweza.charts | pweza.tables | pweza.diagrams | pweza.toolkit",
     "pweza.export",
     "pweza.engines | pweza.lint | pweza.provenance",
     "pweza.settings",
@@ -243,6 +243,7 @@ source_modules = [
     "pweza.lint",
     "pweza.preview",
     "pweza.cli",
+    "pweza.toolkit",
 ]
 forbidden_modules = ["lets_plot", "plotnine"]
 allow_indirect_imports = true
