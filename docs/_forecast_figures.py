@@ -304,6 +304,22 @@ def residual_samples() -> pd.DataFrame:
     )
 
 
+def bracket_scores() -> pd.DataFrame:
+    """Mean NRMSE of four simulated forecasters over the folds of a backtest, with the range over the folds.
+
+    Returns:
+        One row per model, with ``model``, ``nrmse``, ``lower`` and ``upper`` in percent.
+    """
+    return pd.DataFrame(
+        {
+            "model": ["Persistence", "Seasonal naive", "Boosting", "Neural"],
+            "nrmse": [12.1, 9.4, 6.8, 6.1],
+            "lower": [11.2, 8.7, 6.2, 5.6],
+            "upper": [13.0, 10.1, 7.4, 6.6],
+        }
+    )
+
+
 def forecast_figures() -> dict[str, object]:
     """The figures of the forecast examples page.
 
@@ -334,6 +350,21 @@ def forecast_figures() -> dict[str, object]:
             xlabel="Normal quantile",
             ylabel="Standardised error quantile",
             size="half",
+        ),
+        "forecast-brackets": pw.bar(
+            bracket_scores(),
+            "model",
+            "nrmse",
+            lower="lower",
+            upper="upper",
+            brackets=[
+                ("Boosting", "Neural", "p = 0.03"),
+                ("Seasonal naive", "Neural", "p < 0.001"),
+                ("Persistence", "Neural", "p < 0.001"),
+            ],
+            xlabel="",
+            ylabel="NRMSE, %",
+            size="column",
         ),
         "forecast-slope": pw.line(
             slope_errors(),
