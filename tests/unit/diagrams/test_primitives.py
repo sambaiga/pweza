@@ -155,6 +155,15 @@ def test_a_horizontal_gradient_splits_the_width(sheet):
     )
 
 
+def test_a_gradient_on_the_canvas_can_be_raised_above_a_card(sheet):
+    sheet.card((0, 0, 4, 2), role="subject")
+    sheet.gradient((0.5, 0.5, 2, 0.3), "#000000", "#FFFFFF", vertical=False, zorder=2)
+    sheet.gradient((0.5, 1.0, 2, 0.3), "#000000", "#FFFFFF", vertical=False)
+    orders = {patch.get_zorder() for patch in sheet.axes.patches if isinstance(patch, Rectangle)}
+    assert orders == {0, 2}
+    assert sheet.axes.patches[0].get_zorder() == 1
+
+
 def test_a_gradient_needs_two_steps(sheet):
     with pytest.raises(ValueError, match="at least two steps"):
         draw_gradient(sheet.axes, (0, 0, 1, 1), "#000000", "#FFFFFF", steps=1)

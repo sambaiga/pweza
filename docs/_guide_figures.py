@@ -8,6 +8,7 @@ from _calibration_figures import calibration_figures as onset_calibration_figure
 from _diagram_figures import concept_diagrams, screening_diagrams, workflow_diagrams
 from _forecast_figures import forecast_figures
 from _gallery import feeder_day, skill_change, skill_matrix
+from _planning_figures import drawing_diagrams, planning_diagrams
 from _simulated_figures import simulated_figures
 from _story_figures import story_figures
 from _table_examples import table_examples
@@ -406,6 +407,8 @@ def write_guide_figures(target: Path) -> None:
         workflow_diagrams,
         screening_diagrams,
         concept_diagrams,
+        planning_diagrams,
+        drawing_diagrams,
         palette_figures,
         preset_figures,
     )

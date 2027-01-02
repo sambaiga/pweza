@@ -30,6 +30,7 @@ PICTURE_ARROW = 0.13  # height of the flow arrows above the ground line when sta
 PICTURE_GLYPH = 0.3  # height of the glyph over a flow arrow, inches
 PICTURE_ORDERS_GAP = 0.42  # from the top of the pictograms to the order arrows, inches
 GLYPH_POINTS = 8.0
+RING_LEAD_DROP = 0.3  # from the arrows to the lead word when stations are rings, clear of the glyph over the arrow
 
 
 @dataclass(frozen=True, slots=True)
@@ -131,7 +132,7 @@ def chain_layout(
             if goods_icon:
                 glyphs.append(Glyph((middle, ground_y + PICTURE_GLYPH), goods_icon, "ink", GLYPH_POINTS))
             if lead:
-                lead_y = NAME_ROW if pictures else goods_y - 0.17
+                lead_y = NAME_ROW if pictures else goods_y - RING_LEAD_DROP
                 labels.append(Label((middle, lead_y), lead, "muted", -3.0, False, "center", "center"))
         if station.quantity:
             shapes.append(Shape("ellipse", (centre - DOT / 2, orders_y - DOT / 2, DOT, DOT), "subject", 0.0, False))
