@@ -299,4 +299,3 @@ pw.bar(
 
 The neural model's error is lower than that of each other method, and the bracket to the boosting model shows the
 smallest difference, with the largest p-value. For many pairs a matrix is clearer: see [`pw.significance`](../charts/comparisons.md).
-
