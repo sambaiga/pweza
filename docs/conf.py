@@ -149,7 +149,16 @@ def build_gallery(app):
     write_guide_figures(Path(app.srcdir) / "_static" / "guide")
 
 
+def write_moved_pages(app, exception):
+    """Leave a redirect at the old address of every page that moved."""
+    if exception is None and app.builder.format == "html":
+        from _redirects import write_redirects
+
+        write_redirects(Path(app.outdir))
+
+
 def setup(app):
     """Register the field filter and the gallery builder."""
     app.connect("autodoc-skip-member", skip_dataclass_fields)
     app.connect("builder-inited", build_gallery)
+    app.connect("build-finished", write_moved_pages)

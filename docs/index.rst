@@ -79,7 +79,6 @@ pweza
    getting-started/index
    guide/index
    charts/index
-   examples/index
    diagrams/index
    gallery
    api/index

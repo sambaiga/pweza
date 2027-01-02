@@ -121,5 +121,5 @@ A histogram needs at least two values, and missing values are not counted.
 
 ## See also
 
-- [Densities, ridgelines and histograms](../examples/distributions.md) draws the density and the ridgeline.
-- [Sizes and presets](../examples/sizes-and-presets.md) shows the ridgeline at the size of a slide, on the dark preset.
+- [Densities, ridgelines and histograms](densities.md) draws the density and the ridgeline.
+- [Sizes and presets](../guide/sizes-and-presets.md) shows the ridgeline at the size of a slide, on the dark preset.

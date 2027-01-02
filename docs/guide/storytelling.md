@@ -16,7 +16,7 @@ the error the forecaster had before the change. The message becomes the `title`,
 ## Choose an appropriate display
 
 An error followed over weeks is a line chart, and a comparison of final values is a ranking; the
-[examples](../examples/lines.md) name the chart for each question. A single number is best written as text, not drawn.
+[examples](../charts/lines.md) name the chart for each question. A single number is best written as text, not drawn.
 
 ## Eliminate clutter
 
@@ -84,7 +84,7 @@ pw.line(
 ```
 
 A chart that follows the message with its evidence, such as the ranking of the methods after retraining, is the next
-figure of the same story; [`pw.ranking`](../examples/bars.md) draws it with the same colours.
+figure of the same story; [`pw.ranking`](../charts/bars.md) draws it with the same colours.
 
 ## Reference
 
