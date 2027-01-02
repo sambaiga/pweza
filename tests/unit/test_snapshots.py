@@ -100,3 +100,14 @@ def test_the_layout_of_a_chain_of_pictograms_with_a_stacked_progression(snapshot
         [Waypoint("Short", "Weeks", "truck"), Waypoint("Long", "Years", "building")], width=5.0, title="Horizon"
     )
     snapshot(layout_data(stack_layouts([chain, steps])))
+
+
+def test_the_layout_of_a_network(snapshot):
+    from pweza.diagrams.networks import Tap, network_layout
+
+    taps = [
+        Tap("House", "house", "Demand", "kW", icon="house-fill"),
+        Tap("Solar", "solar-house", "Generation", "kW", tone="highlight", lift=0.3),
+    ]
+    source = Tap("Transformer", "transformer", "Load", "kW")
+    snapshot(layout_data(network_layout(source, taps, width=5.0, title="Network")))

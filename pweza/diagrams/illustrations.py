@@ -8,6 +8,7 @@ from matplotlib.figure import Figure
 from pweza.diagrams.chains import Station, chain_layout
 from pweza.diagrams.cutoffs import Track, cutoff_layout
 from pweza.diagrams.hierarchies import Node, tree_layout
+from pweza.diagrams.networks import Tap, network_layout
 from pweza.diagrams.progressions import Waypoint, progression_layout
 from pweza.diagrams.rendering import render
 from pweza.diagrams.rollouts import rollout_layout
@@ -245,4 +246,46 @@ def progression(
     """
     wide = figure_size(size)[0] if width is None else width
     layout = progression_layout(waypoints, width=wide, title=title, subtitle=subtitle)
+    return render(layout, style=style, axes=axes, origin=origin, scale=scale)
+
+
+def network(
+    source: Tap,
+    taps: Sequence[Tap],
+    *,
+    title: str | None = None,
+    subtitle: str = "",
+    size: str = "column",
+    width: float | None = None,
+    axes: Axes | None = None,
+    origin: tuple[float, float] = (0.0, 0.0),
+    scale: float = 1.0,
+    style: str | Style | None = None,
+) -> Figure | Axes:
+    """Draw a trunk line fed by a source, with things tapped off it and a quantity over each.
+
+    Args:
+        source: What feeds the trunk, at the left; its ``picture`` should be ``"transformer"``.
+        taps: What is tapped off the trunk, from left to right, one to six.
+        title: Heading of the diagram.
+        subtitle: One line under the heading.
+        size: A named figure size that sets the width when ``width`` is ``None``.
+        width: Width of the diagram in inches.
+        axes: An existing axes to draw onto instead of a new figure.
+        origin: Lower left corner of the diagram on ``axes``, in the axes' units.
+        scale: Axes units in one inch.
+        style: A style or preset name; the current style when ``None``.
+
+    Returns:
+        The axes when ``axes`` was given, otherwise a matplotlib figure not registered with pyplot.
+
+    Raises:
+        ValueError: If the number of taps is not between one and six, a pictogram is not known, or a label does not fit.
+
+    Examples:
+        >>> type(network(Tap(picture="transformer"), [Tap("Houses", "house", "Demand", "kW")])).__name__
+        'Figure'
+    """
+    wide = figure_size(size)[0] if width is None else width
+    layout = network_layout(source, taps, width=wide, title=title, subtitle=subtitle)
     return render(layout, style=style, axes=axes, origin=origin, scale=scale)
