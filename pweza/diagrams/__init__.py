@@ -13,6 +13,7 @@ from pweza.diagrams.containment import nested_layout
 from pweza.diagrams.cutoffs import Track, cutoff_layout
 from pweza.diagrams.dials import gauge_layout
 from pweza.diagrams.hierarchies import Node, tree_layout
+from pweza.diagrams.intersections import overlap_layout
 from pweza.diagrams.layout import inches_to_millimetres, millimetres_to_inches
 from pweza.diagrams.networks import Tap, network_layout
 from pweza.diagrams.pathways import Lane, lanes_layout
@@ -81,6 +82,8 @@ __all__ = [
     "nested_layout",
     "network",
     "network_layout",
+    "overlap",
+    "overlap_layout",
     "procedure",
     "procedure_layout",
     "progression",
@@ -124,6 +127,7 @@ DRAWING = {
     "gauge": "measures",
     "lanes": "comparisons",
     "nested": "comparisons",
+    "overlap": "comparisons",
     "network": "illustrations",
     "timeline": "measures",
     "flowchart": "sequences",

@@ -1,6 +1,7 @@
 """Solid shapes of a diagram: ellipses, rounded bars and wedges of a ring, filled in a colour role."""
 
 from matplotlib.axes import Axes
+from matplotlib.colors import to_rgba
 from matplotlib.patches import Ellipse, FancyBboxPatch, Patch, Wedge
 
 from pweza.diagrams.components import Shape
@@ -40,6 +41,8 @@ def draw_shape(axes: Axes, style: Style, shape: Shape) -> Patch:
         raise ValueError(f"unknown shape kind {shape.kind!r}; choose one of {', '.join(SHAPE_KINDS)}")
     colour = role_colour(style, shape.role)
     fill = colour if shape.tint == 0 else role_tint(style, shape.role, FILL_TINT if shape.tint is None else shape.tint)
+    if shape.opacity < 1.0:
+        fill = to_rgba(fill, shape.opacity)
     edge = colour if shape.outline else "none"
     left, bottom, width, height = shape.box
     zorder = RAISED_LAYER if shape.raised else LAYERS[shape.kind]

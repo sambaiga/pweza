@@ -17,6 +17,7 @@ REFERENCED = (
     "diagram-gates",
     "diagram-contract",
     "diagram-screening",
+    "diagram-overlap",
     "diagram-groups",
     "diagram-recommend",
     "calibration-pit",

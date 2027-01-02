@@ -53,13 +53,48 @@ def workflow_diagrams() -> dict[str, object]:
     }
 
 
+def flagged_rules() -> list[str]:
+    """The names of the three simulated detection rules of the overlap diagram.
+
+    Returns:
+        The rule names.
+    """
+    return ["Voltage rule", "Load-shape rule", "Statistical rule"]
+
+
+def flagged_counts() -> dict[tuple[str, ...], int]:
+    """Simulated counts of the households that exactly the named rules flagged.
+
+    Returns:
+        Region to count, for the seven regions of three rules.
+    """
+    voltage, load, statistical = flagged_rules()
+    return {
+        (voltage,): 18,
+        (load,): 25,
+        (statistical,): 12,
+        (voltage, load): 9,
+        (voltage, statistical): 4,
+        (load, statistical): 6,
+        (voltage, load, statistical): 3,
+    }
+
+
 def screening_diagrams() -> dict[str, object]:
     """Diagrams of how a review screens its records and how a number of groups is chosen.
 
     Returns:
         Figure name to figure.
     """
+    rules = flagged_rules()
     return {
+        "diagram-overlap": pw.overlap(
+            rules,
+            flagged_counts(),
+            title="Households flagged",
+            subtitle="Simulated counts for three detection rules",
+            width=4.2,
+        ),
         "diagram-screening": pw.stack(
             ["Records identified", "Duplicates removed", "Titles screened", "Full texts read", "Studies appraised"],
             highlight=4,
