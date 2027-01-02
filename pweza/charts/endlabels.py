@@ -8,6 +8,7 @@ import pandas as pd
 
 from pweza.axes import AxisLimits, horizontal_ticks, nice_limits
 from pweza.charts.preparation import ChartSetup, capitalised
+from pweza.errors import UnsupportedFeatureError
 from pweza.labels import CHARACTER_WIDTH, LABEL_OFFSET
 from pweza.palette import Palette
 from pweza.sizes import POINTS_PER_INCH
@@ -205,7 +206,16 @@ def plan_end_labels(
 
     Returns:
         The labels, the limits that hold them, the right edge and the horizontal ticks.
+
+    Raises:
+        UnsupportedFeatureError: If the horizontal column is text, so that there is no position to the right of
+            the last category to make room at.
     """
+    column = frame[horizontal]
+    if not (pd.api.types.is_numeric_dtype(column) or pd.api.types.is_datetime64_any_dtype(column)):
+        raise UnsupportedFeatureError(
+            "label_ends needs a numeric or datetime horizontal axis; give legend=True for categories as text"
+        )
     shape = setup.panel
     plot_height = setup.height * (1 - shape.bottom - shape.top) * POINTS_PER_INCH
     plot_width = setup.width * (1 - shape.left - shape.right) * POINTS_PER_INCH
