@@ -1,7 +1,7 @@
 """Block diagrams for the documentation examples, of a workflow, a split, a gate, a screening and a procedure."""
 
 import pweza as pw
-from pweza.diagrams import Node, Stage, Station, Step, Track, Waypoint
+from pweza.diagrams import Node, Stage, Station, Step, Tap, Track, Waypoint
 from pweza.diagrams.arrange import flow_layout
 from pweza.diagrams.chains import chain_layout
 from pweza.diagrams.progressions import progression_layout
@@ -156,16 +156,40 @@ def concept_diagrams() -> dict[str, object]:
         "diagram-recursive": pw.rollout(
             "recursive", title="Recursive", subtitle="One model, applied to its own forecast", width=5.0
         ),
-        "diagram-feeder": pw.chain(
+        "diagram-feeder": pw.network(
+            Tap(
+                "LV transformer",
+                "transformer",
+                "Net load and loading",
+                "kW, and kVA as a share of the rating",
+                lift=0.5,
+            ),
             [
-                Station("Substation", "lightning-charge", "Load of the substation", "kW"),
-                Station("Feeder", "plug", "Load of the feeder", "kW"),
-                Station("Houses", "house", "Load of the houses", "kW"),
+                Tap(picture="house", quantity="Household demand", unit="kW", icon="house-fill"),
+                Tap(
+                    picture="solar-house",
+                    quantity="PV generation",
+                    unit="kW",
+                    icon="sun-fill",
+                    tone="highlight",
+                    lift=0.3,
+                ),
+                Tap(
+                    picture="house",
+                    quantity="EV charging",
+                    unit="kW",
+                    icon="lightning-charge-fill",
+                    companion="car",
+                ),
+                Tap(
+                    picture="house",
+                    quantity="Voltage at the customer",
+                    unit="pu, between 0.94 and 1.10",
+                    align="right",
+                    lift=0.3,
+                ),
             ],
-            goods="power",
-            orders="demand",
-            title="A low-voltage feeder",
-            width=5.5,
+            width=7.0,
         ),
         "diagram-supply-chain": pw.compose(
             [

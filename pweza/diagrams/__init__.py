@@ -14,6 +14,7 @@ from pweza.diagrams.cutoffs import Track, cutoff_layout
 from pweza.diagrams.dials import gauge_layout
 from pweza.diagrams.hierarchies import Node, tree_layout
 from pweza.diagrams.layout import inches_to_millimetres, millimetres_to_inches
+from pweza.diagrams.networks import Tap, network_layout
 from pweza.diagrams.pathways import Lane, lanes_layout
 from pweza.diagrams.procedures import Stage, Step, flowchart_layout, procedure_layout
 from pweza.diagrams.progressions import Waypoint, progression_layout
@@ -42,6 +43,7 @@ __all__ = [
     "Stage",
     "Station",
     "Step",
+    "Tap",
     "Track",
     "Waypoint",
     "canvas",
@@ -77,6 +79,8 @@ __all__ = [
     "millimetres_to_inches",
     "nested",
     "nested_layout",
+    "network",
+    "network_layout",
     "procedure",
     "procedure_layout",
     "progression",
@@ -120,6 +124,7 @@ DRAWING = {
     "gauge": "measures",
     "lanes": "comparisons",
     "nested": "comparisons",
+    "network": "illustrations",
     "timeline": "measures",
     "flowchart": "sequences",
     "procedure": "sequences",
