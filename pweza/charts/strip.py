@@ -11,6 +11,7 @@ from pweza.charts.annotations import Annotations, annotations, draw_levels_matpl
 from pweza.charts.clouds import box_summary, cloud_polygons
 from pweza.charts.preparation import ChartSetup, capitalised, column_title, first_seen, prepare
 from pweza.engines.grammar import Grammar
+from pweza.errors import UnsupportedFeatureError
 from pweza.style import Style
 
 JITTER = 0.18
@@ -18,6 +19,9 @@ RAIN_SPAN = (0.1, 0.32)  # where the dots sit to the right of a category when cl
 BOX_OFFSET = 0.02  # the box sits between the cloud and the rain when both are drawn
 CLOUD_TINT = 0.6  # share of white in the fill of a cloud
 MEAN_HALF_WIDTH = 0.3
+DODGE_WIDTH = 0.8  # room of one category shared by its groups when ``by`` is given, in category units
+DODGE_JITTER = 0.4  # scatter of the dots of a group, as a share of the width of its slot
+DODGE_MEAN = 0.45  # half width of the bar at a mean, as a share of the width of a slot
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,6 +36,9 @@ class StripSpec:
         marks: The dotted reference lines.
         clouds: Whether a half density is drawn beside each category and the dots move to its other side.
         boxes: Whether a box of the quartiles replaces the bar at the mean.
+        by: Column of a second category drawn side by side within each category, or ``None``.
+        names: The values of ``by`` in order of first appearance; empty without ``by``.
+        colours: One colour for each name.
     """
 
     group: str
@@ -41,17 +48,27 @@ class StripSpec:
     marks: Annotations = field(default_factory=Annotations)
     clouds: bool = False
     boxes: bool = False
+    by: str | None = None
+    names: list[str] = field(default_factory=list)
+    colours: list[str] = field(default_factory=list)
+
+    @property
+    def slot(self) -> float:
+        """The width of the room of one group within a category; the whole of the category without ``by``."""
+        return DODGE_WIDTH / len(self.names) if self.names else 1.0
 
 
 def jittered_positions(frame: pd.DataFrame, spec: StripSpec) -> pd.DataFrame:
-    """Each observation's horizontal position: its category's index from 1, plus a seeded scatter.
+    """Each observation's horizontal position: its group's place in its category, plus a seeded scatter.
 
     Args:
         frame: The data.
         spec: What to draw.
 
     Returns:
-        A frame with ``position`` (the category index from 1), ``scattered`` (position plus scatter) and ``y``.
+        A frame with ``position`` (the category index from 1), ``centre`` (where the group of the observation sits
+        in its category, equal to ``position`` without ``by``), ``scattered`` (centre plus scatter), ``y`` and
+        ``group`` (the value of ``by``, or an empty string).
 
     Examples:
         >>> spec = StripSpec("model", "error", ["a", "b"], 0)
@@ -59,11 +76,25 @@ def jittered_positions(frame: pd.DataFrame, spec: StripSpec) -> pd.DataFrame:
         [1, 2]
     """
     index = {name: number for number, name in enumerate(spec.categories, start=1)}
-    position = frame[spec.group].astype(str).map(index)
-    low, high = RAIN_SPAN if spec.clouds else (-JITTER, JITTER)
+    position = frame[spec.group].astype(str).map(index).to_numpy()
+    if spec.by:
+        slots = {name: number for number, name in enumerate(spec.names)}
+        offset = (frame[spec.by].astype(str).map(slots).to_numpy() - (len(spec.names) - 1) / 2) * spec.slot
+        low, high = -DODGE_JITTER * spec.slot, DODGE_JITTER * spec.slot
+        group = frame[spec.by].astype(str).to_numpy()
+    else:
+        offset = np.zeros(len(frame))
+        low, high = RAIN_SPAN if spec.clouds else (-JITTER, JITTER)
+        group = np.full(len(frame), "")
     scatter = np.random.default_rng(spec.seed).uniform(low, high, len(frame))
     return pd.DataFrame(
-        {"position": position.to_numpy(), "scattered": position.to_numpy() + scatter, "y": frame[spec.value].to_numpy()}
+        {
+            "position": position,
+            "centre": position + offset,
+            "scattered": position + offset + scatter,
+            "y": frame[spec.value].to_numpy(),
+            "group": group,
+        }
     )
 
 
@@ -72,6 +103,7 @@ def strip(
     group: str,
     value: str,
     *,
+    by: str | None = None,
     seed: int = 0,
     reference: float | Sequence[float] | None = None,
     clouds: bool = False,
@@ -96,6 +128,8 @@ def strip(
         frame: The data, one row per observation.
         group: Column of the categories, left to right in order of first appearance.
         value: Column of the observations.
+        by: Column of a second category, drawn side by side within each category in its own colour with a legend
+            under the axis; not with ``clouds``.
         seed: Seed of the sideways scatter.
         reference: Height or heights of dotted reference lines, such as zero or a target; keep them inside the range
             of the data.
@@ -118,11 +152,14 @@ def strip(
 
     Raises:
         MissingColumnError: If a named column is not in the frame.
+        UnsupportedFeatureError: If ``by`` is combined with ``clouds``.
         UnknownChoiceError: If the size, style or engine is not valid.
     """
+    if by and clouds:
+        raise UnsupportedFeatureError("a cloud is drawn for one group at a time: drop by, or drop clouds")
     setup = prepare(
         frame,
-        {"group": group, "value": value},
+        {"group": group, "value": value, "by": by},
         title=title,
         subtitle=subtitle,
         source=source,
@@ -135,37 +172,102 @@ def strip(
         style=style,
         aspect=aspect,
         kind="strip",
+        legend=bool(by),
     )
-    spec = StripSpec(group, value, first_seen(frame[group]), seed, annotations(None, reference, None), clouds, boxes)
+    names = first_seen(frame[by]) if by else []
+    chosen = list(setup.style.palette.categories(len(names))) if names else []
+    spec = StripSpec(
+        group,
+        value,
+        first_seen(frame[group]),
+        seed,
+        annotations(None, reference, None),
+        clouds,
+        boxes,
+        by,
+        names,
+        chosen,
+    )
     return draw_matplotlib(setup, frame, spec) if setup.backend == "matplotlib" else draw_grammar(setup, frame, spec)
 
 
-def box_layers(grammar: Grammar, setup: ChartSetup, dots: pd.DataFrame, spec: StripSpec) -> list[Any]:
-    """The whiskers, the box of the quartiles and the median of each category, for lets-plot or plotnine.
+def summaries(dots: pd.DataFrame, spec: StripSpec) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """The mean and the box summary of each group of each category.
+
+    Args:
+        dots: The observations with their ``centre``, ``group`` and ``y``.
+        spec: What to draw.
+
+    Returns:
+        The means, with ``centre``, ``group``, ``y``, ``left`` and ``right``, and the boxes, with ``centre``,
+        ``group``, ``low``, ``high``, ``first``, ``third`` and ``median``.
+    """
+    half = DODGE_MEAN * spec.slot if spec.by else MEAN_HALF_WIDTH
+    means = dots.groupby(["centre", "group"], as_index=False)["y"].mean()
+    means = means.assign(left=means["centre"] - half, right=means["centre"] + half)
+    boxes = box_summary(dots["centre"], dots["y"]).rename(columns={"position": "centre"})
+    shift = BOX_OFFSET if spec.clouds else 0.0
+    groups = dots.drop_duplicates("centre").set_index("centre")["group"]
+    boxes = boxes.assign(group=boxes["centre"].map(groups), centre=boxes["centre"] + shift)
+    return means, boxes
+
+
+def box_layers(grammar: Grammar, setup: ChartSetup, boxes: pd.DataFrame, spec: StripSpec) -> list[Any]:
+    """The whiskers, the box of the quartiles and the median of each group, for lets-plot or plotnine.
 
     Args:
         grammar: The engine's grammar.
         setup: Style, engine, size and titles.
-        dots: The observations with their ``position`` and ``y``.
+        boxes: The box summary of :func:`summaries`.
+        spec: What to draw; with ``by`` the box takes the colour of its group.
+
+    Returns:
+        The layers, to be added to the plot one by one.
+    """
+    palette = setup.style.palette
+    body = {"color": palette.ink} if not spec.by else {}
+    mapping = {"color": "group"} if spec.by else {}
+    return [
+        grammar.geom_segment(
+            grammar.aes(x="centre", xend="centre", y="low", yend="high"), data=boxes, color=palette.ink, size=0.5
+        ),
+        grammar.geom_segment(
+            grammar.aes(x="centre", xend="centre", y="first", yend="third", **mapping), data=boxes, size=3.2, **body
+        ),
+        grammar.geom_point(
+            grammar.aes(x="centre", y="median"), data=boxes, color="white", size=grammar.point_size(2.0)
+        ),
+    ]
+
+
+def dot_layers(grammar: Grammar, setup: ChartSetup, dots: pd.DataFrame, spec: StripSpec) -> list[Any]:
+    """The dots, in grey, or in the colour of their group with the scale that makes the legend.
+
+    Args:
+        grammar: The engine's grammar.
+        setup: Style, engine, size and titles.
+        dots: The observations with their ``scattered``, ``y`` and ``group``.
         spec: What to draw.
 
     Returns:
         The layers, to be added to the plot one by one.
     """
     palette = setup.style.palette
-    summary = box_summary(dots["position"], dots["y"])
-    centre = summary["position"] + (BOX_OFFSET if spec.clouds else 0.0)
-    summary = summary.assign(centre=centre)
+    if not spec.by:
+        return [
+            grammar.geom_point(
+                grammar.aes(x="scattered", y="y"),
+                data=dots,
+                color=palette.grey_dark,
+                size=grammar.point_size(2.2),
+                alpha=0.8,
+            )
+        ]
     return [
-        grammar.geom_segment(
-            grammar.aes(x="centre", xend="centre", y="low", yend="high"), data=summary, color=palette.ink, size=0.5
-        ),
-        grammar.geom_segment(
-            grammar.aes(x="centre", xend="centre", y="first", yend="third"), data=summary, color=palette.ink, size=3.2
-        ),
         grammar.geom_point(
-            grammar.aes(x="centre", y="median"), data=summary, color="white", size=grammar.point_size(2.0)
+            grammar.aes(x="scattered", y="y", color="group"), data=dots, size=grammar.point_size(2.2), alpha=0.8
         ),
+        grammar.scale_color_manual(values=spec.colours, limits=spec.names, labels=capitalised(spec.names)),
     ]
 
 
@@ -183,14 +285,7 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: StripSpec) -> Any
     grammar = Grammar(setup.backend)
     palette = setup.style.palette
     dots = jittered_positions(frame, spec)
-    means = (
-        dots.groupby("position", as_index=False)["y"]
-        .mean()
-        .assign(
-            left=lambda summary: summary["position"] - MEAN_HALF_WIDTH,
-            right=lambda summary: summary["position"] + MEAN_HALF_WIDTH,
-        )
-    )
+    means, boxes = summaries(dots, spec)
     plot = grammar.ggplot()
     for layer in level_layers(grammar, setup.style, spec.marks):
         plot = plot + layer
@@ -202,37 +297,39 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: StripSpec) -> Any
             color=palette.subject,
             size=0.4,
         )
-    plot = plot + grammar.geom_point(
-        grammar.aes(x="scattered", y="y"), data=dots, color=palette.grey_dark, size=grammar.point_size(2.2), alpha=0.8
-    )
+    for layer in dot_layers(grammar, setup, dots, spec):
+        plot = plot + layer
     if spec.boxes:
-        for layer in box_layers(grammar, setup, dots, spec):
+        for layer in box_layers(grammar, setup, boxes, spec):
             plot = plot + layer
     else:
+        mapping = {"color": "group"} if spec.by else {}
+        body = {} if spec.by else {"color": palette.highlight}
         plot = plot + grammar.geom_segment(
-            grammar.aes(x="left", xend="right", y="y", yend="y"), data=means, color=palette.highlight, size=1.6
+            grammar.aes(x="left", xend="right", y="y", yend="y", **mapping), data=means, size=1.6, **body
         )
     plot = plot + grammar.scale_x_continuous(
         breaks=list(range(1, len(spec.categories) + 1)), labels=capitalised(spec.categories)
     )
-    return grammar.finish(plot, setup.style, setup.titles, setup.width, setup.height, legend=False)
+    return grammar.finish(plot, setup.style, setup.titles, setup.width, setup.height, legend=bool(spec.by))
 
 
-def draw_boxes_matplotlib(axes: Any, setup: ChartSetup, dots: pd.DataFrame, spec: StripSpec) -> None:
-    """Draw the whiskers, the box of the quartiles and the median of each category on matplotlib axes.
+def draw_boxes_matplotlib(axes: Any, setup: ChartSetup, boxes: pd.DataFrame, spec: StripSpec) -> None:
+    """Draw the whiskers, the box of the quartiles and the median of each group on matplotlib axes.
 
     Args:
         axes: The axes to draw on.
         setup: Style, engine, size and titles.
-        dots: The observations with their ``position`` and ``y``.
-        spec: What to draw.
+        boxes: The box summary of :func:`summaries`.
+        spec: What to draw; with ``by`` the box takes the colour of its group.
     """
     palette = setup.style.palette
-    summary = box_summary(dots["position"], dots["y"])
-    centre = (summary["position"] + (BOX_OFFSET if spec.clouds else 0.0)).to_numpy()
-    axes.vlines(centre, summary["low"], summary["high"], color=palette.ink, linewidth=0.8)
-    axes.vlines(centre, summary["first"], summary["third"], color=palette.ink, linewidth=4.5)
-    axes.scatter(centre, summary["median"], s=16, color="white", zorder=3)
+    shade = dict(zip(spec.names, spec.colours, strict=True))
+    colours = [shade[name] for name in boxes["group"]] if spec.by else palette.ink
+    centre = boxes["centre"].to_numpy()
+    axes.vlines(centre, boxes["low"], boxes["high"], color=palette.ink, linewidth=0.8)
+    axes.vlines(centre, boxes["first"], boxes["third"], color=colours, linewidth=4.5)
+    axes.scatter(centre, boxes["median"], s=16, color="white", zorder=3)
 
 
 def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: StripSpec) -> Any:
@@ -250,7 +347,8 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: StripSpec) -> 
 
     palette = setup.style.palette
     dots = jittered_positions(frame, spec)
-    means = dots.groupby("position")["y"].mean()
+    means, boxes = summaries(dots, spec)
+    shade = dict(zip(spec.names, spec.colours, strict=True))
     with pyplot.styled_figure(setup.style, setup.width, setup.height, setup.panel) as (figure, axes):
         if spec.clouds:
             for _, outline in cloud_polygons(dots["position"], dots["y"]).groupby("position"):
@@ -261,18 +359,25 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: StripSpec) -> 
                     edgecolor=palette.subject,
                     linewidth=0.8,
                 )
-        axes.scatter(dots["scattered"], dots["y"], s=14, color=palette.grey_dark, alpha=0.8)
-        if spec.boxes:
-            draw_boxes_matplotlib(axes, setup, dots, spec)
-        else:
-            axes.hlines(
-                means.to_numpy(),
-                means.index - MEAN_HALF_WIDTH,
-                means.index + MEAN_HALF_WIDTH,
-                color=palette.highlight,
-                linewidth=2.5,
+        for name in spec.names or [""]:
+            part = dots[dots["group"] == name]
+            colour = shade.get(name, palette.grey_dark)
+            axes.scatter(
+                part["scattered"],
+                part["y"],
+                s=14,
+                color=colour,
+                alpha=0.8,
+                label=capitalised([name])[0] if name else None,
             )
+        if spec.boxes:
+            draw_boxes_matplotlib(axes, setup, boxes, spec)
+        else:
+            colours = [shade[name] for name in means["group"]] if spec.by else palette.highlight
+            axes.hlines(means["y"].to_numpy(), means["left"], means["right"], color=colours, linewidth=2.5)
         axes.set_xticks(range(1, len(spec.categories) + 1), capitalised(spec.categories))
         draw_levels_matplotlib(axes, setup.style, spec.marks)
         pyplot.apply_titles(axes, setup.titles, setup.style)
+        if spec.by:
+            pyplot.legend_below(axes, len(spec.names))
     return figure
