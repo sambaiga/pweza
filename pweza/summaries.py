@@ -1,6 +1,7 @@
-"""Reductions of a table of results to the frame a chart draws: extremes, rescaling, a fold matrix, correlations."""
+"""Reductions of a table of results to the frame a chart draws: extremes, rescaling, correlations, distributions."""
 
 from collections.abc import Sequence
+from statistics import NormalDist
 
 import numpy as np
 import pandas as pd
@@ -244,3 +245,52 @@ def cumulative(frame: pd.DataFrame, value: str, *, by: str | None = None, surviv
         parts.append(result.assign(**{by: name}) if by else result)
     combined = pd.concat(parts, ignore_index=True)
     return combined[[by, value, "probability"]] if by else combined
+
+
+def quantile_pairs(
+    frame: pd.DataFrame, value: str, *, by: str | None = None, levels: int | None = None
+) -> pd.DataFrame:
+    """Each standardised value paired with the quantile of the standard normal distribution at its plotting position.
+
+    The pairs lie on the diagonal when the values are normal. A heavy tail bends the ends away from it, and a skew
+    bends one end. Draw them with ``pw.scatter(..., identity=True)``, which draws the diagonal on equal axes.
+
+    Args:
+        frame: The observations, such as forecast errors.
+        value: The column of values; ``NaN`` is dropped.
+        by: Column naming separate samples, each standardised on its own, in order of first appearance.
+        levels: The number of evenly spaced quantile levels to compare, which keeps a long sample from overprinting
+            itself; every observation is used when omitted.
+
+    Returns:
+        One row per observation, or per level, sorted within each sample, with ``by`` when given, ``theoretical`` (the
+        normal quantile at the plotting position ``(rank - 0.5) / n``, with ``levels`` in place of ``n`` when given)
+        and ``sample`` (the value less its mean, over its sample standard deviation).
+
+    Raises:
+        ValueError: If a sample has fewer than three values or no spread.
+
+    Examples:
+        >>> errors = pd.DataFrame({"error": [-1.0, 0.0, 1.0]})
+        >>> quantile_pairs(errors, "error")["sample"].tolist()
+        [-1.0, 0.0, 1.0]
+    """
+    groups = [(name, part) for name, part in frame.groupby(by, sort=False)] if by else [(None, frame)]
+    parts = []
+    for name, part in groups:
+        ordered = np.sort(part[value].dropna().to_numpy(dtype=float))
+        if ordered.size < 3 or ordered.std(ddof=1) == 0:
+            raise ValueError(f"a sample needs at least three values and some spread, got {ordered.size} values")
+        standard = (ordered - ordered.mean()) / ordered.std(ddof=1)
+        count = levels or ordered.size
+        plotting = (np.arange(1, count + 1) - 0.5) / count
+        normal = NormalDist()
+        result = pd.DataFrame(
+            {
+                "theoretical": [normal.inv_cdf(probability) for probability in plotting],
+                "sample": np.quantile(standard, plotting) if levels else standard,
+            }
+        )
+        parts.append(result.assign(**{by: name}) if by else result)
+    combined = pd.concat(parts, ignore_index=True)
+    return combined[[by, "theoretical", "sample"]] if by else combined

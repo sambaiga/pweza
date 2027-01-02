@@ -288,6 +288,22 @@ def slope_errors() -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["method", "year", "nrmse"])
 
 
+def residual_samples() -> pd.DataFrame:
+    """Signed errors of two simulated forecasters of net load: one symmetric, one skewed by cloud on solar generation.
+
+    Returns:
+        One row per day and forecaster, with ``model`` and ``error`` in kW.
+    """
+    generator = np.random.default_rng(31)
+    skewed = generator.gamma(1.6, 1.4, 1500) - 1.6 * 1.4
+    return pd.DataFrame(
+        {
+            "model": ["Linear"] * 1500 + ["Boosting"] * 1500,
+            "error": np.concatenate([generator.normal(0.0, 2.0, 1500), skewed]),
+        }
+    )
+
+
 def forecast_figures() -> dict[str, object]:
     """The figures of the forecast examples page.
 
@@ -309,6 +325,16 @@ def forecast_figures() -> dict[str, object]:
         *(frame[["lower_10", "upper_10", "observed"]].to_numpy().ravel() for frame in (calm, disturbed))
     )
     return {
+        "forecast-qq": pw.scatter(
+            summaries.quantile_pairs(residual_samples(), "error", by="model", levels=50),
+            "theoretical",
+            "sample",
+            by="model",
+            identity=True,
+            xlabel="Normal quantile",
+            ylabel="Standardised error quantile",
+            size="half",
+        ),
         "forecast-slope": pw.line(
             slope_errors(),
             "year",
