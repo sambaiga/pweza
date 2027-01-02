@@ -13,18 +13,29 @@ The layout follows twiga and kobe: the package at the repository root with `py.t
 
 | Layer (lowest first) | Modules | Job |
 |---|---|---|
-| Colour maths | `colour/` | Pure numpy: conversions, contrast, colour-vision simulation, ramps. Imports nothing from pweza. |
-| Palette and type | `palette`, `typefaces`, `brand/` | Colours by role, bundled fonts, tokens generated from the brand file. |
+| Declarations | `choices`, `errors`, `brand/` | Names, exceptions and generated tokens. No logic. |
+| Colour maths | `colour/` | Pure numpy: conversions, contrast, colour-vision simulation, ramps. |
+| Palette and type | `palette`, `typefaces` | Colours by role, bundled fonts. |
 | Style | `style` | The palette, fonts, type scale, line weights and aspects that a figure reads. |
-| Sizes and text | `sizes`, `labels`, `axes` | Named sizes and the plotting-area panel, sentence case and title length, round axis limits. All pure. |
+| Sizes and text | `sizes`, `labels`, `axes`, `frames` | Named sizes, sentence case, round axis limits and tick text, checks on the data frame. All pure. |
+| Computation | `summaries`, `densities`, `calibration`, `repel` | Reductions and geometry that return data. No drawing library. |
 | Settings | `settings` | The current style and engine, set with `use` and `using`. |
-| Engines | `engines/` | The grammar adapter (lets-plot and plotnine) and the matplotlib engine. |
+| Engines and checks | `engines/`, `lint`, `provenance` | The grammar adapter (lets-plot and plotnine), the matplotlib engine, the figure lint, provenance records. |
 | Export | `export` | `save` with alt text. |
 | Drawing | `charts/`, `tables/`, `diagrams/` | What a user calls. A diagram is pure `Layout` data drawn by `draw_layout`. |
+| Entry points | `preview`, `cli` | Thin: parse, call the layers below, print. |
 
-Imports point down this table and never up. `make layers` (import-linter, contracts in `pyproject.toml`) fails when a
-lower layer imports a higher one and when the colour maths imports anything but numpy; CI and the pre-push hook run it.
-Declarations (`choices`, `errors`) have no logic and can be imported from anywhere.
+The contracts in `pyproject.toml`, checked by `make layers` (import-linter) in CI and the pre-push hook, are:
+
+1. **Layers.** Imports point down this table and never up; modules on one row do not import each other.
+2. **Drawing libraries.** Only the figure layers and their helpers import matplotlib; only the engines and the export
+   import lets-plot and plotnine. Everything below them returns data.
+3. **Colour maths** needs only numpy.
+4. **Diagram layouts** are plain geometry: a diagram module that imports no drawing library is listed as such, and the
+   test in `tests/unit/test_organisation.py` fails when a module is missing from the layers or from that list.
+
+Lazy imports inside a function count as imports; only imports under `TYPE_CHECKING` are ignored. A module is named for
+its one job and never `utils`, `helpers`, `misc`, `common`, `types`, `state` or `text`, and no module starts with an underscore.
 
 Where new code goes:
 
