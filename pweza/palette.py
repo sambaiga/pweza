@@ -13,6 +13,7 @@ from pweza.colour import (
     luminance,
     sequential,
     shade,
+    tint,
 )
 from pweza.colour.convert import hex_to_rgb, rgb_to_hex
 from pweza.errors import UnknownChoiceError
@@ -320,6 +321,24 @@ PWEZA = Palette(
     band="#BFE0E0",
     highlight_light="#EEBC96",
     highlight_dark="#9A4F18",
+    grey=TOKENS["figure-grey"],
+    grey_dark=TOKENS["figure-grey-dark"],
+    rule=TOKENS["rule"],
+    panel=TOKENS["panel"],
+    background=TOKENS["white"],
+    danger=TOKENS["danger"],
+)
+
+LAGOON_SUBJECT = "#107591"
+LAGOON_HIGHLIGHT = "#DA7420"
+LAGOON = Palette(
+    ink="#222222",
+    subject=LAGOON_SUBJECT,
+    highlight=LAGOON_HIGHLIGHT,
+    support="#4FD0CF",
+    band=tint(LAGOON_SUBJECT, 0.78),
+    highlight_light=tint(LAGOON_HIGHLIGHT, 0.6),
+    highlight_dark="#9A4F12",
     grey=TOKENS["figure-grey"],
     grey_dark=TOKENS["figure-grey-dark"],
     rule=TOKENS["rule"],

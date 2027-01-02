@@ -96,7 +96,7 @@ def test_an_unknown_scale_is_refused_before_drawing(signed):
         pw.heatmap(signed, "horizon", "model", "change", scale="rainbow", backend="matplotlib")
 
 
-QUALITY_PRESETS = ["ocean", "night", "pweza", "journal"]
+QUALITY_PRESETS = ["ocean", "night", "pweza", "journal", "lagoon", "web"]
 SCALES = ["sequential", "diverging", "worst_best", "coverage"]
 GREYSCALE_GAP = 20.0  # lightness points between the two ends of a signed scale, for a greyscale print
 
@@ -131,7 +131,7 @@ def test_the_two_ends_of_a_signed_scale_stay_apart_under_every_colour_vision_def
 
 
 @pytest.mark.parametrize("scale", ["diverging", "coverage"])
-@pytest.mark.parametrize("preset", ["ocean", "pweza", "journal"])
+@pytest.mark.parametrize("preset", ["ocean", "pweza", "journal", "lagoon", "web"])
 def test_the_two_ends_of_a_signed_scale_differ_in_lightness_for_a_greyscale_print(preset, scale):
     from pweza.colour import lightness
 

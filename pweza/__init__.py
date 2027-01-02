@@ -37,12 +37,13 @@ from pweza.charts import (
     waterfall,
 )
 from pweza.export import save
-from pweza.palette import NIGHT, OCEAN, PWEZA, Palette
+from pweza.palette import LAGOON, NIGHT, OCEAN, PWEZA, Palette
 from pweza.settings import current_backend, current_style, reset, use, using
 from pweza.sizes import figure_size
 from pweza.style import Style, preset
 
 __all__ = [
+    "LAGOON",
     "NIGHT",
     "OCEAN",
     "PWEZA",

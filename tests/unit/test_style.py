@@ -81,3 +81,17 @@ def test_a_style_that_sets_only_some_aspects_keeps_the_family_default_for_the_re
 def test_a_kind_of_chart_that_does_not_exist_is_refused():
     with pytest.raises(UnknownChoiceError, match="choose one of line, bar, strip, cloud"):
         OCEAN_STYLE.aspect_of("pie")
+
+
+def test_the_lagoon_preset_is_serif_print_type_in_the_teal_palette_with_a_squarer_line_plot():
+    lagoon = preset("lagoon")
+    assert lagoon.palette.subject == "#107591"
+    assert lagoon.font == "Times New Roman" and lagoon.label_size == 10.0
+    assert lagoon.aspect_of("line") == 1.4 and lagoon.aspect_of("bar") == 1.6
+
+
+def test_the_web_preset_keeps_the_ocean_colours_and_draws_every_kind_of_chart_at_the_golden_ratio():
+    web = preset("web")
+    assert web.palette == preset("ocean").palette
+    assert web.font == "Inter"
+    assert {web.aspect_of(kind) for kind in ("line", "bar", "strip", "cloud")} == {1.618}
