@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from pweza import summaries
 from pweza.summaries import MEAN_NAME, correlations, extremes, rescale, with_mean
 
 
@@ -208,3 +209,45 @@ def test_quantile_pairs_at_levels_give_one_row_per_level_on_the_same_curve():
     assert len(pairs) == 40
     assert pairs["theoretical"].is_monotonic_increasing
     assert (pairs["sample"] - pairs["theoretical"]).abs().max() < 0.15
+
+
+def test_a_mean_interval_holds_the_mean_and_is_reproducible_with_its_seed():
+    generator = np.random.default_rng(5)
+    data = pd.DataFrame({"day": ["Mon"] * 60 + ["Tue"] * 60, "peak": generator.gamma(3.0, 1.0, 120)})
+    first = summaries.mean_interval(data, "day", "peak", seed=3)
+    again = summaries.mean_interval(data, "day", "peak", seed=3)
+    assert first.equals(again)
+    assert first["day"].tolist() == ["Mon", "Tue"] and first["count"].tolist() == [60, 60]
+    assert ((first["low"] < first["mean"]) & (first["mean"] < first["high"])).all()
+    assert first["mean"].tolist() == pytest.approx(data.groupby("day", sort=False)["peak"].mean().tolist())
+
+
+def test_a_higher_level_widens_the_interval():
+    data = pd.DataFrame({"day": "Mon", "peak": np.random.default_rng(1).normal(5, 2, 80)}, index=range(80))
+    narrow = summaries.mean_interval(data, "day", "peak", level=0.5)
+    wide = summaries.mean_interval(data, "day", "peak", level=0.99)
+    assert (wide["high"] - wide["low"]).iloc[0] > (narrow["high"] - narrow["low"]).iloc[0]
+
+
+def test_a_mean_interval_by_two_columns_keeps_both_and_the_order_of_appearance():
+    data = pd.DataFrame(
+        {"day": ["Tue", "Mon", "Tue", "Mon"] * 5, "season": ["Wet", "Dry", "Dry", "Wet"] * 5, "peak": range(20)}
+    )
+    result = summaries.mean_interval(data, ["day", "season"], "peak")
+    assert list(result.columns) == ["day", "season", "mean", "low", "high", "count"]
+    assert list(zip(result["day"], result["season"], strict=True)) == [
+        ("Tue", "Wet"),
+        ("Mon", "Dry"),
+        ("Tue", "Dry"),
+        ("Mon", "Wet"),
+    ]
+
+
+def test_a_mean_interval_refuses_a_bad_level_a_few_resamples_and_an_empty_group():
+    data = pd.DataFrame({"day": ["Mon", "Tue"], "peak": [1.0, float("nan")]})
+    with pytest.raises(ValueError, match="level"):
+        summaries.mean_interval(data, "day", "peak", level=1.0)
+    with pytest.raises(ValueError, match="resamples"):
+        summaries.mean_interval(data, "day", "peak", resamples=10)
+    with pytest.raises(ValueError, match="no values"):
+        summaries.mean_interval(data, "day", "peak")

@@ -1,0 +1,36 @@
+"""Tests of the categorical data page: its data, its figures and the numbers its prose quotes."""
+
+import _categorical_figures as figures
+import pytest
+
+pytestmark = pytest.mark.unit
+
+
+def test_the_page_draws_its_three_figures():
+    assert set(figures.categorical_figures()) == {"categorical-strip", "categorical-means", "categorical-counts"}
+
+
+def test_there_are_twenty_weeks_of_each_day_and_season():
+    peaks = figures.daily_peaks()
+    assert peaks.groupby(["day", "season"]).size().eq(figures.WEEKS).all() and len(peaks) == 7 * 2 * figures.WEEKS
+
+
+def test_the_counts_the_prose_quotes_are_the_counts_drawn():
+    counts = figures.days_above_limit(figures.daily_peaks()).set_index("day")["days"]
+    assert counts["Fri"] == 17 and counts["Thu"] == 15 and counts["Sat"] == 0 and counts["Sun"] == 0
+    assert counts.sum() == 56
+
+
+def test_the_wet_season_is_about_one_kilowatt_above_the_dry_season_and_clear_of_it_every_day():
+    from pweza.summaries import mean_interval
+
+    means = mean_interval(figures.daily_peaks(), ["day", "season"], "peak").pivot(index="day", columns="season")
+    gap = means["mean"]["Wet"] - means["mean"]["Dry"]
+    assert gap.between(0.6, 1.4).all()
+    assert (means["low"]["Wet"] > means["high"]["Dry"]).all()
+
+
+def test_three_dry_season_peaks_pass_the_limit_and_all_are_on_thursdays():
+    peaks = figures.daily_peaks()
+    dry = peaks[(peaks["season"] == "Dry") & (peaks["peak"] > figures.LIMIT_KW)]
+    assert dry["day"].tolist() == ["Thu"] * 3
