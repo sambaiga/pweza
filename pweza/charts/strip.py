@@ -10,6 +10,7 @@ import pandas as pd
 from pweza.charts.annotations import Annotations, annotations, draw_levels_matplotlib, level_layers
 from pweza.charts.clouds import box_summary, cloud_polygons
 from pweza.charts.preparation import ChartSetup, capitalised, column_title, first_seen, prepare
+from pweza.charts.swarm import swarm_offsets
 from pweza.engines.grammar import Grammar
 from pweza.errors import UnsupportedFeatureError
 from pweza.style import Style
@@ -21,6 +22,7 @@ CLOUD_TINT = 0.6  # share of white in the fill of a cloud
 MEAN_HALF_WIDTH = 0.3
 DODGE_WIDTH = 0.8  # room of one category shared by its groups when ``by`` is given, in category units
 DODGE_JITTER = 0.4  # scatter of the dots of a group, as a share of the width of its slot
+SWARM_HALF_WIDTH = 0.36  # the furthest a dot of a swarm sits from its category, when there is no second category
 DODGE_MEAN = 0.45  # half width of the bar at a mean, as a share of the width of a slot
 
 
@@ -39,6 +41,7 @@ class StripSpec:
         by: Column of a second category drawn side by side within each category, or ``None``.
         names: The values of ``by`` in order of first appearance; empty without ``by``.
         colours: One colour for each name.
+        swarm: Whether the dots are placed so that none overlaps another, in place of a random scatter.
     """
 
     group: str
@@ -51,6 +54,7 @@ class StripSpec:
     by: str | None = None
     names: list[str] = field(default_factory=list)
     colours: list[str] = field(default_factory=list)
+    swarm: bool = False
 
     @property
     def slot(self) -> float:
@@ -87,6 +91,8 @@ def jittered_positions(frame: pd.DataFrame, spec: StripSpec) -> pd.DataFrame:
         low, high = RAIN_SPAN if spec.clouds else (-JITTER, JITTER)
         group = np.full(len(frame), "")
     scatter = np.random.default_rng(spec.seed).uniform(low, high, len(frame))
+    if spec.swarm:
+        scatter = swarm_scatter(frame[spec.value].to_numpy(dtype=float), (position, group), (low, high))
     return pd.DataFrame(
         {
             "position": position,
@@ -96,6 +102,28 @@ def jittered_positions(frame: pd.DataFrame, spec: StripSpec) -> pd.DataFrame:
             "group": group,
         }
     )
+
+
+def swarm_scatter(heights: np.ndarray, keys: tuple[np.ndarray, np.ndarray], reach: tuple[float, float]) -> np.ndarray:
+    """The sideways position of each dot of a swarm, group by group, inside the room that a scatter would use.
+
+    Args:
+        heights: The observations.
+        keys: The category position and the group of each observation; a swarm is placed for each pair.
+        reach: The lowest and highest sideways position a scatter would give, which bound the swarm.
+
+    Returns:
+        The sideways position of each dot, relative to its group's place in its category.
+    """
+    low, high = reach
+    spread = float(np.ptp(heights)) or 1.0
+    half = (high - low) / 2 if high - low < 2 * SWARM_HALF_WIDTH else SWARM_HALF_WIDTH
+    scatter = np.zeros(len(heights))
+    for indices in (
+        pd.DataFrame({"position": keys[0], "group": keys[1]}).groupby(["position", "group"]).indices.values()
+    ):
+        scatter[indices] = (low + high) / 2 + swarm_offsets(heights[indices], half, spread)
+    return scatter
 
 
 def strip(
@@ -108,6 +136,7 @@ def strip(
     reference: float | Sequence[float] | None = None,
     clouds: bool = False,
     boxes: bool = False,
+    swarm: bool = False,
     title: str | None = None,
     subtitle: str | None = None,
     source: str | None = None,
@@ -136,6 +165,8 @@ def strip(
         clouds: Draw a half density to the left of each category and the dots to its right, so that the shape of
             the distribution and every observation show together.
         boxes: Draw the median and the quartiles as a box with whiskers in place of the bar at the mean.
+        swarm: Place the dots beside one another so that none overlaps another, which shows the density of the
+            values and every observation without a random scatter.
         title: The figure title.
         subtitle: A line under the title that says what is plotted, or ``None`` for none.
         source: Where the data come from, written under the plot after ``Source:``, or ``None`` for none.
@@ -187,6 +218,7 @@ def strip(
         by,
         names,
         chosen,
+        swarm,
     )
     return draw_matplotlib(setup, frame, spec) if setup.backend == "matplotlib" else draw_grammar(setup, frame, spec)
 
