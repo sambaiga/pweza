@@ -18,6 +18,7 @@ from pweza.diagrams.cutoffs import cutoff_layout
 from pweza.diagrams.hierarchies import tree_layout
 from pweza.diagrams.progressions import progression_layout
 from pweza.diagrams.rollouts import rollout_layout
+from pweza.diagrams.routing import routes_layout
 
 pytestmark = pytest.mark.unit
 
@@ -65,6 +66,10 @@ def test_the_layout_of_a_chain_of_stations(snapshot):
         Station("Shop", "shop", "Sales", "units"),
     ]
     snapshot(layout_data(chain_layout(stations, width=5.0, lead="lead time", title="Chain")))
+
+
+def test_the_layout_of_a_hub_with_sources_and_targets(snapshot):
+    snapshot(layout_data(routes_layout(["Lags", "Distance"], "Shared model", ["Forecast"], width=6.0, title="Hub")))
 
 
 def test_the_layout_of_a_cutoff(snapshot):

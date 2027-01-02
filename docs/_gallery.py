@@ -743,6 +743,13 @@ def diagrams() -> dict[str, object]:
             {("Detector A",): 21, ("Detector B",): 14, ("Detector A", "Detector B"): 8},
             width=3.4,
         ),
+        "routes": pw.routes(
+            ["Meter history", "Calendar"],
+            "Shared model",
+            ["Point forecast", "Interval"],
+            source_links=["lags", "known"],
+            width=5.6,
+        ),
         "gauge": pw.gauge(1.06, limit=1.10, span=(1.0, 1.14), band=(1.03, 1.08), label="1.06 per unit"),
     }
 

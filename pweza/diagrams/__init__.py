@@ -20,6 +20,7 @@ from pweza.diagrams.pathways import Lane, lanes_layout
 from pweza.diagrams.procedures import Stage, Step, flowchart_layout, procedure_layout
 from pweza.diagrams.progressions import Waypoint, progression_layout
 from pweza.diagrams.rollouts import rollout_layout
+from pweza.diagrams.routing import routes_layout
 from pweza.diagrams.schedules import Bar, Milestone, timeline_layout
 from pweza.diagrams.sidebyside import contrast_layout
 from pweza.diagrams.stacking import stack_layouts
@@ -90,6 +91,8 @@ __all__ = [
     "progression_layout",
     "rollout",
     "rollout_layout",
+    "routes",
+    "routes_layout",
     "stack",
     "stack_layout",
     "stack_layouts",
@@ -122,6 +125,7 @@ DRAWING = {
     "progression": "illustrations",
     "cutoff": "illustrations",
     "rollout": "illustrations",
+    "routes": "sequences",
     "tree": "illustrations",
     "flow": "sequences",
     "gauge": "measures",

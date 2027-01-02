@@ -27,6 +27,7 @@ pw.stack(["Application", "Library", "Engine"], title="Layers")
 | `pw.lanes` | lanes that route from today's practice to a changed one, with who acts and a strip of conditions |
 | `pw.timeline` | bars over shaded spans, with milestones on a line below |
 | `pw.nested` | sets as circles inside one another, with an optional overlapping set |
+| `pw.routes` | up to four sources feeding one tall hub block that feeds up to four targets, with a label on each arrow |
 | `pw.overlap` | two or three sets as overlapping circles, with the count of every region written in it |
 | `pw.gauge` | a half-circle dial with a limit, a marked range and a needle |
 | `pw.canvas` | a blank canvas in inches, for a diagram of your own |
@@ -123,7 +124,7 @@ sheet.curved_arrow((5.1, 1.2), (2.5, 1.3), bend=0.3, role="highlight")
 
 ## Layouts and the drawing functions
 
-Each diagram function has a pure layout function that returns a `Layout` of inch positions and draws nothing: `flowchart_layout`, `contrast_layout`, `cutoff_layout`, `rollout_layout`, `tree_layout`, `network_layout`, `procedure_layout`, `lanes_layout`, `timeline_layout`, `nested_layout`, `overlap_layout`, `gauge_layout` and `stack_layouts`, beside `flow_layout`, `stack_layout`, `chain_layout` and `progression_layout`. A layout is a value: test it, snapshot it, or place it with `compose` or `Canvas.place`. `draw_layout` draws one on an axes of your own, and the parts of a layout are the components `Block`, `Link`, `Label`, `Badge`, `Card`, `Group`, `Region`, `Rule` and `Shape`.
+Each diagram function has a pure layout function that returns a `Layout` of inch positions and draws nothing: `flowchart_layout`, `contrast_layout`, `cutoff_layout`, `rollout_layout`, `tree_layout`, `network_layout`, `procedure_layout`, `lanes_layout`, `timeline_layout`, `nested_layout`, `overlap_layout`, `routes_layout`, `gauge_layout` and `stack_layouts`, beside `flow_layout`, `stack_layout`, `chain_layout` and `progression_layout`. A layout is a value: test it, snapshot it, or place it with `compose` or `Canvas.place`. `draw_layout` draws one on an axes of your own, and the parts of a layout are the components `Block`, `Link`, `Label`, `Badge`, `Card`, `Group`, `Region`, `Rule` and `Shape`.
 
 ```python
 import matplotlib.pyplot as plt

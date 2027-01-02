@@ -1,4 +1,4 @@
-"""Diagrams that read in order: ``flow``, ``stack``, ``procedure`` and ``flowchart``."""
+"""Diagrams that read in order: ``flow``, ``stack``, ``procedure``, ``flowchart`` and ``routes``."""
 
 from collections.abc import Sequence
 
@@ -8,6 +8,7 @@ from matplotlib.figure import Figure
 from pweza.diagrams.arrange import ARROW_GAP, flow_layout, stack_layout
 from pweza.diagrams.procedures import Stage, Step, flowchart_layout, procedure_layout
 from pweza.diagrams.rendering import Sketch, render
+from pweza.diagrams.routing import routes_layout
 from pweza.sizes import figure_size
 from pweza.style import Style
 
@@ -217,5 +218,74 @@ def flowchart(
     wide = figure_size(size)[0] if width is None else width
     layout = flowchart_layout(
         stages, width=wide, exits=exits, groups=groups, breaks=breaks, branches=branches, title=title, subtitle=subtitle
+    )
+    return render(layout, style=style, axes=axes, origin=origin, scale=scale)
+
+
+def routes(
+    sources: Sequence[str],
+    hub: str,
+    targets: Sequence[str],
+    *,
+    hub_role: str = "highlight",
+    source_roles: Sequence[str] | None = None,
+    target_roles: Sequence[str] | None = None,
+    source_links: Sequence[str] | None = None,
+    target_links: Sequence[str] | None = None,
+    gap: float = ARROW_GAP,
+    title: str | None = None,
+    subtitle: str = "",
+    width: float = 6.0,
+    axes: Axes | None = None,
+    origin: tuple[float, float] = (0.0, 0.0),
+    scale: float = 1.0,
+    style: str | Style | None = None,
+) -> Figure | Axes:
+    """Draw sources feeding one hub that feeds targets: inputs to a shared model, a hub and its spokes.
+
+    The hub is a tall block in the middle, so every arrow is a straight horizontal line. Label the arrows with
+    ``source_links`` and ``target_links`` to show a weight or a quantity on each spoke.
+
+    Args:
+        sources: Labels of the blocks that feed the hub, top first, at most four.
+        hub: Label of the hub block.
+        targets: Labels of the blocks that the hub feeds, top first, at most four.
+        hub_role: Colour role of the hub.
+        source_roles: A role for each source.
+        target_roles: A role for each target.
+        source_links: A short label for each arrow into the hub.
+        target_links: A short label for each arrow out of the hub.
+        gap: Space between a column and the hub, where the arrows run, inches.
+        title: Heading of the diagram.
+        subtitle: One line under the heading.
+        width: Width of the diagram in inches.
+        axes: An existing axes to draw onto instead of a new figure.
+        origin: Lower left corner of the diagram on ``axes``, in the axes' units.
+        scale: Axes units in one inch, for example 25.4 when the axes is in millimetres.
+        style: A style or preset name; the current style when ``None``.
+
+    Returns:
+        The axes when ``axes`` was given, otherwise a matplotlib figure not registered with pyplot.
+
+    Raises:
+        ValueError: If a side has no blocks or too many, a length does not match, or the blocks are too narrow.
+
+    Examples:
+        >>> type(routes(["Meter"], "Model", ["Forecast", "Interval"])).__name__
+        'Figure'
+    """
+    layout = routes_layout(
+        sources,
+        hub,
+        targets,
+        width=width,
+        hub_role=hub_role,
+        source_roles=source_roles,
+        target_roles=target_roles,
+        source_links=source_links,
+        target_links=target_links,
+        gap=gap,
+        title=title,
+        subtitle=subtitle,
     )
     return render(layout, style=style, axes=axes, origin=origin, scale=scale)

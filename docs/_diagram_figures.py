@@ -95,6 +95,15 @@ def screening_diagrams() -> dict[str, object]:
             subtitle="Simulated counts for three detection rules",
             width=4.2,
         ),
+        "diagram-routes": pw.routes(
+            ["Meter history", "Calendar", "Weather forecast"],
+            "Quantile model",
+            ["Median forecast", "90 % interval"],
+            source_links=["lags", "known", "issued at t"],
+            target_links=["kW", "kW"],
+            title="Inputs to a model and what it returns",
+            width=6.6,
+        ),
         "diagram-screening": pw.stack(
             ["Records identified", "Duplicates removed", "Titles screened", "Full texts read", "Studies appraised"],
             highlight=4,

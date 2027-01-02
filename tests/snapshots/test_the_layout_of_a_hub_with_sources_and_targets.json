@@ -1,0 +1,109 @@
+{
+ "badges": [],
+ "blocks": [
+  {
+   "box": [
+    2.23333,
+    0.1,
+    1.53333,
+    2.05
+   ],
+   "icon": null,
+   "role": "highlight",
+   "text": "Shared model"
+  },
+  {
+   "box": [
+    0.1,
+    1.25,
+    1.53333,
+    0.9
+   ],
+   "icon": null,
+   "role": "subject",
+   "text": "Lags"
+  },
+  {
+   "box": [
+    0.1,
+    0.1,
+    1.53333,
+    0.9
+   ],
+   "icon": null,
+   "role": "subject",
+   "text": "Distance"
+  },
+  {
+   "box": [
+    4.36667,
+    0.675,
+    1.53333,
+    0.9
+   ],
+   "icon": null,
+   "role": "subject",
+   "text": "Forecast"
+  }
+ ],
+ "cards": [],
+ "glyphs": [],
+ "groups": [],
+ "height": 2.8,
+ "labels": [],
+ "links": [
+  {
+   "label": null,
+   "points": [
+    [
+     1.63333,
+     1.7
+    ],
+    [
+     2.23333,
+     1.7
+    ]
+   ],
+   "role": null
+  },
+  {
+   "label": null,
+   "points": [
+    [
+     1.63333,
+     0.55
+    ],
+    [
+     2.23333,
+     0.55
+    ]
+   ],
+   "role": null
+  },
+  {
+   "label": null,
+   "points": [
+    [
+     3.76667,
+     1.125
+    ],
+    [
+     4.36667,
+     1.125
+    ]
+   ],
+   "role": null
+  }
+ ],
+ "origin": [
+  0.0,
+  0.0
+ ],
+ "pictograms": [],
+ "regions": [],
+ "rules": [],
+ "shapes": [],
+ "subtitle": "",
+ "title": "Hub",
+ "width": 6.0
+}
