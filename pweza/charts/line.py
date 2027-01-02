@@ -13,9 +13,11 @@ from pweza.charts.annotations import (
     annotations,
     draw_front_matplotlib,
     draw_levels_matplotlib,
+    draw_rules_matplotlib,
     draw_spans_matplotlib,
     front_layers,
     level_layers,
+    rule_layers,
     span_layers,
 )
 from pweza.charts.endlabels import EndLabel, EndLabelPlan, plan_end_labels
@@ -43,7 +45,7 @@ class LineSpec:
         colours: One colour per name, or one colour without ``by``.
         dashed: Names drawn dashed.
         points: Names drawn as small hollow markers instead of a line.
-        marks: The shaded spans, dotted reference lines and written notes.
+        marks: The shaded spans, dotted reference lines, vertical rules and written notes.
         limits: Limits and ticks of the vertical axis.
         labels: Direct labels at the ends of the lines; empty for none.
         right: The horizontal position that leaves room for the labels, or ``None``.
@@ -88,6 +90,7 @@ def line(
     reference: float | Sequence[float] | None = None,
     spans: Sequence[tuple[float, float]] | None = None,
     notes: Sequence[tuple[float, float, str]] | None = None,
+    rules: Sequence[tuple[float, str]] | None = None,
     from_zero: bool = False,
     unit_interval: bool = False,
     label_ends: bool = False,
@@ -129,6 +132,7 @@ def line(
         spans: Horizontal ranges to shade behind the data, each ``(start, end)``, for a window or a regime such as the
             hours of a peak.
         notes: Text written on the plot in ink with a halo, each ``(x, y, text)`` at data positions.
+        rules: Dotted vertical lines, each ``(x, label)`` with the label at the top, for a choice or a change.
         from_zero: Start the vertical axis at 0, for an error or a width.
         unit_interval: Fix the vertical axis to 0 to 1, for a rate.
         label_ends: Name each line at its last point, in ink that reads on the background with a white halo, and leave
@@ -149,12 +153,11 @@ def line(
         legend: Draw the one-row legend under the axis; pass ``False`` when ``label_ends`` names the lines.
         colours: Hex colours in order of first appearance; the palette categories, subject first, when omitted.
         title: The figure title.
-        subtitle: A line under the title that says what is plotted, or ``None`` for none.
-        source: Where the data come from, written under the plot after ``Source:``, or ``None`` for none.
+        subtitle: A line under the title that says what is plotted, or ``None``.
+        source: Where the data come from, written under the plot after ``Source:``, or ``None``.
         xlabel: The horizontal axis title; the capitalised column name by default, ``""`` to hide it.
         ylabel: The vertical axis title; the capitalised column name by default, ``""`` to hide it.
-        size: A size name (``"column"``, ``"two_thirds"``, ``"half"``, ``"third"``, ``"slide"`` or ``"phone"``) or
-            a fraction of the text width.
+        size: A size name (``"column"``, ``"half"``, ``"slide"``, ``"phone"``) or a text-width share.
         aspect: Width over height of the plotting area; the style's aspect for this chart when omitted.
         backend: ``"letsplot"``, ``"plotnine"`` or ``"matplotlib"``; the current engine when omitted.
         style: A preset name or ``Style``; the current style when omitted.
@@ -165,11 +168,10 @@ def line(
     Raises:
         MissingColumnError: If a named column is not in the frame.
         UnsupportedFeatureError: If only one of ``lower`` and ``upper`` is given, a name is not a value of ``by``,
-            ``label_ends`` is asked for without ``by`` or with ``log``, ``step`` is combined with ``markers`` or
-            ``points``, or ``log`` is combined with ``from_zero`` or ``unit_interval``.
-        UnknownChoiceError: If ``step`` is not ``"post"`` or ``"pre"``.
+            ``label_ends`` lacks ``by`` or has ``log``, ``step`` has ``markers`` or ``points``, or ``log`` has
+            ``from_zero`` or ``unit_interval``.
+        UnknownChoiceError: If ``step`` is not ``"post"`` or ``"pre"``, or the size, style or engine is not valid.
         ValueError: If ``log`` is set and a value is not above zero.
-        UnknownChoiceError: If the size, style or engine is not valid.
     """
     check_options(
         {"band": (lower, upper), "by": by, "label_ends": label_ends, "step": step, "log": log},
@@ -196,7 +198,7 @@ def line(
     names = ordered_names(first_seen(frame[by]) if by else [], subject)
     check_named(names, by, subject, dashed, points)
     chosen = list(colours) if colours else list(setup.style.palette.categories(max(len(names), 1)))
-    marks = annotations(spans, reference, notes)
+    marks = annotations(spans, reference, notes, rules)
     limits = limits or value_limits(frame, (vertical, lower, upper), marks, (log, from_zero, unit_interval))
     plan = (
         plan_end_labels(setup, frame, horizontal, vertical, str(by), names, chosen, limits)
@@ -393,7 +395,7 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> Any:
             size=0,
         )
         plot = plot + band
-    for layer in level_layers(grammar, style, spec.marks):
+    for layer in level_layers(grammar, style, spec.marks) + rule_layers(grammar, style, spec.marks):
         plot = plot + layer
     if spec.by:
         for component in series_layers(grammar, setup, frame, spec):
@@ -405,7 +407,7 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> Any:
             color=spec.colours[0],
             size=grammar.line_size(style.subject_width),
         )
-    for layer in front_layers(grammar, style, spec.marks):
+    for layer in front_layers(grammar, style, spec.marks, spec.limits):
         plot = plot + layer
     plot = plot + grammar.value_axis(spec.limits, log=spec.log)
     if spec.labels:
@@ -581,7 +583,8 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> A
                 zorder=2,
             )
         draw_levels_matplotlib(axes, style, spec.marks)
-        draw_front_matplotlib(axes, style, spec.marks)
+        draw_rules_matplotlib(axes, style, spec.marks)
+        draw_front_matplotlib(axes, style, spec.marks, spec.limits)
         if spec.log:
             axes.set_yscale("log")
         axes.set_ylim(spec.limits.bottom, spec.limits.top)

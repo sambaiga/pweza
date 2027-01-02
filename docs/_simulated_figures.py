@@ -181,7 +181,7 @@ def group_figures() -> dict[str, object]:
             "groups",
             "silhouette",
             markers=True,
-            notes=[(4.4, 0.5, "Best: 4 groups")],
+            rules=[(4, "Best: 4 groups")],
             xlabel="Number of groups",
             ylabel="Silhouette index",
             size=SIZE,
