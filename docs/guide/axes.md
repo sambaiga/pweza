@@ -147,10 +147,72 @@ pw.line(
 :::
 ::::
 
+## The text of the ticks
+
+`xformat` and `yformat` set the text of the ticks, and not their positions. `"percent"` reads the values as shares, so 0.25 is written 25 %; `"thousands"` writes a separator between thousands; `"compact"` writes 1.5k, 3M or 2B, so a large axis stays short. Any other text with a replacement field is a format string for one value, such as `"{:.0f} kW"` or `"{:,.0f} TSh"`. The formats are on `pw.line` and `pw.fan`, and the same positions are kept on every engine.
+
+```python
+pw.line(
+    horizon,
+    "horizon",
+    "coverage",
+    unit_interval=True,
+    yformat="percent",
+    title='yformat="percent"',
+    ylabel="Coverage",
+    xlabel="Horizon (h)",
+    size="half",
+)
+pw.line(
+    sales,
+    "month",
+    "sales",
+    yformat="compact",
+    title='yformat="compact"',
+    ylabel="Sales (TSh)",
+    xlabel="Month",
+    size="half",
+)
+pw.line(
+    load,
+    "hour",
+    "load",
+    xticks="hours",
+    xformat="{:.0f} h",
+    yformat="{:.0f} kW",
+    title="A format string",
+    ylabel="",
+    xlabel="",
+    size="half",
+)
+```
+
+::::{grid} 1 1 2 2
+:gutter: 2
+:::{grid-item}
+```{image} ../_static/guide/axes-percent.svg
+:alt: A falling line of coverage against the horizon with ticks written as 0 %, 25 %, 50 %, 75 % and 100 %
+:class: pw-figure
+```
+:::
+:::{grid-item}
+```{image} ../_static/guide/axes-compact.svg
+:alt: A rising line of sales with ticks written as 1.5M, 2M, 2.5M, 3M and 3.5M
+:class: pw-figure
+```
+:::
+:::{grid-item}
+```{image} ../_static/guide/axes-format-string.svg
+:alt: A line of load over one day with ticks written with their unit, 0 h, 6 h, 12 h and 20 kW, 40 kW
+:class: pw-figure
+```
+:::
+::::
+
 ## One scale for several figures
 
 Figures that are read side by side need one vertical scale. `pw.shared_limits` returns the limits and ticks that hold the values of every figure, and `limits=` on `pw.line` and `pw.fan` takes them; the two figures of [Shared limits and texture](charts.md#shared-limits-and-texture) show the effect.
 
 ## The functions behind the rules
 
-`pweza.axes` holds the rules as functions that work on their own: `nice_limits`, `round_step`, `integer_ticks`, `horizontal_ticks`, `log_limits`, `resolve_ticks`, `with_ticks` and `tick_text`. The [utilities](utilities.md#ticks-and-limits) page shows them.
+`pweza.axes` holds the rules as functions that work on their own: `nice_limits`, `round_step`, `integer_ticks`, `horizontal_ticks`, `log_limits`, `resolve_ticks`, `with_ticks`, `with_format`, `format_ticks` and `tick_text`. The [utilities](utilities.md#ticks-and-limits) page shows them.

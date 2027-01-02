@@ -162,6 +162,21 @@ def styled_figure(
         yield figure, axes
 
 
+def set_value_ticks(axes: Axes, limits: Any, *, horizontal: bool = False) -> None:
+    """Set the ticks of the value axis, with their text when a format was asked for.
+
+    Args:
+        axes: The axes.
+        limits: The :class:`pweza.axes.AxisLimits` of the axis.
+        horizontal: Whether the value axis is the horizontal one.
+    """
+    ticks, labels = list(limits.ticks), list(limits.labels)
+    if horizontal:
+        axes.set_xticks(ticks, labels or None)
+    else:
+        axes.set_yticks(ticks, labels or None)
+
+
 def legend_below(axes: Axes, columns: int, drop: float = 3.9) -> None:
     """Put the legend under the axes in a single row, as the other engines do.
 

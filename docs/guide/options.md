@@ -20,6 +20,7 @@ Every chart takes a frame, the names of its columns and the shared options of th
 |---|---|---|
 | `xticks` | `pw.acf`, `pw.fan`, `pw.line` | tick positions on the horizontal axis, or `"hours"` for a day |
 | `yticks` | `pw.acf`, `pw.fan`, `pw.line` | tick positions on the vertical axis; the axis widens to hold them |
+| `xformat`, `yformat` | `pw.fan`, `pw.line` | the text of the ticks: `"percent"`, `"thousands"`, `"compact"` or a format string such as `"{:.0f} kW"` |
 | `limits` | `pw.fan`, `pw.line` | the limits of the vertical axis, to share them between charts |
 | `log` | `pw.line`, `pw.value_curves` | a logarithmic axis |
 | `from_zero`, `unit_interval` | `pw.line` | an axis that starts at zero, or is fixed to 0 to 1 |

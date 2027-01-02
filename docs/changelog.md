@@ -29,6 +29,7 @@ All notable changes. The format follows [Keep a Changelog](https://keepachangelo
 
 ### Added
 
+- `xformat=` and `yformat=` on `pw.line` and `pw.fan` set the text of the ticks: `"percent"` (values as shares), `"thousands"`, `"compact"` (1.5k, 3M, 2B) or a format string such as `"{:.0f} kW"`, the same on every engine. `format_ticks` and `with_format` in `pweza.axes`; `AxisLimits.labels` carries the text. The Axes and ticks guide page shows the three forms.
 - `Canvas.arrow` and `draw_arrow` take `weight`, the line width in points, and `Canvas.arrow` takes `role`, so an arrow can show a quantity by its length and weight, as in the net injection of a house.
 - `pw.checklist` and `checklist_layout`: rows of items with a tick when each holds and a muted cross when it does not, for the options that apply to a situation.
 - `from_background` on `pw.heatmap`: the sequential scale starts at the background colour, so a zero tile is blank and a sparse matrix reads as sparse. It is refused with another scale or with `fill_by`.

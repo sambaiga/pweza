@@ -7,7 +7,16 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from pweza.axes import AxisLimits, horizontal_ticks, nice_limits, resolve_ticks, tick_text, with_ticks
+from pweza.axes import (
+    AxisLimits,
+    format_ticks,
+    horizontal_ticks,
+    nice_limits,
+    resolve_ticks,
+    tick_text,
+    with_format,
+    with_ticks,
+)
 from pweza.charts.annotations import (
     Annotations,
     annotations,
@@ -65,6 +74,7 @@ class FanSpec:
         limits: Limits and ticks of the vertical axis.
         ticks: Horizontal ticks, or empty for the engine's own.
         fills: The fill of each band, outermost first.
+        tick_labels: The text of the horizontal ticks when a format was asked for, else empty.
     """
 
     horizontal: str
@@ -76,6 +86,7 @@ class FanSpec:
     limits: AxisLimits
     ticks: tuple[float, ...]
     fills: tuple[str, ...]
+    tick_labels: tuple[str, ...] = ()
 
 
 def band_fills(palette: Palette, colour: str, count: int) -> tuple[str, ...]:
@@ -141,6 +152,8 @@ def fan(
     reference: float | Sequence[float] | None = None,
     xticks: Sequence[float] | str | None = None,
     yticks: Sequence[float] | None = None,
+    xformat: str | None = None,
+    yformat: str | None = None,
     limits: AxisLimits | None = None,
     spans: Sequence[tuple[float, float]] | None = None,
     notes: Sequence[tuple[float, float, str]] | None = None,
@@ -173,6 +186,8 @@ def fan(
         reference: Height or heights of dotted reference lines, such as zero.
         xticks: Horizontal tick positions, for example ``range(0, 25, 6)``, or ``"hours"`` for one day.
         yticks: Vertical tick positions; the axis widens to hold them. Round ticks from the data when omitted.
+        xformat: Text of the horizontal ticks: ``"percent"``, ``"thousands"``, ``"compact"`` or a format string.
+        yformat: Text of the vertical ticks, in the same formats; ``"percent"`` reads values as shares (0.25 is 25 %).
         limits: Limits and ticks of the vertical axis from :func:`pweza.shared_limits`; computed from the data when
             omitted.
         spans: Horizontal ranges to shade behind the bands, each ``(start, end)``, for a window such as a peak.
@@ -234,8 +249,9 @@ def fan(
     if brackets and fixed is None:
         lift = (limits.top - limits.bottom) * 2.5 * LIFT_SHARE
         limits = nice_limits(*heights, levels, [bracket.upper + lift for bracket in brackets])
-    limits = with_ticks(limits, yticks)
+    limits = with_format(with_ticks(limits, yticks), yformat)
     x_ticks = resolved if (resolved := resolve_ticks(xticks)) is not None else horizontal_ticks(frame[horizontal])
+    tick_labels = format_ticks(x_ticks, xformat) if xformat else ()
     spec = FanSpec(
         horizontal,
         median,
@@ -246,6 +262,7 @@ def fan(
         limits,
         x_ticks,
         band_fills(setup.style.palette, setup.style.palette.subject, len(bands)),
+        tick_labels,
     )
     return draw_matplotlib(setup, frame, spec) if setup.backend == "matplotlib" else draw_grammar(setup, frame, spec)
 
@@ -330,7 +347,9 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: FanSpec) -> Any:
         plot = plot + layer
     plot = plot + grammar.value_axis(spec.limits)
     if spec.ticks:
-        plot = plot + grammar.scale_x_continuous(breaks=list(spec.ticks), labels=tick_text(spec.ticks))
+        plot = plot + grammar.scale_x_continuous(
+            breaks=list(spec.ticks), labels=list(spec.tick_labels) or tick_text(spec.ticks)
+        )
     return grammar.finish(plot, style, setup.titles, setup.width, setup.height, legend=False)
 
 
@@ -391,8 +410,8 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: FanSpec) -> An
                 zorder=6,
             )
         axes.set_ylim(spec.limits.bottom, spec.limits.top)
-        axes.set_yticks(list(spec.limits.ticks))
+        pyplot.set_value_ticks(axes, spec.limits)
         if spec.ticks:
-            axes.set_xticks(list(spec.ticks))
+            axes.set_xticks(list(spec.ticks), list(spec.tick_labels) or None)
         pyplot.apply_titles(axes, setup.titles, style)
     return figure

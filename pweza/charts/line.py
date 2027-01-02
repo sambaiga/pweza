@@ -7,7 +7,17 @@ from typing import Any
 
 import pandas as pd
 
-from pweza.axes import AxisLimits, horizontal_ticks, log_limits, nice_limits, resolve_ticks, tick_text, with_ticks
+from pweza.axes import (
+    AxisLimits,
+    format_ticks,
+    horizontal_ticks,
+    log_limits,
+    nice_limits,
+    resolve_ticks,
+    tick_text,
+    with_format,
+    with_ticks,
+)
 from pweza.charts.annotations import (
     Annotations,
     annotations,
@@ -54,6 +64,7 @@ class LineSpec:
         uniform: Whether every series is drawn at the same weight, with no subject.
         markers: Whether each line carries a small hollow marker at every point.
         log: Whether the vertical axis is logarithmic.
+        tick_labels: The text of the horizontal ticks when a format was asked for, else empty.
     """
 
     horizontal: str
@@ -74,6 +85,7 @@ class LineSpec:
     uniform: bool = False
     markers: bool = False
     log: bool = False
+    tick_labels: tuple[str, ...] = ()
 
 
 def line(
@@ -96,6 +108,8 @@ def line(
     label_ends: bool = False,
     xticks: Sequence[float] | str | None = None,
     yticks: Sequence[float] | None = None,
+    xformat: str | None = None,
+    yformat: str | None = None,
     limits: AxisLimits | None = None,
     uniform: bool = False,
     markers: bool = False,
@@ -140,6 +154,8 @@ def line(
         xticks: Horizontal tick positions, such as ``range(0, 25, 6)``, or ``"hours"`` for 0, 6, 12, 18 and 24;
             whole-number data gets whole-number ticks by default.
         yticks: Vertical tick positions; the axis widens to hold them. Round ticks from the data when omitted.
+        xformat: Text of the horizontal ticks: ``"percent"``, ``"thousands"``, ``"compact"`` or a format string.
+        yformat: Text of the vertical ticks, in the same formats; ``"percent"`` reads values as shares (0.25 is 25 %).
         limits: Limits and ticks of the vertical axis from :func:`pweza.shared_limits`, so that several figures share
             one scale; computed from the data when omitted.
         uniform: Draw every series at the same light weight, with no subject, for many lines that carry one meaning,
@@ -199,33 +215,52 @@ def line(
     chosen = list(colours) if colours else list(setup.style.palette.categories(max(len(names), 1)))
     marks = annotations(spans, reference, notes, rules)
     limits = limits or value_limits(frame, (vertical, lower, upper), marks, (log, from_zero, unit_interval))
-    limits = with_ticks(limits, yticks)
+    limits = with_format(with_ticks(limits, yticks), yformat)
     plan = (
         plan_end_labels(setup, frame, horizontal, vertical, str(by), names, chosen, limits)
         if label_ends and by
         else None
     )
-    spec = LineSpec(
-        horizontal,
-        vertical,
-        by,
-        lower,
-        upper,
-        names,
-        chosen,
-        tuple(dashed),
-        tuple(points),
-        marks,
+    spec = make_spec(
+        (horizontal, vertical, by, lower, upper),
+        (names, chosen, tuple(dashed), tuple(points)),
+        (marks, limits, plan),
+        (axis_ticks(xticks, plan, frame[horizontal], xformat), bool(by) and legend),
+        (uniform, markers, log),
+    )
+    return draw_matplotlib(setup, frame, spec) if setup.backend == "matplotlib" else draw_grammar(setup, frame, spec)
+
+
+def make_spec(
+    columns: tuple[str, str, str | None, str | None, str | None],
+    series: tuple[list[str], list[str], tuple[str, ...], tuple[str, ...]],
+    drawn: tuple[Annotations, AxisLimits, EndLabelPlan | None],
+    axis: tuple[tuple[tuple[float, ...], tuple[str, ...]], bool],
+    flags: tuple[bool, bool, bool],
+) -> LineSpec:
+    """Put the choices of a line chart into its specification.
+
+    Args:
+        columns: The horizontal, vertical, grouping, lower and upper columns.
+        series: The names, their colours, the dashed names and the names drawn as points.
+        drawn: The annotations, the limits of the vertical axis and the plan of the end labels, which may be ``None``.
+        axis: The horizontal ticks with their text, and whether a legend row is drawn.
+        flags: Whether the lines are uniform, carry markers and sit on a logarithmic axis.
+
+    Returns:
+        The specification.
+    """
+    (horizontal, vertical, by, lower, upper), (names, colours, dashed, points) = columns, series
+    marks, limits, plan = drawn
+    (ticks, tick_labels), legend = axis
+    uniform, markers, log = flags
+    return LineSpec(
+        horizontal, vertical, by, lower, upper, names, colours, dashed, points, marks,
         plan.limits if plan else limits,
         plan.labels if plan else (),
         plan.right if plan else None,
-        bool(by) and legend,
-        axis_ticks(xticks, plan, frame[horizontal]),
-        uniform,
-        markers,
-        log,
-    )
-    return draw_matplotlib(setup, frame, spec) if setup.backend == "matplotlib" else draw_grammar(setup, frame, spec)
+        legend, ticks, uniform, markers, log, tick_labels,
+    )  # fmt: skip
 
 
 def check_options(chosen: dict[str, Any], others: dict[str, Any]) -> None:
@@ -299,21 +334,25 @@ def check_named(
             raise UnsupportedFeatureError(f"{group} {unknown} are not values of {by!r}: {names}")
 
 
-def axis_ticks(ticks: Sequence[float] | str | None, plan: EndLabelPlan | None, column: pd.Series) -> tuple[float, ...]:
-    """The ticks of the horizontal axis: the ones asked for, the ones the end labels need, or whole numbers.
+def axis_ticks(
+    ticks: Sequence[float] | str | None, plan: EndLabelPlan | None, column: pd.Series, how: str | None = None
+) -> tuple[tuple[float, ...], tuple[str, ...]]:
+    """The ticks of the horizontal axis with their text: those asked for, those the end labels need, or whole numbers.
 
     Args:
-        ticks: The ``ticks`` argument of the chart.
+        ticks: The ``xticks`` argument of the chart.
         plan: The plan of the end labels, or ``None``.
         column: The horizontal column.
+        how: The ``xformat`` argument of the chart, or ``None``.
 
     Returns:
-        The ticks, empty for the engine's own.
+        The ticks, empty for the engine's own, and their text, empty when no format was asked for.
     """
     resolved = resolve_ticks(ticks)
-    if resolved is not None:
-        return resolved
-    return plan.ticks if plan else numeric_ticks(column)
+    chosen = resolved if resolved is not None else (plan.ticks if plan else numeric_ticks(column))
+    if how and not chosen and pd.api.types.is_numeric_dtype(column):
+        chosen = horizontal_ticks(column)
+    return chosen, format_ticks(chosen, how) if how else ()
 
 
 def numeric_ticks(column: pd.Series) -> tuple[float, ...]:
@@ -414,7 +453,9 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> Any:
         for component in end_label_layers(grammar, setup, frame, spec):
             plot = plot + component
     if spec.ticks:
-        plot = plot + grammar.scale_x_continuous(breaks=list(spec.ticks), labels=tick_text(spec.ticks))
+        plot = plot + grammar.scale_x_continuous(
+            breaks=list(spec.ticks), labels=list(spec.tick_labels) or tick_text(spec.ticks)
+        )
     return grammar.finish(plot, style, setup.titles, setup.width, setup.height, legend=spec.legend)
 
 
@@ -588,11 +629,11 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> A
         if spec.log:
             axes.set_yscale("log")
         axes.set_ylim(spec.limits.bottom, spec.limits.top)
-        axes.set_yticks(list(spec.limits.ticks))
+        pyplot.set_value_ticks(axes, spec.limits)
         if spec.log:
             axes.minorticks_off()
         if spec.ticks:
-            axes.set_xticks(list(spec.ticks))
+            axes.set_xticks(list(spec.ticks), list(spec.tick_labels) or None)
         if spec.labels:
             pyplot.end_labels(axes, spec.labels, spec.right, style)
         pyplot.apply_titles(axes, setup.titles, style)

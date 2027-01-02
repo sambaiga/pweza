@@ -19,11 +19,13 @@ class AxisLimits:
         bottom: Lower limit.
         top: Upper limit.
         ticks: Tick positions, at multiples of one round step inside the limits.
+        labels: The text of each tick when a format was asked for; empty for the engine's own text.
     """
 
     bottom: float
     top: float
     ticks: tuple[float, ...]
+    labels: tuple[str, ...] = ()
 
 
 def round_step(span: float, intervals: int = TICK_INTERVALS) -> float:
@@ -249,6 +251,130 @@ def horizontal_ticks(values: Any) -> tuple[float, ...]:
 HOURS_OF_DAY = (0.0, 6.0, 12.0, 18.0, 24.0)  # the ticks of an axis that shows one day
 
 
+FORMAT_NAMES = ("percent", "thousands", "compact")
+COMPACT_UNITS = ((1e9, "B"), (1e6, "M"), (1e3, "k"))
+MOST_DECIMALS = 3
+COMPACT_DECIMALS = 2  # before the letter of a compact number, trailing zeros dropped
+
+
+def shortest(value: float, decimals: int) -> str:
+    """A number with as few decimals as show it, at most ``decimals``.
+
+    Args:
+        value: The number.
+        decimals: The most decimals to write.
+
+    Returns:
+        The text, for example ``"12.5"`` or ``"12"``.
+
+    Examples:
+        >>> shortest(12.5, 3), shortest(12.0, 3), shortest(1 / 3, 2)
+        ('12.5', '12', '0.33')
+    """
+    return f"{value:.{decimals}f}".rstrip("0").rstrip(".") if decimals else f"{value:.0f}"
+
+
+def decimals_needed(values: list[float]) -> int:
+    """The fewest decimals, up to three, at which every value is shown exactly.
+
+    Args:
+        values: The numbers to show.
+
+    Returns:
+        A count of decimals from 0 to 3.
+
+    Examples:
+        >>> decimals_needed([0.0, 25.0, 50.0]), decimals_needed([12.5, 25.0])
+        (0, 1)
+    """
+    for decimals in range(MOST_DECIMALS + 1):
+        if all(abs(value - round(value, decimals)) < 1e-9 * max(1.0, abs(value)) for value in values):
+            return decimals
+    return MOST_DECIMALS
+
+
+def compact_text(value: float, decimals: int) -> str:
+    """A number with a unit letter for thousands, millions and billions, such as 1.2k or 3M.
+
+    Args:
+        value: The number.
+        decimals: The most decimals before the letter.
+
+    Returns:
+        The text.
+
+    Examples:
+        >>> compact_text(1200.0, 2), compact_text(3_000_000.0, 2), compact_text(250.0, 2), compact_text(0.0, 2)
+        ('1.2k', '3M', '250', '0')
+    """
+    for size, letter in COMPACT_UNITS:
+        if abs(value) >= size:
+            return shortest(value / size, decimals) + letter
+    return shortest(value, decimals)
+
+
+def format_ticks(ticks: Any, how: str | None) -> tuple[str, ...]:
+    """The text of the ticks of an axis in a named format or by a format string.
+
+    ``"percent"`` reads the values as shares, so 0.25 is written 25 %. ``"thousands"`` writes a separator between
+    thousands, ``"compact"`` a letter for thousands, millions and billions. Any other text is a format string for one
+    value, such as ``"{:,.0f} TSh"`` or ``"{:.1f} kW"``.
+
+    Args:
+        ticks: The tick positions.
+        how: ``None`` for the plain text of :func:`tick_text`, a name, or a format string.
+
+    Returns:
+        One text for each tick.
+
+    Raises:
+        ValueError: If ``how`` is neither a name nor a format string with a replacement field.
+
+    Examples:
+        >>> format_ticks([0, 0.25, 0.5], "percent")
+        ('0 %', '25 %', '50 %')
+        >>> format_ticks([0, 1500, 3_000_000], "compact")
+        ('0', '1.5k', '3M')
+        >>> format_ticks([0, 2500], "thousands"), format_ticks([5, 10], "{:.1f} kW")
+        (('0', '2,500'), ('5.0 kW', '10.0 kW'))
+    """
+    values = [float(tick) for tick in ticks]
+    if how is None:
+        return tuple(tick_text(values))
+    if how == "percent":
+        decimals = decimals_needed([value * 100 for value in values])
+        return tuple(f"{shortest(value * 100, decimals)} %" for value in values)
+    if how == "thousands":
+        decimals = decimals_needed(values)
+        return tuple(f"{value:,.{decimals}f}" for value in values)
+    if how == "compact":
+        return tuple(compact_text(value, COMPACT_DECIMALS) for value in values)
+    if "{" not in how:
+        raise ValueError(
+            f"a format is one of {', '.join(FORMAT_NAMES)} or a format string such as '{{:.1f}} kW', got {how!r}"
+        )
+    return tuple(how.format(value) for value in values)
+
+
+def with_format(limits: AxisLimits, how: str | None) -> AxisLimits:
+    """The limits with the text of their ticks in a format.
+
+    Args:
+        limits: Limits and ticks.
+        how: A name or format string for :func:`format_ticks`, or ``None`` to leave the text to the engine.
+
+    Returns:
+        The limits unchanged for ``None``; otherwise the same limits with the formatted text.
+
+    Examples:
+        >>> with_format(AxisLimits(0.0, 1.0, (0.0, 0.5, 1.0)), "percent").labels
+        ('0 %', '50 %', '100 %')
+    """
+    if how is None:
+        return limits
+    return AxisLimits(limits.bottom, limits.top, limits.ticks, format_ticks(limits.ticks, how))
+
+
 def with_ticks(limits: AxisLimits, ticks: Any) -> AxisLimits:
     """The limits with the ticks that were asked for, widened so that every tick lies on the axis.
 
@@ -261,9 +387,9 @@ def with_ticks(limits: AxisLimits, ticks: Any) -> AxisLimits:
 
     Examples:
         >>> with_ticks(AxisLimits(0.0, 60.0, (0.0, 20.0, 40.0, 60.0)), [0, 25, 50, 75])
-        AxisLimits(bottom=0.0, top=75.0, ticks=(0.0, 25.0, 50.0, 75.0))
+        AxisLimits(bottom=0.0, top=75.0, ticks=(0.0, 25.0, 50.0, 75.0), labels=())
         >>> with_ticks(AxisLimits(0.0, 1.0, (0.0, 1.0)), None)
-        AxisLimits(bottom=0.0, top=1.0, ticks=(0.0, 1.0))
+        AxisLimits(bottom=0.0, top=1.0, ticks=(0.0, 1.0), labels=())
     """
     if ticks is None:
         return limits

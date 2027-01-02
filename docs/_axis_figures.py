@@ -31,6 +31,20 @@ def yearly_counts() -> pd.DataFrame:
     return pd.DataFrame({"year": years, "outages": 40 - 2 * (years - 2015) + generator.integers(-3, 4, years.size)})
 
 
+def monthly_sales() -> pd.DataFrame:
+    """Simulated sales of a shop over 24 months, in the local currency.
+
+    Returns:
+        One row per month from 1 to 24, with ``month`` and ``sales`` between about one and four million.
+    """
+    generator = np.random.default_rng(SEED)
+    month = np.arange(1, 25)
+    sales = (
+        1_800_000 + 60_000 * month + 500_000 * np.sin(month / 12 * 2 * np.pi) + generator.normal(0, 90_000, month.size)
+    )
+    return pd.DataFrame({"month": month, "sales": sales})
+
+
 def error_by_horizon() -> pd.DataFrame:
     """Simulated forecast error that grows with the horizon, and a rate that falls with it.
 
@@ -54,7 +68,7 @@ def axis_figures() -> dict[str, object]:
     Returns:
         Figure name to figure.
     """
-    load, counts, horizon = half_hourly_load(), yearly_counts(), error_by_horizon()
+    load, counts, horizon, sales = half_hourly_load(), yearly_counts(), error_by_horizon(), monthly_sales()
     common = {"size": "half", "ylabel": "Load (kW)", "xlabel": "Hour"}
     return {
         "axes-default": pw.line(load, "hour", "load", title="Round ticks from the data", **common),
@@ -83,6 +97,39 @@ def axis_figures() -> dict[str, object]:
             title="unit_interval",
             ylabel="Coverage",
             xlabel="Horizon (h)",
+            size="half",
+        ),
+        "axes-percent": pw.line(
+            horizon,
+            "horizon",
+            "coverage",
+            unit_interval=True,
+            yformat="percent",
+            title='yformat="percent"',
+            ylabel="Coverage",
+            xlabel="Horizon (h)",
+            size="half",
+        ),
+        "axes-compact": pw.line(
+            sales,
+            "month",
+            "sales",
+            yformat="compact",
+            title='yformat="compact"',
+            ylabel="Sales (TSh)",
+            xlabel="Month",
+            size="half",
+        ),
+        "axes-format-string": pw.line(
+            load,
+            "hour",
+            "load",
+            xticks="hours",
+            xformat="{:.0f} h",
+            yformat="{:.0f} kW",
+            title="A format string",
+            ylabel="",
+            xlabel="",
             size="half",
         ),
         "axes-log": pw.line(
