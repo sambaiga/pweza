@@ -18,5 +18,6 @@ tables
 diagrams
 colour
 brand
+toolkit
 utilities
 ```

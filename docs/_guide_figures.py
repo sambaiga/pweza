@@ -14,6 +14,7 @@ from _planning_figures import drawing_diagrams, planning_diagrams
 from _simulated_figures import simulated_figures
 from _story_figures import story_figures
 from _table_examples import table_examples
+from _toolkit_figures import toolkit_figures
 from matplotlib.patches import Rectangle
 import numpy as np
 import pandas as pd
@@ -514,6 +515,7 @@ def write_guide_figures(target: Path) -> None:
         drawing_diagrams,
         categorical_figures,
         axis_figures,
+        toolkit_figures,
         palette_figures,
         preset_figures,
     )

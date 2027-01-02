@@ -111,6 +111,8 @@ REFERENCED = (
     "axes-from-zero",
     "axes-unit-interval",
     "axes-log",
+    "toolkit-panel",
+    "toolkit-dates",
     "axes-long-names",
     "axes-quarters",
     "axes-date-text",

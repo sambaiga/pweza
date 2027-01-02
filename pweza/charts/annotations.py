@@ -260,8 +260,10 @@ def draw_levels_matplotlib(axes: Any, style: Style, shown: Annotations) -> None:
         style: The style to draw.
         shown: The annotations.
     """
+    from pweza.engines.pyplot import reference_line
+
     for level in shown.levels:
-        axes.axhline(level, color=style.palette.grey_dark, linestyle=":", linewidth=style.context_width, zorder=1)
+        reference_line(axes, style, level)
 
 
 def draw_rules_matplotlib(axes: Any, style: Style, shown: Annotations) -> None:
@@ -272,8 +274,10 @@ def draw_rules_matplotlib(axes: Any, style: Style, shown: Annotations) -> None:
         style: The style to draw.
         shown: The annotations.
     """
+    from pweza.engines.pyplot import reference_line
+
     for rule in shown.rules:
-        axes.axvline(rule.x, color=style.palette.grey_dark, linestyle=":", linewidth=style.context_width, zorder=1)
+        reference_line(axes, style, rule.x, horizontal=False)
 
 
 def draw_front_matplotlib(axes: Any, style: Style, shown: Annotations, limits: AxisLimits) -> None:
