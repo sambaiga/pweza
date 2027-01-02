@@ -3,6 +3,8 @@
 import pweza as pw
 from pweza.diagrams import Node, Stage, Station, Step, Track, Waypoint
 from pweza.diagrams.arrange import flow_layout
+from pweza.diagrams.chains import chain_layout
+from pweza.diagrams.progressions import progression_layout
 
 
 def workflow_diagrams() -> dict[str, object]:
@@ -165,25 +167,49 @@ def concept_diagrams() -> dict[str, object]:
             title="A low-voltage feeder",
             width=5.5,
         ),
-        "diagram-supply-chain": pw.chain(
+        "diagram-supply-chain": pw.compose(
             [
-                Station("Supplier", "box-seam"),
-                Station("Factory", "building-gear", "Orders of the factory", "units of material"),
-                Station("Depot", "boxes", "Orders of the depot", "units of product"),
-                Station("Shop", "shop", "Orders of the shops", "units of product"),
-                Station("Shoppers", "people", "Purchases of shoppers", "units of product"),
-            ],
-            lead="lead time",
-            title="A retail supply chain",
-            width=6.8,
+                chain_layout(
+                    [
+                        Station("Supplier", picture="crates"),
+                        Station(
+                            "Factory", picture="factory", quantity="Orders of the factory", unit="units of material"
+                        ),
+                        Station(
+                            "Warehouse",
+                            picture="warehouse",
+                            quantity="Orders of the warehouse",
+                            unit="units of product",
+                        ),
+                        Station("Shop", picture="shop", quantity="Orders of the shops", unit="units of product"),
+                        Station(
+                            "Customers", picture="people", quantity="Purchases of customers", unit="units of product"
+                        ),
+                    ],
+                    lead="lead time",
+                    goods_icon="truck",
+                    title="A retail supply chain",
+                    width=7.0,
+                ),
+                progression_layout(
+                    [
+                        Waypoint("Short term", "Weeks: replenishment", "truck"),
+                        Waypoint("Medium term", "Months: materials and production", "gear"),
+                        Waypoint("Long term", "Years: assortment and capacity", "building"),
+                    ],
+                    width=7.0,
+                    title="Horizon of the forecast",
+                ),
+            ]
         ),
         "diagram-progression": pw.progression(
             [
-                Waypoint("Short term", "Weeks: replenishment", "truck"),
-                Waypoint("Medium term", "Months: materials and production", "gear"),
-                Waypoint("Long term", "Years: assortment and capacity", "building"),
+                Waypoint("Very short term", "Minutes to an hour: operation", "clock"),
+                Waypoint("Short term", "An hour to a week: scheduling", "calendar3"),
+                Waypoint("Medium term", "A week to a year: maintenance", "calendar-week"),
+                Waypoint("Long term", "Years: planning", "graph-up"),
             ],
             title="Horizon of the forecast",
-            width=6.5,
+            width=7.0,
         ),
     }

@@ -3,9 +3,11 @@
 from matplotlib.axes import Axes
 
 from pweza.diagrams.badges import draw_badge, draw_card, draw_group
-from pweza.diagrams.captions import draw_label
+from pweza.diagrams.captions import draw_label, tone_colour
 from pweza.diagrams.components import Layout
+from pweza.diagrams.icons import draw_icon
 from pweza.diagrams.lines import draw_line
+from pweza.diagrams.pictograms import draw_pictogram
 from pweza.diagrams.shapes import draw_arrow, draw_block, draw_header
 from pweza.diagrams.solids import draw_shape
 from pweza.style import Style
@@ -36,10 +38,14 @@ def draw_layout(axes: Axes, style: Style, layout: Layout, *, scale: float = 1.0)
         draw_line(axes, style, rule.start, rule.end, dashed=rule.dashed, role=rule.role, width=rule.width)
     for item in layout.blocks:
         draw_block(axes, style, item.box, item.text, role=item.role, icon=item.icon, scale=scale)
+    for item in layout.pictograms:
+        draw_pictogram(axes, style, item.base, item.name, item.height, role=item.role)
     for link in layout.links:
         draw_arrow(axes, style, link.points, label=link.label, scale=scale, role=link.role)
     for badge in layout.badges:
         draw_badge(axes, style, badge.centre, badge.icon, role=badge.role, filled=badge.filled, scale=scale)
+    for glyph in layout.glyphs:
+        draw_icon(axes, glyph.centre, glyph.icon, glyph.size, tone_colour(style, glyph.tone), zorder=5)
     for label in layout.labels:
         draw_label(
             axes,

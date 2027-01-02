@@ -55,3 +55,53 @@ def test_too_few_or_too_many_sites_and_a_long_word_are_refused():
         chain_layout([Station(str(index), "box") for index in range(7)], width=9.0)
     with pytest.raises(ValueError, match="word"):
         chain_layout([Station("Extraordinarily", "box"), Station("b", "shop")], width=2.0)
+
+
+PICTURES = [
+    Station("Supplier", picture="crates"),
+    Station("Factory", picture="factory", quantity="Orders of the factory", unit="units"),
+    Station("Shop", picture="shop", quantity="Orders of the shops", unit="units"),
+]
+
+
+def test_a_station_named_for_a_pictogram_stands_on_the_ground_line_and_has_no_ring():
+    layout = chain_layout(PICTURES, width=6.0)
+    ground = layout.rules[0].start[1]
+    assert not layout.badges
+    assert [item.name for item in layout.pictograms] == ["crates", "factory", "shop"]
+    assert all(item.base[1] == pytest.approx(ground + 0.02) for item in layout.pictograms)
+
+
+def test_with_pictograms_the_forward_arrows_run_low_and_a_glyph_sits_over_each():
+    layout = chain_layout(PICTURES, width=6.0, goods_icon="truck", lead="lead time")
+    ground = layout.rules[0].start[1]
+    forward = [link for link in layout.links if link.points[0][0] < link.points[1][0]]
+    assert len(forward) == 2 and all(0 < link.points[0][1] - ground < 0.2 for link in forward)
+    assert [glyph.icon for glyph in layout.glyphs] == ["truck", "truck"]
+    assert all(glyph.centre[1] > forward[0].points[0][1] for glyph in layout.glyphs)
+
+
+def test_with_pictograms_the_lead_word_is_on_the_row_of_the_names():
+    layout = chain_layout(PICTURES, width=6.0, lead="lead time")
+    name_row = next(label.position[1] for label in layout.labels if label.text == "Supplier")
+    leads = [label for label in layout.labels if label.text == "lead time"]
+    assert len(leads) == 2 and all(label.position[1] == pytest.approx(name_row) for label in leads)
+
+
+def test_with_pictograms_the_order_arrows_clear_the_tallest_pictogram():
+    layout = chain_layout(PICTURES, width=6.0)
+    backward = [link for link in layout.links if link.points[0][0] > link.points[1][0]]
+    top = max(item.base[1] + item.height for item in layout.pictograms)
+    assert all(link.points[0][1] > top for link in backward)
+
+
+def test_a_chain_of_rings_has_no_pictograms_or_glyphs():
+    layout = chain_layout(SITES, width=5.0)
+    assert not layout.pictograms and not layout.glyphs
+
+
+def test_an_unknown_picture_and_a_station_with_neither_icon_nor_picture_are_refused():
+    with pytest.raises(ValueError, match="castle"):
+        chain_layout([Station("a", picture="castle"), Station("b", "box")], width=4.0)
+    with pytest.raises(ValueError, match="icon or a picture"):
+        chain_layout([Station("a"), Station("b", "box")], width=4.0)

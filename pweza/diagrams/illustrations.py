@@ -157,6 +157,7 @@ def chain(
     goods: str = "goods",
     orders: str = "orders",
     lead: str = "",
+    goods_icon: str | None = None,
     title: str | None = None,
     subtitle: str = "",
     size: str = "column",
@@ -172,7 +173,8 @@ def chain(
         stations: The stations from the source to the end, two to six.
         goods: Name of the flow from left to right.
         orders: Name of the flow from right to left.
-        lead: Word written under each goods arrow, for example ``"lead time"``.
+        lead: Word written between the stations, for example ``"lead time"``.
+        goods_icon: Name of a Bootstrap icon drawn over each forward arrow, such as ``"truck"``.
         title: Heading of the diagram.
         subtitle: One line under the heading.
         size: A named figure size that sets the width when ``width`` is ``None``.
@@ -193,7 +195,16 @@ def chain(
         'Figure'
     """
     wide = figure_size(size)[0] if width is None else width
-    layout = chain_layout(stations, width=wide, goods=goods, orders=orders, lead=lead, title=title, subtitle=subtitle)
+    layout = chain_layout(
+        stations,
+        width=wide,
+        goods=goods,
+        orders=orders,
+        lead=lead,
+        goods_icon=goods_icon,
+        title=title,
+        subtitle=subtitle,
+    )
     return render(layout, style=style, axes=axes, origin=origin, scale=scale)
 
 

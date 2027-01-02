@@ -20,6 +20,7 @@ from pweza.diagrams.progressions import Waypoint, progression_layout
 from pweza.diagrams.rollouts import rollout_layout
 from pweza.diagrams.schedules import Bar, Milestone, timeline_layout
 from pweza.diagrams.sidebyside import contrast_layout
+from pweza.diagrams.stacking import stack_layouts
 
 __all__ = [
     "Badge",
@@ -46,6 +47,7 @@ __all__ = [
     "canvas",
     "chain",
     "chain_layout",
+    "compose",
     "contrast",
     "contrast_layout",
     "cutoff",
@@ -83,6 +85,7 @@ __all__ = [
     "rollout_layout",
     "stack",
     "stack_layout",
+    "stack_layouts",
     "timeline",
     "timeline_layout",
     "tree",
@@ -107,6 +110,7 @@ DRAWING = {
     "icon": "icons",
     "icon_names": "icons",
     "chain": "illustrations",
+    "compose": "composition",
     "contrast": "comparisons",
     "progression": "illustrations",
     "cutoff": "illustrations",

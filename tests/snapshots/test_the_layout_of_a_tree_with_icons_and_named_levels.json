@@ -48,6 +48,7 @@
  ],
  "blocks": [],
  "cards": [],
+ "glyphs": [],
  "groups": [],
  "height": 2.95,
  "labels": [
@@ -93,6 +94,7 @@
   0.0,
   0.0
  ],
+ "pictograms": [],
  "regions": [],
  "rules": [
   {
