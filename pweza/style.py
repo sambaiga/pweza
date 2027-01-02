@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field, replace
 
 from pweza.errors import UnknownChoiceError
-from pweza.palette import NIGHT, OCEAN, PWEZA, Palette
+from pweza.palette import LAGOON, NIGHT, OCEAN, PWEZA, Palette
 
 #: Width over height of the plotting area of each kind of chart, for print figures. A line chart is wide so
 #: that a trend reads at a shallow slope; a cloud of points is closer to a square; a matrix and a dumbbell take their
@@ -160,7 +160,32 @@ JOURNAL_STYLE = Style(
     title_size=10.0,
     aspects={**DEFAULT_ASPECTS, "line": 1.7},
 )
-PRESETS: dict[str, Style] = {style.name: style for style in (OCEAN_STYLE, NIGHT_STYLE, PWEZA_STYLE, JOURNAL_STYLE)}
+#: Print figures in a deep teal, a deepened orange and a light cyan, with serif type at body size and a squarer plot.
+LAGOON_STYLE = Style(
+    name="lagoon",
+    palette=LAGOON,
+    font="Times New Roman",
+    heading_font="Times New Roman",
+    fallback=("DejaVu Serif", "serif"),
+    label_size=10.0,
+    note_size=8.0,
+    title_size=10.0,
+    aspects={**DEFAULT_ASPECTS, "line": 1.4, "cloud": 1.3},
+)
+#: Screen figures for a web page or a blog post: the ocean colours in Inter, slightly larger type, golden-ratio panels.
+WEB_STYLE = Style(
+    name="web",
+    palette=OCEAN,
+    font="Inter",
+    heading_font="Inter",
+    label_size=9.0,
+    note_size=7.5,
+    title_size=10.0,
+    aspects=dict.fromkeys(DEFAULT_ASPECTS, 1.618),
+)
+PRESETS: dict[str, Style] = {
+    style.name: style for style in (OCEAN_STYLE, NIGHT_STYLE, PWEZA_STYLE, JOURNAL_STYLE, LAGOON_STYLE, WEB_STYLE)
+}
 
 
 def preset(name: str) -> Style:

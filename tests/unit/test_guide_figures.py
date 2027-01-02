@@ -75,6 +75,8 @@ REFERENCED = (
     "diagram-progression",
     "preset-pweza",
     "preset-journal",
+    "preset-lagoon",
+    "preset-web",
     "folds-backtest",
     "heatmap-coverage",
     "dumbbell-extremes",

@@ -18,12 +18,14 @@ from pweza.colour.convert import to_oklab
 
 pytestmark = pytest.mark.unit
 
-PRESETS = {"ocean": pw.OCEAN, "pweza": pw.PWEZA}
+PRESETS = {"ocean": pw.OCEAN, "pweza": pw.PWEZA, "lagoon": pw.LAGOON}
 LIGHTNESS_BAND = (0.43, 0.78)
 CHROMA_FLOOR = 0.10
 NEIGHBOUR_DISTANCE = 15.0
 MARK_CONTRAST = 3.0
-BRAND_CHROMA_FLOOR = 0.09  # the pweza brand teal has chroma 0.094: a logged exception to the 0.10 floor
+BRAND_CHROMA_FLOOR = (
+    0.09  # the pweza brand teal and the lagoon teal have chroma 0.094: a logged exception to the 0.10 floor
+)
 
 
 def lightness_and_chroma(colour: str) -> tuple[float, float]:
@@ -37,7 +39,7 @@ def palette(request):
 
 
 def test_the_hues_of_a_palette_sit_in_the_lightness_band_and_above_the_chroma_floor(palette):
-    floor = BRAND_CHROMA_FLOOR if palette is pw.PWEZA else CHROMA_FLOOR
+    floor = BRAND_CHROMA_FLOOR if palette in (pw.PWEZA, pw.LAGOON) else CHROMA_FLOOR
     for colour in (palette.subject, palette.highlight):
         lightness, chroma = lightness_and_chroma(colour)
         assert LIGHTNESS_BAND[0] <= lightness <= LIGHTNESS_BAND[1], colour

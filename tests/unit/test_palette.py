@@ -5,12 +5,12 @@ from itertools import pairwise
 
 import pytest
 
-from pweza import OCEAN, PWEZA
+from pweza import LAGOON, OCEAN, PWEZA
 from pweza.colour import contrast_ratio, lightness, smallest_distance
 from pweza.errors import UnknownChoiceError
 
 pytestmark = pytest.mark.unit
-PRESETS = [OCEAN, PWEZA]
+PRESETS = [OCEAN, PWEZA, LAGOON]
 
 
 @pytest.mark.parametrize("palette", PRESETS)
@@ -62,7 +62,7 @@ def test_the_book_categories_are_the_books_four_in_the_books_order():
     assert OCEAN.series == ("#0369A1", "#E26029", "#1E293B", "#81B4D0")
 
 
-@pytest.mark.parametrize("palette", [OCEAN, PWEZA], ids=["ocean", "pweza"])
+@pytest.mark.parametrize("palette", [OCEAN, PWEZA, LAGOON], ids=["ocean", "pweza", "lagoon"])
 def test_the_four_categories_keep_a_greyscale_and_colour_vision_distance(palette):
     from pweza.colour import lightness, smallest_distance
 
