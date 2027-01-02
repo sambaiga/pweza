@@ -352,7 +352,7 @@ def axis_ticks(
     Returns:
         The ticks, empty for the engine's own, and their text, empty when no format was asked for.
     """
-    if pd.api.types.is_datetime64_any_dtype(column) and (isinstance(ticks, str) or (how and "%" in how)):
+    if pd.api.types.is_datetime64_any_dtype(column) and (isinstance(ticks, str) or (how and "%" in how) or not plan):
         return calendar_ticks(column, ticks if isinstance(ticks, str) else None, how)
     resolved = resolve_ticks(ticks)
     chosen = resolved if resolved is not None else (plan.ticks if plan else numeric_ticks(column))

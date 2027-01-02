@@ -13,6 +13,7 @@ from pweza.charts.brackets import BracketLayout, layout_brackets
 from pweza.charts.preparation import ChartSetup, capitalised, column_title, first_seen, prepare
 from pweza.engines.grammar import Grammar
 from pweza.errors import UnsupportedFeatureError
+from pweza.labels import crowded
 from pweza.style import Style
 
 GROUP_WIDTH = 0.8
@@ -263,7 +264,10 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: BarSpec) -> Any:
     if spec.brackets is not None:
         for layer in bracket_layers(grammar, setup, frame, spec, spec.brackets):
             plot = plot + layer
-    return grammar.finish(plot, setup.style, setup.titles, setup.width, setup.height, legend=bool(spec.by))
+    named = crowded(spec.categories, setup.width, setup.style.label_size)
+    return grammar.finish(
+        plot, setup.style, setup.titles, setup.width, setup.height, legend=bool(spec.by), crowded=named
+    )
 
 
 def draw_brackets_matplotlib(

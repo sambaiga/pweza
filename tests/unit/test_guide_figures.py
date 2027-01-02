@@ -111,6 +111,7 @@ REFERENCED = (
     "axes-from-zero",
     "axes-unit-interval",
     "axes-log",
+    "axes-long-names",
     "axes-quarters",
     "axes-date-text",
     "axes-percent",

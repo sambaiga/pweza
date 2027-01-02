@@ -57,6 +57,18 @@ def daily_demand() -> pd.DataFrame:
     return pd.DataFrame({"day": day, "demand": season + generator.normal(0, 2.5, day.size)})
 
 
+def long_names() -> pd.DataFrame:
+    """Simulated monthly sales of fourteen regions with names too long to lie flat on a phone.
+
+    Returns:
+        One row per region with ``region`` and ``sales`` in millions.
+    """
+    generator = np.random.default_rng(SEED)
+    regions = ["Dar es Salaam", "Arusha", "Mwanza", "Dodoma", "Mbeya", "Morogoro", "Tanga", "Kilimanjaro"]
+    names = [f"{region} region" for region in regions]
+    return pd.DataFrame({"region": names, "sales": generator.uniform(1.0, 9.0, len(names))})
+
+
 def error_by_horizon() -> pd.DataFrame:
     """Simulated forecast error that grows with the horizon, and a rate that falls with it.
 
@@ -81,7 +93,7 @@ def axis_figures() -> dict[str, object]:
         Figure name to figure.
     """
     load, counts, horizon, sales = half_hourly_load(), yearly_counts(), error_by_horizon(), monthly_sales()
-    demand = daily_demand()
+    demand, regions = daily_demand(), long_names()
     common = {"size": "half", "ylabel": "Load (kW)", "xlabel": "Hour"}
     return {
         "axes-default": pw.line(load, "hour", "load", title="Round ticks from the data", **common),
@@ -158,6 +170,9 @@ def axis_figures() -> dict[str, object]:
             ylabel="kWh",
             xlabel="2024",
             size="half",
+        ),
+        "axes-long-names": pw.bar(
+            regions, "region", "sales", size="phone", title="Names turn upright", ylabel="Sales (millions)", xlabel=""
         ),
         "axes-log": pw.line(
             horizon,

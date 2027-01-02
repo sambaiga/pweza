@@ -251,6 +251,27 @@ pw.line(
 :::
 ::::
 
+## Labels that do not fit
+
+At the `"phone"` size the names of categories and the dates of a line would run into each other. Every engine keeps them apart without a call: a date axis without `xticks` gets ticks at the start of each month, quarter or year, at most about six; names that are wider than their slot on a bar or a heatmap turn upright and the figure makes room below them; numbers that still touch lose every second label. Every name stays on a category axis, because a dropped name is a lost category.
+
+```python
+pw.bar(
+    regions,
+    "region",
+    "sales",
+    size="phone",
+    title="Names turn upright",
+    ylabel="Sales (millions)",
+    xlabel="",
+)
+```
+
+```{image} ../_static/guide/axes-long-names.svg
+:alt: Bars of simulated sales in eight regions at phone width, with the region names turned upright under the bars
+:class: pw-figure
+```
+
 ## One scale for several figures
 
 Figures that are read side by side need one vertical scale. `pw.shared_limits` returns the limits and ticks that hold the values of every figure, and `limits=` on `pw.line` and `pw.fan` takes them; the two figures of [Shared limits and texture](charts.md#shared-limits-and-texture) show the effect.
