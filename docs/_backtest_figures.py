@@ -129,6 +129,26 @@ def interval_table() -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["method", "level", "coverage", "width"])
 
 
+def winner_tests() -> pd.DataFrame:
+    """Simulated adjusted p-values of a test of two methods on six feeders and four scores, with the winner of each.
+
+    Returns:
+        One row per feeder and score, with ``feeder``, ``score``, ``p`` and ``winner``, which is the method that is
+        significantly better at the 5 % level or ``"Neither"``.
+    """
+    generator = np.random.default_rng(9)
+    feeders = [f"Feeder {name}" for name in "ABCDEF"]
+    scores = ["CRPS", "Winkler", "CWE", "NRMSE"]
+    rows = []
+    for feeder in feeders:
+        for score in scores:
+            p_value = float(np.round(generator.beta(0.4, 1.6), 2))
+            repaired = generator.random() < 0.6
+            winner = ("Repaired better" if repaired else "Baseline better") if p_value < 0.05 else "Neither"
+            rows.append((feeder, score, p_value, winner))
+    return pd.DataFrame(rows, columns=["feeder", "score", "p", "winner"])
+
+
 def backtest_figures() -> dict[str, object]:
     """The figures of the backtest diagnostics example.
 
@@ -140,6 +160,19 @@ def backtest_figures() -> dict[str, object]:
     best = extremes(scores, "method", "winkler")
     palette = pw.preset("ocean").palette
     return {
+        "backtest-winners": pw.heatmap(
+            winner_tests(),
+            "score",
+            "feeder",
+            "p",
+            fill_by="winner",
+            colours={
+                "Repaired better": palette.subject,
+                "Baseline better": palette.highlight,
+                "Neither": palette.grey,
+            },
+            size="half",
+        ),
         "folds-backtest": pw.folds(fold_windows(), "fold", "part", "start", "end", size="half"),
         "heatmap-coverage": pw.heatmap(
             with_mean(fold_coverage(), "method", "fold", "coverage", target=0.9),

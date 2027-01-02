@@ -57,6 +57,12 @@ def test_the_reliability_curves_and_the_interval_table_stay_inside_zero_to_one()
     assert isinstance(table, pd.DataFrame) and sorted(table["level"].unique()) == [0.8, 0.9, 0.98]
 
 
-def test_every_figure_of_the_study_and_the_slides_is_built():
+def test_every_figure_of_the_backtest_and_the_slides_is_built():
     figures = {**_backtest_figures.backtest_figures(), **_backtest_figures.slide_figures()}
-    assert len(figures) == 10 and all(figure is not None for figure in figures.values())
+    assert len(figures) == 11 and all(figure is not None for figure in figures.values())
+
+
+def test_the_winner_tests_have_all_three_outcomes_and_a_winner_only_where_p_is_below_five_per_cent():
+    tests = _backtest_figures.winner_tests()
+    assert tests["winner"].value_counts().to_dict() == {"Neither": 15, "Repaired better": 7, "Baseline better": 2}
+    assert ((tests["p"] < 0.05) == (tests["winner"] != "Neither")).all()

@@ -126,7 +126,7 @@ html_context = {
     "doc_path": "docs",
     "default_mode": "light",
 }
-exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
+exclude_patterns = ["_build", "Thumbs.db", ".DS_Store", "_gallery_tabs.inc"]
 
 
 # ── Reference pages: one entry per field ──────────────────────────────────────
@@ -139,10 +139,11 @@ def skip_dataclass_fields(app, what, name, obj, skip, options):
 
 def build_gallery(app):
     """Draw the gallery figures into the static folder before the pages are built."""
-    from _gallery import write_gallery
+    from _gallery import write_gallery, write_gallery_tabs
     from _guide_figures import write_guide_figures
 
     write_gallery(Path(app.srcdir) / "_static" / "gallery")
+    write_gallery_tabs(Path(app.srcdir))
     write_guide_figures(Path(app.srcdir) / "_static" / "guide")
 
 
