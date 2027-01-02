@@ -43,6 +43,7 @@ def table(
     labels: dict[str, str] | None = None,
     spanners: dict[str, list[str]] | None = None,
     notes: dict[str, str] | None = None,
+    percentages: Sequence[str] = (),
     decimals: int = 3,
     interactive: bool = False,
     style: str | Style | None = None,
@@ -62,7 +63,8 @@ def table(
         labels: Display labels for columns; the others use their name with a capital.
         spanners: Spanner label to the columns it groups.
         notes: Column to the footnote attached to its label.
-        decimals: Decimal places of float columns.
+        percentages: Columns of fractions shown as percentages with one decimal, such as 0.37 as 37.0 %.
+        decimals: Decimal places of the other float columns.
         interactive: Sortable and searchable, for long tables on a web page.
         style: A style or preset name; the current style when ``None``.
 
@@ -75,6 +77,7 @@ def table(
         True
     """
     floats, integers = numeric_columns(frame, stub)
+    floats = [column for column in floats if column not in percentages]
     shown = frame.copy()
     for column in shown.columns:
         if pd.api.types.is_object_dtype(shown[column]) or pd.api.types.is_string_dtype(shown[column]):
@@ -87,6 +90,8 @@ def table(
         result = result.fmt_number(columns=floats, decimals=decimals)
     if integers:
         result = result.fmt_integer(columns=integers)
+    if percentages:
+        result = result.fmt_percent(columns=list(percentages), decimals=1)
     result = result.cols_label(cases=dict(names)).sub_missing(missing_text="")
     for spanner, columns in (spanners or {}).items():
         result = result.tab_spanner(label=spanner, columns=columns)
@@ -137,6 +142,8 @@ def metrics(
     source: str | None = None,
     stub: str | None = None,
     labels: dict[str, str] | None = None,
+    spanners: dict[str, list[str]] | None = None,
+    percentages: Sequence[str] = (),
     decimals: int = 3,
     style: str | Style | None = None,
 ) -> GT:
@@ -153,7 +160,9 @@ def metrics(
         source: Source note under the table.
         stub: Column used as row labels, normally the model name.
         labels: Display labels for columns.
-        decimals: Decimal places of float columns.
+        spanners: Spanner label to the columns it groups, such as point and probabilistic scores.
+        percentages: Columns of fractions shown as percentages.
+        decimals: Decimal places of the other float columns.
         style: A style or preset name; the current style when ``None``.
 
     Returns:
@@ -177,6 +186,8 @@ def metrics(
         source=source,
         stub=stub,
         labels=labels,
+        spanners=spanners,
+        percentages=percentages,
         decimals=decimals,
         style=style,
     )
