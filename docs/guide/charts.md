@@ -117,7 +117,13 @@ pw.line(
     title="The evening peak moves later",
     subtitle="Hourly load of one feeder, kW",
     source="Simulated feeder",
+    size="half",
 )
+```
+
+```{image} ../_static/guide/chart-subtitle.svg
+:alt: A line of hourly load titled the evening peak moves later, with the subtitle hourly load of one feeder in kW above the plot and the source simulated feeder below it
+:class: pw-figure
 ```
 
 ## Shared limits and texture
@@ -126,9 +132,34 @@ Figures that are read side by side need one vertical scale. `pw.shared_limits` g
 
 ```python
 limits = pw.shared_limits(quiet["load"], busy["load"])
-pw.line(quiet, "hour", "load", limits=limits)
-pw.line(busy, "hour", "load", limits=limits)
+pw.line(
+    quiet,
+    "hour",
+    "load",
+    limits=limits,
+    title="Quiet day",
+    size="third",
+)
+pw.line(
+    busy, "hour", "load", limits=limits, title="Busy day", size="third"
+)
 ```
+
+::::{grid} 1 1 2 2
+:gutter: 2
+:::{grid-item}
+```{image} ../_static/guide/chart-shared-quiet.svg
+:alt: A quiet day of load drawn on the shared vertical scale, low in the plot
+:class: pw-figure
+```
+:::
+:::{grid-item}
+```{image} ../_static/guide/chart-shared-busy.svg
+:alt: A busy day of load drawn on the same vertical scale, filling the plot
+:class: pw-figure
+```
+:::
+::::
 
 Colour alone does not separate grouped bars in greyscale or in print. `pw.bar(..., by="model", texture=True)` gives each group its own hatch as well, on the matplotlib engine; the other engines refuse it with an error that says so.
 ## Preview in greyscale and in colour-vision deficiency

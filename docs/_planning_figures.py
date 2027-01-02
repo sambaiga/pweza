@@ -1,5 +1,7 @@
 """Diagrams of plans and measures for the documentation: lanes, a timeline, sets, a gauge, a chain and a canvas."""
 
+from matplotlib import pyplot
+
 import pweza as pw
 from pweza.diagrams import Bar, Lane, Milestone, Station
 
@@ -98,4 +100,26 @@ def drawing_diagrams() -> dict[str, object]:
     sheet.block((4.2, 0.35, 1.9, 0.75), "Dispatch the battery", role="highlight")
     sheet.leader((3.3, 0.75), (4.2, 0.75))
     sheet.curved_arrow((5.1, 1.2), (2.5, 1.3), bend=0.3, role="highlight")
-    return {"diagram-canvas": sheet.figure}
+    small = pw.canvas(6.3, 2.0)
+    small.header("Forecast and decision", "Two stages, one result")
+    small.block((0.2, 0.4, 2.0, 0.9), "Quantile forecast")
+    small.block((3.0, 0.4, 2.0, 0.9), "Dispatch decision", role="highlight")
+    small.arrow([(2.2, 0.85), (3.0, 0.85)], label="quantiles")
+    small.chip((5.1, 1.35), 1)
+    figure, axes = pyplot.subplots(figsize=(8, 3))
+    axes.set_xlim(0, 8)
+    axes.set_ylim(0, 3)
+    pw.flow(["Data", "Model"], width=3.0, axes=axes, origin=(4.5, 0.5))
+    return {
+        "diagram-canvas": sheet.figure,
+        "diagram-sheet": small.figure,
+        "diagram-pipeline": pw.flow(
+            ["Meter data", "Features", "Model", "Forecast"],
+            icons=["speedometer2", "sliders", "diagram-3", "graph-up-arrow"],
+            highlight=2,
+            links=["clean", "fit", "score"],
+            title="Pipeline",
+        ),
+        "diagram-layers": pw.stack(["Application", "Library", "Engine"], title="Layers"),
+        "diagram-on-axes": figure,
+    }

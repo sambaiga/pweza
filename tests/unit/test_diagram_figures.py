@@ -61,7 +61,13 @@ def test_every_planning_diagram_is_drawn_and_the_canvas_card_too():
 
     planning = _planning_figures.planning_diagrams()
     assert set(planning) == PLANNING_NAMES
-    assert set(_planning_figures.drawing_diagrams()) == {"diagram-canvas"}
+    assert set(_planning_figures.drawing_diagrams()) == {
+        "diagram-canvas",
+        "diagram-sheet",
+        "diagram-pipeline",
+        "diagram-layers",
+        "diagram-on-axes",
+    }
     assert all(isinstance(figure, Figure) and figure.get_size_inches()[0] <= 9.0 for figure in planning.values())
 
 
