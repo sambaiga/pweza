@@ -57,5 +57,5 @@ pw.bar(
 
 ## See also
 
-- [Matrices, scatters and folds](../examples/matrices-and-scatters.md) and [Reliability and width](../examples/reliability.md) draw the
+- [Matrices, scatters and folds](matrices-and-scatters.md) and [Reliability and width](reliability.md) draw the
   pages of this section on simulated backtests, and the first maps the functions of the earlier experiment code to pweza.
