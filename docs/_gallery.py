@@ -718,25 +718,69 @@ def diagrams() -> dict[str, object]:
 
 
 ENGINE_TITLES = {"letsplot": "lets-plot", "plotnine": "plotnine", "matplotlib": "matplotlib"}
+#: For each gallery chart, the question group it is shown under and the page section that teaches it.
+CATALOGUE: dict[str, tuple[str, str]] = {
+    "line": ("Time series", "charts/time-series.html#the-line-chart"),
+    "line-labelled": ("Time series", "charts/time-series.html#many-lines-of-one-meaning"),
+    "line-annotated": ("Time series", "charts/time-series.html#a-window-a-note-and-a-level"),
+    "fan": ("Time series", "charts/time-series.html#the-fan-chart"),
+    "acf": ("Time series", "charts/time-series.html#the-autocorrelation-chart"),
+    "bar": ("Comparisons", "charts/comparisons.html#bars-grouped-and-with-an-interval"),
+    "bar-rescaled": ("Comparisons", "examples/bars.html#scores-across-datasets"),
+    "dumbbell": ("Comparisons", "charts/comparisons.html#best-and-worst-day"),
+    "forest": ("Comparisons", "charts/comparisons.html#effects-with-their-intervals"),
+    "intervals": ("Comparisons", "examples/bars.html#two-methods-within-each-category"),
+    "ranking": ("Comparisons", "examples/bars.html#a-ranking-against-the-full-scale"),
+    "waterfall": ("Comparisons", "examples/bars.html#where-a-difference-comes-from"),
+    "significance": ("Comparisons", "charts/comparisons.html#which-methods-differ"),
+    "rank-lines": ("Comparisons", "charts/comparisons.html#rank-lines"),
+    "value-curves": ("Comparisons", "charts/comparisons.html#value-against-the-cost-loss-ratio"),
+    "heatmap": ("Matrices and scatters", "charts/comparisons.html#heatmaps-and-their-scales"),
+    "heatmap-diverging": ("Matrices and scatters", "charts/comparisons.html#heatmaps-and-their-scales"),
+    "heatmap-correlation-winter": ("Matrices and scatters", "charts/comparisons.html#correlation-of-errors"),
+    "heatmap-correlation-summer": ("Matrices and scatters", "charts/comparisons.html#correlation-of-errors"),
+    "scatter": ("Matrices and scatters", "charts/comparisons.html#agreement-between-two-measures"),
+    "scatter-limit": ("Matrices and scatters", "charts/comparisons.html#a-limit-on-a-scatter"),
+    "scatter-ellipse": ("Matrices and scatters", "charts/comparisons.html#a-covariance-ellipse-on-a-scatter"),
+    "contour": ("Matrices and scatters", "charts/comparisons.html#a-surface-over-two-settings"),
+    "strip": ("Distributions", "charts/distributions.html#strip"),
+    "ridgeline": ("Distributions", "charts/distributions.html#ridgeline-across-levels"),
+    "density": ("Distributions", "charts/distributions.html#density-on-two-kinds-of-day"),
+    "histogram": ("Distributions", "charts/distributions.html#histogram"),
+    "reliability": ("Calibration and backtests", "charts/calibration.html#reliability"),
+    "coverage-width": ("Calibration and backtests", "charts/calibration.html#coverage-against-width"),
+    "folds": ("Calibration and backtests", "charts/backtests.html#the-folds"),
+}
 
 
 def gallery_tabs(names: list[str]) -> str:
-    """The reStructuredText of the gallery tabs: one tab for each engine, listing every chart.
+    """The reStructuredText of the gallery tabs: one tab for each engine, listing every chart under its question.
 
     The page is generated from the charts that are drawn, so a chart added to the gallery appears on the page
-    without a line being written by hand.
+    without a line being written by hand. Each figure links to the section of the documentation that teaches it.
 
     Args:
         names: The chart names, in the order they are shown.
 
     Returns:
         The text of a ``tab-set`` directive.
+
+    Raises:
+        KeyError: If a chart has no entry in ``CATALOGUE``, so that no chart is added without a page to link to.
     """
+    groups = list(dict.fromkeys(CATALOGUE[name][0] for name in names))
     lines = [".. tab-set::", "   :class: pw-gallery", ""]
     for backend in BACKENDS:
         lines += [f"   .. tab-item:: {ENGINE_TITLES[backend]}", ""]
-        lines += [f"      .. image:: _static/gallery/{name}-{backend}.svg" for name in names]
-        lines.append("")
+        for group in groups:
+            lines += [f"      .. rubric:: {group}", ""]
+            for name in (name for name in names if CATALOGUE[name][0] == group):
+                lines += [
+                    f"      .. image:: _static/gallery/{name}-{backend}.svg",
+                    f"         :target: {CATALOGUE[name][1]}",
+                    f"         :alt: The {name.replace('-', ' ')} chart drawn with {ENGINE_TITLES[backend]}",
+                    "",
+                ]
     return "\n".join(lines)
 
 
