@@ -110,6 +110,6 @@ def test_every_image_a_guide_page_names_is_a_figure_the_generator_writes():
     import re
 
     docs = Path(__file__).resolve().parents[2] / "docs"
-    pages = [page for folder in ("guide", "charts", "examples") for page in (docs / folder).glob("*.md")]
+    pages = [page for folder in ("guide", "charts", "examples", "diagrams") for page in (docs / folder).glob("*.md")]
     named = {name for page in pages for name in re.findall(r"_static/guide/([\w-]+)\.svg", page.read_text())}
     assert named <= set(REFERENCED)
