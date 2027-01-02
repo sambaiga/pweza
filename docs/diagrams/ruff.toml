@@ -1,0 +1,3 @@
+# Code blocks in these pages are set at a width that fits the code box without scrolling, so they never scroll sideways.
+extend = "../../pyproject.toml"
+line-length = 72
