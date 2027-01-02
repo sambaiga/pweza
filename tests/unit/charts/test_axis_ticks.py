@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 
 import pweza as pw
-from pweza.axes import AxisLimits, format_ticks, with_format, with_ticks
+from pweza.axes import AxisLimits, calendar_ticks, format_ticks, with_format, with_ticks
 
 ENGINES = ["letsplot", "plotnine", "matplotlib"]
 DAY = pd.DataFrame({"hour": np.arange(0.0, 24.0), "load": 30 + 10 * np.sin(np.arange(24) / 24 * 2 * np.pi)})
@@ -138,3 +138,44 @@ def test_a_format_on_a_numeric_axis_without_ticks_chosen_still_labels_the_axis()
     frame = pd.DataFrame({"x": [0.5, 1.5, 2.5], "y": [1.0, 2.0, 3.0]})
     figure = pw.line(frame, "x", "y", xformat="{:.1f}", backend="matplotlib")
     assert all("." in label.get_text() for label in figure.axes[0].get_xticklabels() if label.get_text())
+
+
+DATES = pd.Series(pd.date_range("2024-01-01", "2025-12-31"))
+
+
+@pytest.mark.parametrize(
+    ("step", "count", "first_text"),
+    [("months", 24, "Jan 2024"), ("quarters", 8, "Jan 2024"), ("years", 2, "2024")],
+)
+def test_calendar_ticks_fall_on_the_start_of_each_period(step, count, first_text):
+    ticks, text = calendar_ticks(DATES, step)
+    assert (len(ticks), text[0]) == (count, first_text)
+    assert all(tick.day == 1 for tick in ticks)
+
+
+def test_calendar_ticks_start_at_the_first_boundary_inside_the_span():
+    ticks, _ = calendar_ticks(pd.Series(pd.date_range("2024-01-15", "2024-05-20")), "months")
+    assert [tick.month for tick in ticks] == [2, 3, 4, 5]
+
+
+def test_calendar_ticks_take_a_strftime_text_and_choose_the_step_from_the_span():
+    ticks, text = calendar_ticks(pd.Series(pd.date_range("2024-01-01", "2024-06-30")), None, "%b")
+    assert text == ("Jan", "Feb", "Mar", "Apr", "May", "Jun") and len(ticks) == 6
+    assert calendar_ticks(pd.Series(pd.date_range("2018-01-01", "2025-12-31")), None)[1][0] == "2018"
+
+
+def test_calendar_ticks_refuse_an_unknown_step_and_an_empty_column():
+    with pytest.raises(ValueError, match="months, quarters, years"):
+        calendar_ticks(DATES, "weeks")
+    with pytest.raises(ValueError, match="at least one date"):
+        calendar_ticks(pd.Series([], dtype="datetime64[ns]"), "months")
+
+
+@pytest.mark.parametrize("engine", ["matplotlib", "letsplot", "plotnine"])
+def test_every_engine_draws_the_line_with_calendar_ticks(engine):
+    frame = pd.DataFrame({"day": DATES, "demand": np.linspace(30.0, 50.0, len(DATES))})
+    figure = pw.line(frame, "day", "demand", xticks="quarters", backend=engine)
+    if engine == "matplotlib":
+        assert [label.get_text() for label in figure.axes[0].get_xticklabels()][:2] == ["Jan 2024", "Apr 2024"]
+    else:
+        assert "Jul 2025" in str(figure.as_dict() if engine == "letsplot" else figure.scales)

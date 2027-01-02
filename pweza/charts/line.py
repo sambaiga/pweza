@@ -2,6 +2,7 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import datetime
 import math
 from typing import Any
 
@@ -9,6 +10,7 @@ import pandas as pd
 
 from pweza.axes import (
     AxisLimits,
+    calendar_ticks,
     format_ticks,
     horizontal_ticks,
     log_limits,
@@ -81,7 +83,7 @@ class LineSpec:
     labels: tuple[EndLabel, ...] = ()
     right: Any = None
     legend: bool = True
-    ticks: tuple[float, ...] = ()
+    ticks: tuple[Any, ...] = ()
     uniform: bool = False
     markers: bool = False
     log: bool = False
@@ -151,10 +153,12 @@ def line(
         unit_interval: Fix the vertical axis to 0 to 1, for a rate.
         label_ends: Name each line at its last point, in ink that reads on the background with a white halo, and leave
             room for the names on the right. Needs ``by``.
-        xticks: Horizontal tick positions, such as ``range(0, 25, 6)``, or ``"hours"`` for 0, 6, 12, 18 and 24;
+        xticks: Horizontal tick positions, such as ``range(0, 25, 6)``, ``"hours"`` for 0, 6, 12, 18 and 24, or
+            ``"months"``, ``"quarters"`` or ``"years"`` for a column of dates;
             whole-number data gets whole-number ticks by default.
         yticks: Vertical tick positions; the axis widens to hold them. Round ticks from the data when omitted.
-        xformat: Text of the horizontal ticks: ``"percent"``, ``"thousands"``, ``"compact"`` or a format string.
+        xformat: Text of the horizontal ticks: ``"percent"``, ``"thousands"``, ``"compact"`` or a format string; a
+            ``strftime`` format such as ``"%b %Y"`` for dates.
         yformat: Text of the vertical ticks, in the same formats; ``"percent"`` reads values as shares (0.25 is 25 %).
         limits: Limits and ticks of the vertical axis from :func:`pweza.shared_limits`, so that several figures share
             one scale; computed from the data when omitted.
@@ -235,7 +239,7 @@ def make_spec(
     columns: tuple[str, str, str | None, str | None, str | None],
     series: tuple[list[str], list[str], tuple[str, ...], tuple[str, ...]],
     drawn: tuple[Annotations, AxisLimits, EndLabelPlan | None],
-    axis: tuple[tuple[tuple[float, ...], tuple[str, ...]], bool],
+    axis: tuple[tuple[tuple[Any, ...], tuple[str, ...]], bool],
     flags: tuple[bool, bool, bool],
 ) -> LineSpec:
     """Put the choices of a line chart into its specification.
@@ -336,7 +340,7 @@ def check_named(
 
 def axis_ticks(
     ticks: Sequence[float] | str | None, plan: EndLabelPlan | None, column: pd.Series, how: str | None = None
-) -> tuple[tuple[float, ...], tuple[str, ...]]:
+) -> tuple[tuple[Any, ...], tuple[str, ...]]:
     """The ticks of the horizontal axis with their text: those asked for, those the end labels need, or whole numbers.
 
     Args:
@@ -348,6 +352,8 @@ def axis_ticks(
     Returns:
         The ticks, empty for the engine's own, and their text, empty when no format was asked for.
     """
+    if pd.api.types.is_datetime64_any_dtype(column) and (isinstance(ticks, str) or (how and "%" in how)):
+        return calendar_ticks(column, ticks if isinstance(ticks, str) else None, how)
     resolved = resolve_ticks(ticks)
     chosen = resolved if resolved is not None else (plan.ticks if plan else numeric_ticks(column))
     if how and not chosen and pd.api.types.is_numeric_dtype(column):
@@ -453,9 +459,9 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> Any:
         for component in end_label_layers(grammar, setup, frame, spec):
             plot = plot + component
     if spec.ticks:
-        plot = plot + grammar.scale_x_continuous(
-            breaks=list(spec.ticks), labels=list(spec.tick_labels) or tick_text(spec.ticks)
-        )
+        dated = isinstance(spec.ticks[0], datetime)
+        scale = grammar.scale_x_datetime if dated else grammar.scale_x_continuous
+        plot = plot + scale(breaks=list(spec.ticks), labels=list(spec.tick_labels) or tick_text(spec.ticks))
     return grammar.finish(plot, style, setup.titles, setup.width, setup.height, legend=spec.legend)
 
 

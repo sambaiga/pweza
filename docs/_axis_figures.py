@@ -45,6 +45,18 @@ def monthly_sales() -> pd.DataFrame:
     return pd.DataFrame({"month": month, "sales": sales})
 
 
+def daily_demand() -> pd.DataFrame:
+    """Simulated daily demand of a feeder over two years.
+
+    Returns:
+        One row per day from 2024-01-01 for 730 days, with ``day`` and ``demand`` in kWh.
+    """
+    generator = np.random.default_rng(SEED)
+    day = pd.date_range("2024-01-01", periods=730, freq="D")
+    season = 40 + 12 * np.cos((day.day_of_year - 20) / 365.25 * 2 * np.pi)
+    return pd.DataFrame({"day": day, "demand": season + generator.normal(0, 2.5, day.size)})
+
+
 def error_by_horizon() -> pd.DataFrame:
     """Simulated forecast error that grows with the horizon, and a rate that falls with it.
 
@@ -69,6 +81,7 @@ def axis_figures() -> dict[str, object]:
         Figure name to figure.
     """
     load, counts, horizon, sales = half_hourly_load(), yearly_counts(), error_by_horizon(), monthly_sales()
+    demand = daily_demand()
     common = {"size": "half", "ylabel": "Load (kW)", "xlabel": "Hour"}
     return {
         "axes-default": pw.line(load, "hour", "load", title="Round ticks from the data", **common),
@@ -130,6 +143,20 @@ def axis_figures() -> dict[str, object]:
             title="A format string",
             ylabel="",
             xlabel="",
+            size="half",
+        ),
+        "axes-quarters": pw.line(
+            demand, "day", "demand", xticks="quarters", title='xticks="quarters"', ylabel="kWh", xlabel="", size="half"
+        ),
+        "axes-date-text": pw.line(
+            demand[demand["day"] < "2025-01-01"],
+            "day",
+            "demand",
+            xticks="quarters",
+            xformat="%b",
+            title='xformat="%b"',
+            ylabel="kWh",
+            xlabel="2024",
             size="half",
         ),
         "axes-log": pw.line(
