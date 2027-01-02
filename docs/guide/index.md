@@ -10,6 +10,7 @@ engines
 style
 charts
 axes
+latex
 sizes-and-presets
 options
 storytelling

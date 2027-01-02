@@ -5,9 +5,11 @@ from contextlib import contextmanager
 from typing import Any
 
 from pweza.engines.grammar import Titles
+from pweza.engines.latex import escape_figure, latex_figure_class, latex_parameters
 from pweza.engines.tickfit import fit_tick_labels
 from pweza.errors import EngineNotInstalledError
 from pweza.labels import LABEL_OFFSET
+from pweza.settings import current_latex
 from pweza.sizes import Panel
 from pweza.style import Style
 from pweza.typefaces import EMPHASIS_WEIGHT, register_typefaces
@@ -125,17 +127,22 @@ def rc_parameters(style: Style) -> dict[str, Any]:
     }
 
 
-def new_figure(width: float, height: float) -> tuple[Figure, Axes]:
+def new_figure(width: float, height: float, latex_parameters: dict[str, Any] | None = None) -> tuple[Figure, Axes]:
     """A figure with one axes, owned by the caller and not registered with pyplot.
 
     Args:
         width: Width in inches.
         height: Height in inches.
+        latex_parameters: The rc parameters that LaTeX sets the text with; the figure then keeps them whenever it is
+            drawn or saved. Omit for an ordinary figure.
 
     Returns:
         The figure and its axes.
     """
-    figure = Figure(figsize=(width, height))
+    if latex_parameters:
+        figure = latex_figure_class()(figsize=(width, height), parameters=latex_parameters)
+    else:
+        figure = Figure(figsize=(width, height))
     return figure, figure.subplots()
 
 
@@ -156,11 +163,15 @@ def styled_figure(
     """
     from matplotlib import rc_context
 
-    with rc_context(rc_parameters(style)):  # ty: ignore[invalid-argument-type] - the stubs type rc keys as a literal union
-        figure, axes = new_figure(width, height)
+    extra, typeset = latex_parameters(current_latex())
+    parameters = rc_parameters(style) | extra
+    with rc_context(parameters):  # ty: ignore[invalid-argument-type] - the stubs type rc keys as a literal union
+        figure, axes = new_figure(width, height, parameters if typeset else None)
         if shape is not None:
             figure.subplots_adjust(left=shape.left, right=1 - shape.right, bottom=shape.bottom, top=1 - shape.top)
         yield figure, axes
+        if typeset:
+            escape_figure(figure)
         fit_tick_labels(figure)
 
 

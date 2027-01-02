@@ -95,6 +95,7 @@ markers = [
     "unit: fast tests of one function or class",
     "integration: tests that cross modules or touch files",
     "slow: tests that take more than a few seconds (deselect with -m 'not slow')",
+    "latex: tests that run TeX; skipped when latex, dvipng and ghostscript are not installed",
 ]
 
 [tool.coverage.run]

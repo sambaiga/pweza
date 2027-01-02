@@ -16,6 +16,7 @@ DEFAULT_HALO = "box"
 style_variable: ContextVar[Style] = ContextVar("pweza_style", default=OCEAN_STYLE)
 backend_variable: ContextVar[str | None] = ContextVar("pweza_backend", default=None)
 halo_variable: ContextVar[str] = ContextVar("pweza_halo", default=DEFAULT_HALO)
+latex_variable: ContextVar[bool] = ContextVar("pweza_latex", default=False)
 
 
 def check_backend(name: str) -> str:
@@ -70,6 +71,15 @@ def current_halo() -> str:
     return halo_variable.get()
 
 
+def current_latex() -> bool:
+    """Whether matplotlib figures set their text in LaTeX, as asked with ``use(latex=True)``.
+
+    Returns:
+        True when LaTeX was asked for; whether it is installed is decided when a figure is drawn.
+    """
+    return latex_variable.get()
+
+
 def current_style() -> Style:
     """The style in force.
 
@@ -114,13 +124,18 @@ def resolve(style: str | Style | None = None, backend: str | None = None) -> tup
     return chosen_style, chosen_backend
 
 
-def use(style: str | Style | None = None, *, backend: str | None = None, halo: str | None = None) -> None:
+def use(
+    style: str | Style | None = None, *, backend: str | None = None, halo: str | None = None, latex: bool | None = None
+) -> None:
     """Set the style and engine for everything drawn afterwards in this context.
 
     Args:
         style: A preset name or a ``Style``; unchanged when omitted.
         backend: An engine name; unchanged when omitted.
         halo: ``"box"`` or ``"native"``, how lets-plot direct labels are kept legible; unchanged when omitted.
+        latex: Set the text of matplotlib figures in LaTeX (Computer Modern, as in a paper), or back to the style's
+            fonts; unchanged when omitted. Without a TeX installation the figures fall back to matplotlib's own
+            Computer Modern mathtext, with one warning.
 
     Raises:
         UnknownChoiceError: If a name is not a preset, an engine or a halo; nothing is changed then.
@@ -136,6 +151,8 @@ def use(style: str | Style | None = None, *, backend: str | None = None, halo: s
     chosen_halo = check_halo(halo) if halo is not None else None
     if chosen_halo is not None:
         halo_variable.set(chosen_halo)
+    if latex is not None:
+        latex_variable.set(bool(latex))
     if chosen_style is not None:
         style_variable.set(chosen_style)
     if chosen_backend is not None:
@@ -143,20 +160,24 @@ def use(style: str | Style | None = None, *, backend: str | None = None, halo: s
 
 
 def reset() -> None:
-    """Return to the ocean style, the default engine and the box halo."""
+    """Return to the ocean style, the default engine, the box halo and the style's own fonts."""
     style_variable.set(OCEAN_STYLE)
     backend_variable.set(None)
     halo_variable.set(DEFAULT_HALO)
+    latex_variable.set(False)
 
 
 @contextmanager
-def using(style: str | Style | None = None, *, backend: str | None = None, halo: str | None = None) -> Generator[None]:
+def using(
+    style: str | Style | None = None, *, backend: str | None = None, halo: str | None = None, latex: bool | None = None
+) -> Generator[None]:
     """Change the style and engine inside a ``with`` block, and restore them afterwards.
 
     Args:
         style: A preset name or a ``Style``; unchanged when omitted.
         backend: An engine name; unchanged when omitted.
         halo: ``"box"`` or ``"native"``; unchanged when omitted.
+        latex: As in :func:`use`; unchanged when omitted.
 
     Yields:
         Nothing; the settings are in force inside the block.
@@ -168,6 +189,7 @@ def using(style: str | Style | None = None, *, backend: str | None = None, halo:
     chosen_backend = check_backend(backend) if backend is not None else None
     chosen_halo = check_halo(halo) if halo is not None else current_halo()
     halo_token = halo_variable.set(chosen_halo)
+    latex_token = latex_variable.set(current_latex() if latex is None else bool(latex))
     style_token = style_variable.set(chosen_style or current_style())
     backend_token = backend_variable.set(chosen_backend or backend_variable.get())
     try:
@@ -176,3 +198,4 @@ def using(style: str | Style | None = None, *, backend: str | None = None, halo:
         backend_variable.reset(backend_token)
         style_variable.reset(style_token)
         halo_variable.reset(halo_token)
+        latex_variable.reset(latex_token)
