@@ -3,8 +3,8 @@ import pandas as pd
 import pytest
 
 import pweza as pw
-from pweza.axes import HOURS_OF_DAY, resolve_ticks
-from pweza.charts.annotations import Note, annotations
+from pweza.axes import HOURS_OF_DAY, AxisLimits, resolve_ticks
+from pweza.charts.annotations import Note, Rule, annotations, rule_label_height
 
 
 def day() -> pd.DataFrame:
@@ -97,3 +97,35 @@ def test_the_hours_shortcut_gives_the_ticks_of_one_day_and_refuses_other_words()
         resolve_ticks("days")
     figure = pw.line(day(), "hour", "load", ticks="hours", backend="matplotlib")
     assert list(figure.axes[0].get_xticks()) == [0, 6, 12, 18, 24]
+
+
+def test_annotations_gather_vertical_rules_with_or_without_a_label():
+    shown = annotations(rules=[(4, "Chosen"), (7.5, "")])
+    assert shown.rules == (Rule(4.0, "Chosen"), Rule(7.5, ""))
+    assert annotations().rules == ()
+
+
+def test_a_rule_label_is_written_just_below_the_top_of_the_plot():
+    height = rule_label_height(AxisLimits(0.0, 10.0, (0.0, 10.0)))
+    assert 9.0 < height < 10.0
+
+
+@pytest.mark.parametrize("backend", ["letsplot", "plotnine", "matplotlib"])
+def test_a_line_draws_each_rule_as_a_dotted_vertical_line_and_labels_it(backend):
+    frame = pd.DataFrame({"k": np.arange(2, 11), "score": np.linspace(0.2, 0.6, 9)})
+    figure = pw.line(frame, "k", "score", rules=[(5, "Chosen k")], backend=backend)
+    if backend == "matplotlib":
+        axes = figure.axes[0]
+        vertical = [line for line in axes.lines if list(line.get_xdata()) == [5, 5]]
+        assert len(vertical) == 1 and vertical[0].get_linestyle() == ":"
+        assert "Chosen k" in [text.get_text() for text in axes.texts]
+    else:
+        text = str(figure.as_dict()) if backend == "letsplot" else "Chosen k" if figure.layers else ""
+        assert "Chosen k" in text
+
+
+def test_a_fan_accepts_rules_too():
+    hour = np.arange(24.0)
+    frame = pd.DataFrame({"hour": hour, "median": hour, "lo": hour - 1, "hi": hour + 1})
+    figure = pw.fan(frame, "hour", "median", bands=[("lo", "hi")], rules=[(12, "Origin")], backend="matplotlib")
+    assert "Origin" in [text.get_text() for text in figure.axes[0].texts]

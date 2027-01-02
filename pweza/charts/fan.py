@@ -13,9 +13,11 @@ from pweza.charts.annotations import (
     annotations,
     draw_front_matplotlib,
     draw_levels_matplotlib,
+    draw_rules_matplotlib,
     draw_spans_matplotlib,
     front_layers,
     level_layers,
+    rule_layers,
     span_layers,
 )
 from pweza.charts.preparation import ChartSetup, check_columns, column_title, prepare
@@ -59,7 +61,7 @@ class FanSpec:
         bands: The lower and upper column of each band, outermost first.
         observed: Column of the observed values, or ``None``.
         brackets: The rulers across the outer band.
-        marks: The shaded spans, dotted reference lines and written notes.
+        marks: The shaded spans, dotted reference lines, vertical rules and written notes.
         limits: Limits and ticks of the vertical axis.
         ticks: Horizontal ticks, or empty for the engine's own.
         fills: The fill of each band, outermost first.
@@ -141,6 +143,7 @@ def fan(
     limits: AxisLimits | None = None,
     spans: Sequence[tuple[float, float]] | None = None,
     notes: Sequence[tuple[float, float, str]] | None = None,
+    rules: Sequence[tuple[float, str]] | None = None,
     title: str | None = None,
     subtitle: str | None = None,
     source: str | None = None,
@@ -172,6 +175,8 @@ def fan(
             omitted.
         spans: Horizontal ranges to shade behind the bands, each ``(start, end)``, for a window such as a peak.
         notes: Text written on the plot in ink with a halo, each ``(x, y, text)`` at data positions.
+        rules: Dotted vertical lines, each ``(x, label)``, with the label centred on the line below the top of the
+            plot; use them to mark a chosen value or the date of a change. The label may be empty.
         title: The figure title.
         subtitle: A line under the title that says what is plotted, or ``None`` for none.
         source: Where the data come from, written under the plot after ``Source:``, or ``None`` for none.
@@ -217,7 +222,7 @@ def fan(
         kind="line",
         aspect=aspect,
     )
-    marks = annotations(spans, reference, notes)
+    marks = annotations(spans, reference, notes, rules)
     levels = list(marks.levels) + [note.y for note in marks.notes]
     brackets = make_brackets(frame, horizontal, tuple(bands[0]), widths_at, unit)
     heights = [frame[median]] + [frame[column] for pair in bands for column in pair]
@@ -280,7 +285,7 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: FanSpec) -> Any:
     for (lower, upper), fill in zip(spec.bands, spec.fills, strict=True):
         edges = grammar.aes(x=spec.horizontal, ymin=lower, ymax=upper)
         plot = plot + grammar.geom_ribbon(edges, data=frame, fill=fill, alpha=1.0, size=0)
-    for layer in level_layers(grammar, style, spec.marks):
+    for layer in level_layers(grammar, style, spec.marks) + rule_layers(grammar, style, spec.marks):
         plot = plot + layer
     plot = plot + grammar.geom_line(
         grammar.aes(x=spec.horizontal, y=spec.median),
@@ -318,7 +323,7 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: FanSpec) -> Any:
             palette.background,
             align="centre",
         )
-    for layer in front_layers(grammar, style, spec.marks):
+    for layer in front_layers(grammar, style, spec.marks, spec.limits):
         plot = plot + layer
     plot = plot + grammar.value_axis(spec.limits)
     if spec.ticks:
@@ -349,7 +354,8 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: FanSpec) -> An
         for (lower, upper), fill in zip(spec.bands, spec.fills, strict=True):
             axes.fill_between(x, frame[lower], frame[upper], color=fill, linewidth=0, zorder=1)
         draw_levels_matplotlib(axes, style, spec.marks)
-        draw_front_matplotlib(axes, style, spec.marks)
+        draw_rules_matplotlib(axes, style, spec.marks)
+        draw_front_matplotlib(axes, style, spec.marks, spec.limits)
         axes.plot(x, frame[spec.median], color=palette.subject, linewidth=style.subject_width, zorder=3)
         if spec.observed:
             axes.plot(
