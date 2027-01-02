@@ -101,3 +101,20 @@ def test_log_limits_refuse_a_value_that_is_not_above_zero(values):
 def test_log_limits_refuse_an_empty_axis():
     with pytest.raises(ValueError, match="at least one finite"):
         log_limits([np.nan])
+
+
+def test_tick_text_writes_whole_numbers_without_a_separator_or_decimals():
+    from pweza.axes import tick_text
+
+    assert tick_text([2023, 2024.0, 0.25, 1_000_000]) == ["2023", "2024", "0.25", "1000000"]
+
+
+def test_a_line_chart_of_years_gives_the_engine_its_own_tick_text():
+    import pandas as pd
+
+    import pweza as pw
+
+    frame = pd.DataFrame({"year": [2023, 2024], "value": [1.0, 2.0]})
+    specification = pw.line(frame, "year", "value", ticks=[2023, 2024], backend="letsplot").as_dict()
+    scales = [scale for scale in specification["scales"] if scale.get("aesthetic") == "x"]
+    assert scales[0]["labels"] == ["2023", "2024"]

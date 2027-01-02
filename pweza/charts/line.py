@@ -7,7 +7,7 @@ from typing import Any
 
 import pandas as pd
 
-from pweza.axes import AxisLimits, horizontal_ticks, log_limits, nice_limits, resolve_ticks
+from pweza.axes import AxisLimits, horizontal_ticks, log_limits, nice_limits, resolve_ticks, tick_text
 from pweza.charts.annotations import (
     Annotations,
     annotations,
@@ -412,7 +412,7 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> Any:
         for component in end_label_layers(grammar, setup, frame, spec):
             plot = plot + component
     if spec.ticks:
-        plot = plot + grammar.scale_x_continuous(breaks=list(spec.ticks))
+        plot = plot + grammar.scale_x_continuous(breaks=list(spec.ticks), labels=tick_text(spec.ticks))
     return grammar.finish(plot, style, setup.titles, setup.width, setup.height, legend=spec.legend)
 
 

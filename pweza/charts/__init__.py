@@ -14,6 +14,7 @@ from pweza.charts.heatmap import heatmap
 from pweza.charts.histogram import histogram
 from pweza.charts.intervals import intervals
 from pweza.charts.line import line
+from pweza.charts.ranking import ranking
 from pweza.charts.ranks import rank_lines
 from pweza.charts.reliability import reliability
 from pweza.charts.ridgeline import ridgeline
@@ -22,6 +23,7 @@ from pweza.charts.significance import significance
 from pweza.charts.strip import strip
 from pweza.charts.tradeoff import coverage_width
 from pweza.charts.value import value_curves
+from pweza.charts.waterfall import waterfall
 
 __all__ = [
     "acf",
@@ -41,10 +43,12 @@ __all__ = [
     "line",
     "pit_ecdf",
     "rank_lines",
+    "ranking",
     "reliability",
     "ridgeline",
     "scatter",
     "significance",
     "strip",
     "value_curves",
+    "waterfall",
 ]

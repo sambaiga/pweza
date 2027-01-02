@@ -73,3 +73,35 @@ def test_the_repaired_method_covers_near_the_nominal_level_and_the_baseline_fall
     assert baseline.min() > 0.77 and baseline.max() < 0.84
     assert (repaired - 0.9).abs().max() < 0.03
     assert (table["low"] < table["coverage"]).all() and (table["coverage"] < table["high"]).all()
+
+
+def test_the_error_steps_add_up_to_the_tuned_level():
+    steps = _forecast_figures.error_steps()
+    assert steps["nrmse"].iloc[0] + steps["nrmse"].iloc[1:-1].sum() == pytest.approx(steps["nrmse"].iloc[-1])
+
+
+def test_the_neural_method_is_the_one_that_improves_most_between_the_two_years():
+    errors = _forecast_figures.slope_errors()
+    change = (
+        errors[errors["year"] == 2024].set_index("method")["nrmse"]
+        - errors[errors["year"] == 2023].set_index("method")["nrmse"]
+    )
+    assert change.idxmin() == "Neural"
+    assert change["Neural"] == pytest.approx(-0.08)
+
+
+def test_the_lagged_load_is_the_largest_importance():
+    table = _forecast_figures.feature_importance()
+    assert table.loc[table["importance"].idxmax(), "feature"] == "Lagged load"
+
+
+def test_the_prose_numbers_of_the_ranking_and_the_waterfall_hold():
+    table = _forecast_figures.feature_importance().sort_values("importance", ascending=False)
+    assert table["importance"].iloc[0] == 31.5
+    assert table["importance"].iloc[0] - table["importance"].iloc[1] == pytest.approx(9.1)
+    steps = _forecast_figures.error_steps()
+    assert steps["nrmse"].iloc[0] - steps["nrmse"].iloc[-1] == pytest.approx(0.15)
+    errors = _forecast_figures.slope_errors()
+    before = errors[errors["year"] == 2023].sort_values("nrmse")["method"].tolist()
+    after = errors[errors["year"] == 2024].sort_values("nrmse")["method"].tolist()
+    assert before.index("Neural") == 1 and after.index("Neural") == 0

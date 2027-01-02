@@ -18,13 +18,13 @@ def test_the_gallery_data_has_the_columns_the_charts_use():
 def test_a_figure_is_written_for_every_chart_and_engine(tmp_path):
     _gallery.write_gallery(tmp_path / "gallery")
     written = sorted(path.name for path in (tmp_path / "gallery").iterdir())
-    assert len(written) == 93
+    assert len(written) == 99
     assert {"line-labelled-plotnine.svg", "heatmap-diverging-matplotlib.svg"} <= set(written)
     assert "line-letsplot.svg" in written
     assert "strip-matplotlib.svg" in written
     assert {
         f"{name}-{engine}.svg"
-        for name in ("fan", "ridgeline", "forest", "intervals", "reliability", "folds")
+        for name in ("fan", "ridgeline", "forest", "intervals", "ranking", "waterfall", "reliability", "folds")
         for engine in _gallery.BACKENDS
     } <= set(written)
     assert {

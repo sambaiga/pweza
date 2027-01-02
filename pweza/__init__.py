@@ -27,12 +27,14 @@ from pweza.charts import (
     line,
     pit_ecdf,
     rank_lines,
+    ranking,
     reliability,
     ridgeline,
     scatter,
     significance,
     strip,
     value_curves,
+    waterfall,
 )
 from pweza.export import save
 from pweza.palette import NIGHT, OCEAN, PWEZA, Palette
@@ -82,6 +84,7 @@ __all__ = [
     "procedure",
     "progression",
     "rank_lines",
+    "ranking",
     "reliability",
     "reset",
     "ridgeline",
@@ -98,6 +101,7 @@ __all__ = [
     "use",
     "using",
     "value_curves",
+    "waterfall",
 ]
 
 try:
