@@ -29,6 +29,7 @@ class HeatmapSpec:
         groups: Column naming the category that fills each tile, or ``None`` for a colour scale.
         names: The categories in order of first appearance; empty without ``groups``.
         colours: One fill colour for each category.
+        from_background: Whether the sequential scale starts at the background colour.
     """
 
     horizontal: str
@@ -42,6 +43,7 @@ class HeatmapSpec:
     groups: str | None = None
     names: tuple[str, ...] = ()
     colours: tuple[str, ...] = ()
+    from_background: bool = False
 
 
 def heatmap(
@@ -55,6 +57,7 @@ def heatmap(
     centre: float | None = None,
     fill_by: str | None = None,
     colours: Mapping[str, str] | None = None,
+    from_background: bool = False,
     title: str | None = None,
     subtitle: str | None = None,
     source: str | None = None,
@@ -84,6 +87,8 @@ def heatmap(
         colours: The hex fill colour of each category of ``fill_by``, by name; the legend follows its order. The
             palette categories in order of first appearance when omitted.
         centre: The value at the middle of the scale, such as the nominal coverage; the scale is symmetric about it.
+        from_background: Start the sequential scale at the background colour instead of a pale tint of the subject, so
+            the lowest tile is blank and a sparse matrix reads as sparse. Only for the ``"sequential"`` scale.
         title: The figure title.
         subtitle: A line under the title that says what is plotted, or ``None`` for none.
         source: Where the data come from, written under the plot after ``Source:``, or ``None`` for none.
@@ -101,6 +106,7 @@ def heatmap(
     Raises:
         MissingColumnError: If a named column is not in the frame.
         UnknownChoiceError: If the size, style, engine or colour scale is not valid.
+        ValueError: If ``from_background`` is set with a scale other than ``"sequential"`` or with ``fill_by``.
     """
     check_columns(frame, {"horizontal": horizontal, "vertical": vertical, "value": value, "fill_by": fill_by})
     setup = prepare(
@@ -121,6 +127,8 @@ def heatmap(
         legend=bool(fill_by),
     )
     setup.style.palette.scale(scale)  # refuses a name that is not a scale before anything is drawn
+    if from_background and (scale != "sequential" or fill_by):
+        raise ValueError('from_background needs the "sequential" scale and no fill_by')
     names, fills = category_fills(frame, fill_by, colours, setup.style.palette)
     spec = HeatmapSpec(
         horizontal,
@@ -134,6 +142,7 @@ def heatmap(
         fill_by,
         names,
         fills,
+        from_background,
     )
     return draw_matplotlib(setup, frame, spec) if setup.backend == "matplotlib" else draw_grammar(setup, frame, spec)
 
@@ -165,6 +174,26 @@ def category_fills(
         raise ValueError(f"colours has no colour for {missing}")
     names = [name for name in colours if name in seen]
     return tuple(names), tuple(colours[name] for name in names)
+
+
+def scale_anchors(palette: Any, spec: HeatmapSpec) -> list[str]:
+    """The anchor colours of the scale of a heatmap, lowest value first.
+
+    Args:
+        palette: The palette that names the scale.
+        spec: What to draw.
+
+    Returns:
+        The palette anchors, with the first replaced by the background when ``spec.from_background`` is set.
+
+    Examples:
+        >>> from pweza.palette import OCEAN
+        >>> spec = HeatmapSpec("a", "b", "c", [], [], 2, from_background=True)
+        >>> scale_anchors(OCEAN, spec)[0] == OCEAN.background
+        True
+    """
+    anchors = palette.scale(spec.scale)
+    return [palette.background, *anchors[1:]] if spec.from_background else anchors
 
 
 CELL_SHAPE = 1.7  # width over height of a labelled cell, wide enough for a three-decimal number
@@ -296,7 +325,7 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: HeatmapSpec) -> A
     plot = grammar.ggplot(frame, grammar.aes(x=spec.horizontal, y=spec.vertical))
     fill = spec.groups or spec.value
     plot = plot + grammar.geom_tile(grammar.aes(fill=fill), color=palette.background, size=1.0)
-    anchors = palette.scale(spec.scale)
+    anchors = scale_anchors(palette, spec)
     limits = scale_limits(frame[spec.value], spec.scale, spec.centre)
     if spec.decimals is not None:
         tiles = (
@@ -341,7 +370,7 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: HeatmapSpec) -
     palette = setup.style.palette
     keyed = frame.assign(column_key=frame[spec.horizontal].astype(str), row_key=frame[spec.vertical].astype(str))
     grid = keyed.pivot(index="row_key", columns="column_key", values=spec.value).loc[spec.rows, spec.columns]  # noqa: PD010 - pivot, unlike pivot_table, rejects duplicate tiles
-    anchors = palette.scale(spec.scale)
+    anchors = scale_anchors(palette, spec)
     limits = scale_limits(frame[spec.value], spec.scale, spec.centre)
     fills = category_grid(keyed, spec)
     if fills is None:

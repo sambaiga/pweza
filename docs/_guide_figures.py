@@ -126,8 +126,30 @@ def size_figures() -> dict[str, object]:
     }
 
 
+def group_transitions() -> pd.DataFrame:
+    """The share of the members of each group at the start that sit in each group at the end, on simulated data.
+
+    Returns:
+        One row for each pair of groups, with the columns ``end``, ``start`` and ``share``; most shares are zero.
+    """
+    shares = np.array(
+        [
+            [0.62, 0.00, 0.00, 0.30, 0.08],
+            [0.00, 0.78, 0.04, 0.00, 0.18],
+            [0.00, 0.00, 0.91, 0.09, 0.00],
+            [0.05, 0.00, 0.00, 0.95, 0.00],
+            [0.00, 0.20, 0.00, 0.00, 0.80],
+        ]
+    )
+    names = [str(number) for number in range(1, 6)]
+    return pd.DataFrame(
+        [(end, start, shares[row, column]) for row, start in enumerate(names) for column, end in enumerate(names)],
+        columns=["end", "start", "share"],
+    )
+
+
 def heatmap_figures() -> dict[str, object]:
-    """One heatmap for each colour scale.
+    """One heatmap for each colour scale, and one for a sparse matrix that starts at the background.
 
     Returns:
         Figure name to figure.
@@ -160,6 +182,17 @@ def heatmap_figures() -> dict[str, object]:
         ),
         "scale-worst-best": pw.heatmap(
             skill_matrix(), "horizon", "model", "skill", scale="worst_best", title="Worst to best: a score", **shared
+        ),
+        "scale-blank-start": pw.heatmap(
+            group_transitions(),
+            "end",
+            "start",
+            "share",
+            from_background=True,
+            title="Sequential from the background: a sparse matrix",
+            xlabel="Group at the end",
+            ylabel="Group at the start",
+            size="half",
         ),
     }
 
