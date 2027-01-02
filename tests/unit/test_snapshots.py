@@ -14,6 +14,7 @@ import pytest
 import pweza as pw
 from pweza.diagrams import Node, Station, Track, Waypoint
 from pweza.diagrams.chains import chain_layout
+from pweza.diagrams.checklists import checklist_layout
 from pweza.diagrams.cutoffs import cutoff_layout
 from pweza.diagrams.hierarchies import tree_layout
 from pweza.diagrams.progressions import progression_layout
@@ -70,6 +71,10 @@ def test_the_layout_of_a_chain_of_stations(snapshot):
 
 def test_the_layout_of_a_hub_with_sources_and_targets(snapshot):
     snapshot(layout_data(routes_layout(["Lags", "Distance"], "Shared model", ["Forecast"], width=6.0, title="Hub")))
+
+
+def test_the_layout_of_a_checklist(snapshot):
+    snapshot(layout_data(checklist_layout(["Storage", "No action"], [True, False], width=3.0, title="Options")))
 
 
 def test_the_layout_of_a_cutoff(snapshot):

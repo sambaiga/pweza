@@ -1,4 +1,4 @@
-"""Diagrams that read in order: ``flow``, ``stack``, ``procedure``, ``flowchart`` and ``routes``."""
+"""Diagrams that read in order: ``flow``, ``stack``, ``procedure``, ``flowchart``, ``routes`` and ``checklist``."""
 
 from collections.abc import Sequence
 
@@ -6,6 +6,7 @@ from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
 from pweza.diagrams.arrange import ARROW_GAP, flow_layout, stack_layout
+from pweza.diagrams.checklists import checklist_layout
 from pweza.diagrams.procedures import Stage, Step, flowchart_layout, procedure_layout
 from pweza.diagrams.rendering import Sketch, render
 from pweza.diagrams.routing import routes_layout
@@ -288,4 +289,45 @@ def routes(
         title=title,
         subtitle=subtitle,
     )
+    return render(layout, style=style, axes=axes, origin=origin, scale=scale)
+
+
+def checklist(
+    items: Sequence[str],
+    passed: Sequence[bool],
+    *,
+    title: str | None = None,
+    subtitle: str = "",
+    width: float = 2.6,
+    axes: Axes | None = None,
+    origin: tuple[float, float] = (0.0, 0.0),
+    scale: float = 1.0,
+    style: str | Style | None = None,
+) -> Figure | Axes:
+    """Draw a list of items, each with a tick when it holds and a muted cross when it does not.
+
+    Draw one checklist for each situation and lay them side by side to show which options apply to which.
+
+    Args:
+        items: Text of each row, top first, at most eight.
+        passed: Whether each item holds.
+        title: Heading of the diagram.
+        subtitle: One line under the heading.
+        width: Width of the diagram in inches.
+        axes: An existing axes to draw onto instead of a new figure.
+        origin: Lower left corner of the diagram on ``axes``, in the axes' units.
+        scale: Axes units in one inch, for example 25.4 when the axes is in millimetres.
+        style: A style or preset name; the current style when ``None``.
+
+    Returns:
+        The axes when ``axes`` was given, otherwise a matplotlib figure not registered with pyplot.
+
+    Raises:
+        ValueError: If there are no items or too many, or ``passed`` has another length.
+
+    Examples:
+        >>> type(checklist(["Storage", "No action"], [True, False])).__name__
+        'Figure'
+    """
+    layout = checklist_layout(items, passed, width=width, title=title, subtitle=subtitle)
     return render(layout, style=style, axes=axes, origin=origin, scale=scale)

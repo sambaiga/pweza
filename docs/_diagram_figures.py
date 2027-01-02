@@ -95,6 +95,12 @@ def screening_diagrams() -> dict[str, object]:
             subtitle="Simulated counts for three detection rules",
             width=4.2,
         ),
+        "diagram-checklist": pw.checklist(
+            ["Volt-Watt", "Volt-VAr", "Storage", "No action"],
+            [False, False, True, True],
+            title="Options for a thermal violation",
+            width=3.2,
+        ),
         "diagram-routes": pw.routes(
             ["Meter history", "Calendar", "Weather forecast"],
             "Quantile model",
