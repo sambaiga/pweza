@@ -79,7 +79,20 @@ def write_latex_figures(target: Path = TARGET) -> list[Path]:
         The files written.
     """
     target.mkdir(parents=True, exist_ok=True)
-    return [pw.save(figure, target / f"{name}.svg") for name, figure in latex_figures().items()]  # ty: ignore[invalid-argument-type]
+    written = [pw.save(figure, target / f"{name}.svg") for name, figure in latex_figures().items()]  # ty: ignore[invalid-argument-type]
+    for path in written:
+        trim_trailing_space(path)
+    return written
+
+
+def trim_trailing_space(path: Path) -> None:
+    """Remove the spaces at the end of the lines of a file, which the repository hooks would remove anyway.
+
+    Args:
+        path: The file, rewritten in place and ending in one newline.
+    """
+    lines = path.read_text(encoding="utf-8").splitlines()
+    path.write_text("\n".join(line.rstrip() for line in lines) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
