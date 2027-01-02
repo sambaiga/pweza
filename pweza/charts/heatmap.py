@@ -1,5 +1,6 @@
 """The heatmap: a value for each pair of categories, as a tile with its number printed on it."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -25,6 +26,9 @@ class HeatmapSpec:
         decimals: Digits after the decimal point in the printed numbers; ``None`` prints no numbers.
         scale: The colour scale name.
         centre: The value at the middle of the scale, or ``None``.
+        groups: Column naming the category that fills each tile, or ``None`` for a colour scale.
+        names: The categories in order of first appearance; empty without ``groups``.
+        colours: One fill colour for each category.
     """
 
     horizontal: str
@@ -35,6 +39,9 @@ class HeatmapSpec:
     decimals: int | None
     scale: str = "sequential"
     centre: float | None = None
+    groups: str | None = None
+    names: tuple[str, ...] = ()
+    colours: tuple[str, ...] = ()
 
 
 def heatmap(
@@ -46,6 +53,8 @@ def heatmap(
     decimals: int | None = 2,
     scale: str = "sequential",
     centre: float | None = None,
+    fill_by: str | None = None,
+    colours: Mapping[str, str] | None = None,
     title: str | None = None,
     subtitle: str | None = None,
     source: str | None = None,
@@ -69,6 +78,11 @@ def heatmap(
         decimals: Digits shown in each tile; ``None`` shows no numbers.
         scale: ``"sequential"`` for a magnitude, ``"diverging"`` for a signed quantity (centred on 0), ``"worst_best"``
             for a score where one end is better, or ``"coverage"`` for a coverage around its nominal level.
+        fill_by: Column naming a category for each tile, such as which of two methods is significantly better or that
+            neither is. The tiles are filled by category, with a legend, and ``value`` is only printed on them; the
+            colour scale is not used. At most four categories.
+        colours: The hex fill colour of each category of ``fill_by``, by name; the legend follows its order. The
+            palette categories in order of first appearance when omitted.
         centre: The value at the middle of the scale, such as the nominal coverage; the scale is symmetric about it.
         title: The figure title.
         subtitle: A line under the title that says what is plotted, or ``None`` for none.
@@ -88,7 +102,7 @@ def heatmap(
         MissingColumnError: If a named column is not in the frame.
         UnknownChoiceError: If the size, style, engine or colour scale is not valid.
     """
-    check_columns(frame, {"horizontal": horizontal, "vertical": vertical, "value": value})
+    check_columns(frame, {"horizontal": horizontal, "vertical": vertical, "value": value, "fill_by": fill_by})
     setup = prepare(
         frame,
         {"horizontal": horizontal, "vertical": vertical, "value": value},
@@ -104,12 +118,53 @@ def heatmap(
         backend=backend,
         style=style,
         aspect=aspect or cell_aspect(frame[horizontal].nunique(), frame[vertical].nunique()),
+        legend=bool(fill_by),
     )
     setup.style.palette.scale(scale)  # refuses a name that is not a scale before anything is drawn
+    names, fills = category_fills(frame, fill_by, colours, setup.style.palette)
     spec = HeatmapSpec(
-        horizontal, vertical, value, first_seen(frame[horizontal]), first_seen(frame[vertical]), decimals, scale, centre
+        horizontal,
+        vertical,
+        value,
+        first_seen(frame[horizontal]),
+        first_seen(frame[vertical]),
+        decimals,
+        scale,
+        centre,
+        fill_by,
+        names,
+        fills,
     )
     return draw_matplotlib(setup, frame, spec) if setup.backend == "matplotlib" else draw_grammar(setup, frame, spec)
+
+
+def category_fills(
+    frame: pd.DataFrame, fill_by: str | None, colours: Mapping[str, str] | None, palette: Any
+) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """The categories that fill the tiles and the colour of each.
+
+    Args:
+        frame: The data.
+        fill_by: Column naming the category of each tile, or ``None``.
+        colours: The hex colour of each category by name, or ``None`` for the palette categories.
+        palette: The palette whose categories are the default.
+
+    Returns:
+        The category names and their colours, in the order of ``colours`` when given; both empty without ``fill_by``.
+
+    Raises:
+        ValueError: If a category of the data has no colour.
+    """
+    if not fill_by:
+        return (), ()
+    seen = first_seen(frame[fill_by])
+    if colours is None:
+        return tuple(seen), tuple(palette.categories(len(seen)))
+    missing = [name for name in seen if name not in colours]
+    if missing:
+        raise ValueError(f"colours has no colour for {missing}")
+    names = [name for name in colours if name in seen]
+    return tuple(names), tuple(colours[name] for name in names)
 
 
 CELL_SHAPE = 1.7  # width over height of a labelled cell, wide enough for a three-decimal number
@@ -239,22 +294,33 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: HeatmapSpec) -> A
     grammar = Grammar(setup.backend)
     palette = setup.style.palette
     plot = grammar.ggplot(frame, grammar.aes(x=spec.horizontal, y=spec.vertical))
-    plot = plot + grammar.geom_tile(grammar.aes(fill=spec.value), color=palette.background, size=1.0)
+    fill = spec.groups or spec.value
+    plot = plot + grammar.geom_tile(grammar.aes(fill=fill), color=palette.background, size=1.0)
     anchors = palette.scale(spec.scale)
     limits = scale_limits(frame[spec.value], spec.scale, spec.centre)
     if spec.decimals is not None:
+        tiles = (
+            frame[spec.groups].astype(str).map(dict(zip(spec.names, spec.colours, strict=True)))
+            if spec.groups
+            else tile_colours(frame[spec.value], anchors, limits)
+        )
         shown = frame.assign(
             label=frame[spec.value].map(lambda number: f"{number:.{spec.decimals}f}"),
-            ink=text_colours(tile_colours(frame[spec.value], anchors, limits), palette.ink, palette.background),
+            ink=text_colours(tiles, palette.ink, palette.background),
         )
         for colour, part in shown.groupby("ink"):
             plot = plot + grammar.geom_text(
                 grammar.aes(label="label"), data=part, color=colour, size=grammar.text_size(setup.style.label_size)
             )
-    plot = plot + grammar.scale_fill_gradientn(colors=anchors, limits=limits)
+    if spec.groups:
+        plot = plot + grammar.scale_fill_manual(
+            values=list(spec.colours), limits=list(spec.names), labels=capitalised(list(spec.names))
+        )
+    else:
+        plot = plot + grammar.scale_fill_gradientn(colors=anchors, limits=limits)
     plot = plot + grammar.scale_x_discrete(limits=spec.columns, labels=capitalised(spec.columns))
     plot = plot + grammar.scale_y_discrete(limits=spec.rows[::-1], labels=capitalised(spec.rows[::-1]))
-    return grammar.finish(plot, setup.style, setup.titles, setup.width, setup.height, legend=False)
+    return grammar.finish(plot, setup.style, setup.titles, setup.width, setup.height, legend=bool(spec.groups))
 
 
 def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: HeatmapSpec) -> Any:
@@ -268,7 +334,7 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: HeatmapSpec) -
     Returns:
         A matplotlib figure.
     """
-    from matplotlib.colors import LinearSegmentedColormap
+    from matplotlib.colors import LinearSegmentedColormap, ListedColormap
 
     from pweza.engines import pyplot
 
@@ -277,11 +343,18 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: HeatmapSpec) -
     grid = keyed.pivot(index="row_key", columns="column_key", values=spec.value).loc[spec.rows, spec.columns]  # noqa: PD010 - pivot, unlike pivot_table, rejects duplicate tiles
     anchors = palette.scale(spec.scale)
     limits = scale_limits(frame[spec.value], spec.scale, spec.centre)
-    tiles = tile_colours(pd.Series(grid.to_numpy().ravel()), anchors, limits)
+    fills = category_grid(keyed, spec)
+    if fills is None:
+        tiles = tile_colours(pd.Series(grid.to_numpy().ravel()), anchors, limits)
+        colour_map = LinearSegmentedColormap.from_list("pweza", anchors)
+        shown, low, high = grid.to_numpy(), limits[0], limits[1]
+    else:
+        tiles = pd.Series(np.array(spec.colours)[fills.ravel()])
+        colour_map = ListedColormap(list(spec.colours))
+        shown, low, high = fills, -0.5, len(spec.colours) - 0.5
     colours = text_colours(tiles, palette.ink, palette.background).to_numpy().reshape(grid.shape)
-    colour_map = LinearSegmentedColormap.from_list("pweza", anchors)
     with pyplot.styled_figure(setup.style, setup.width, setup.height, setup.panel) as (figure, axes):
-        axes.imshow(grid.to_numpy(), cmap=colour_map, vmin=limits[0], vmax=limits[1], aspect="auto")
+        axes.imshow(shown, cmap=colour_map, vmin=low, vmax=high, aspect="auto")
         if spec.decimals is not None:
             for row, column in np.ndindex(grid.shape):
                 text = f"{grid.to_numpy()[row, column]:.{spec.decimals}f}"
@@ -302,4 +375,25 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: HeatmapSpec) -
         axes.grid(which="minor", visible=True, color=palette.background, linewidth=2)
         axes.tick_params(which="minor", length=0)
         pyplot.apply_titles(axes, setup.titles, setup.style)
+        if spec.groups:
+            for colour, name in zip(spec.colours, capitalised(list(spec.names)), strict=True):
+                axes.scatter([], [], marker="s", s=40, color=colour, label=name)
+            pyplot.legend_below(axes, len(spec.names))
     return figure
+
+
+def category_grid(keyed: pd.DataFrame, spec: HeatmapSpec) -> np.ndarray | None:
+    """The category of every tile as an index into the category names, in the order of the rows and columns.
+
+    Args:
+        keyed: The data with ``column_key`` and ``row_key`` columns.
+        spec: What to draw.
+
+    Returns:
+        A grid of integer codes, or ``None`` when tiles follow a colour scale.
+    """
+    if not spec.groups:
+        return None
+    codes = keyed[spec.groups].astype(str).map({name: index for index, name in enumerate(spec.names)})
+    grid = keyed.assign(code=codes).pivot(index="row_key", columns="column_key", values="code")  # noqa: PD010 - rejects duplicate tiles
+    return grid.loc[spec.rows, spec.columns].to_numpy().astype(int)

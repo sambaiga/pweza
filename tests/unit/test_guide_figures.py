@@ -79,6 +79,7 @@ REFERENCED = (
     "preset-web",
     "folds-backtest",
     "heatmap-coverage",
+    "backtest-winners",
     "dumbbell-extremes",
     "bar-rescaled",
     "forest-effects",

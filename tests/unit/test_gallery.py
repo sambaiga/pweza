@@ -1,5 +1,8 @@
 """Tests of the documentation gallery: every chart is drawn on every engine from the synthetic data."""
 
+from pathlib import Path
+import re
+
 import _gallery
 import pytest
 
@@ -39,3 +42,14 @@ def test_a_figure_is_written_for_every_chart_and_engine(tmp_path):
         "gauge.svg",
     } <= set(written)
     assert all((tmp_path / "gallery" / name).stat().st_size > 2000 for name in written)
+
+
+def test_the_gallery_page_lists_every_chart_on_every_engine_and_is_generated_from_the_charts(tmp_path):
+    _gallery.write_gallery(tmp_path / "out" / "gallery")
+    written = {path.name for path in (tmp_path / "out" / "gallery").iterdir() if path.suffix == ".svg"}
+    _gallery.write_gallery_tabs(tmp_path)
+    listed = set(re.findall(r"gallery/([\w-]+\.svg)", (tmp_path / "_gallery_tabs.inc").read_text(encoding="utf-8")))
+    charts = {name for name in written if name.rsplit("-", 1)[-1].removesuffix(".svg") in _gallery.BACKENDS}
+    assert listed == charts
+    page = (Path(_gallery.__file__).parent / "gallery.rst").read_text(encoding="utf-8")
+    assert ".. include:: _gallery_tabs.inc" in page and "tab-set" not in page

@@ -137,3 +137,52 @@ def test_the_two_ends_of_a_signed_scale_differ_in_lightness_for_a_greyscale_prin
 
     ends = tile_samples(preset, scale)
     assert abs(lightness(ends[0]) - lightness(ends[-1])) >= GREYSCALE_GAP
+
+
+WINNERS = pd.DataFrame(
+    {
+        "score": ["a", "b", "a", "b"],
+        "feeder": ["x", "x", "y", "y"],
+        "p": [0.01, 0.40, 0.03, 0.20],
+        "winner": ["new", "neither", "old", "neither"],
+    }
+)
+WINNER_COLOURS = {"new": "#0369A1", "old": "#E26029", "neither": "#CED4DA"}
+
+
+def test_tiles_filled_by_category_take_the_colour_of_their_category_in_the_order_of_the_colours():
+    from pweza.charts.heatmap import category_fills
+
+    names, fills = category_fills(WINNERS, "winner", WINNER_COLOURS, pw.current_style().palette)
+    assert names == ("new", "old", "neither")
+    assert fills == ("#0369A1", "#E26029", "#CED4DA")
+
+
+def test_categories_without_colours_take_the_palette_categories_in_order_of_first_appearance():
+    from pweza.charts.heatmap import category_fills
+
+    palette = pw.current_style().palette
+    names, fills = category_fills(WINNERS, "winner", None, palette)
+    assert names == ("new", "neither", "old")
+    assert fills == tuple(palette.categories(3))
+
+
+def test_a_category_with_no_colour_is_refused_and_no_category_column_means_no_fills():
+    from pweza.charts.heatmap import category_fills
+
+    with pytest.raises(ValueError, match="no colour for"):
+        category_fills(WINNERS, "winner", {"new": "#000000"}, pw.current_style().palette)
+    assert category_fills(WINNERS, None, None, pw.current_style().palette) == ((), ())
+
+
+def test_the_matplotlib_tiles_show_the_category_grid_and_a_legend_names_the_categories():
+    figure = pw.heatmap(WINNERS, "score", "feeder", "p", fill_by="winner", colours=WINNER_COLOURS, backend="matplotlib")
+    axes = figure.axes[0]
+    assert axes.images[0].get_array().tolist() == [[0, 2], [1, 2]]
+    assert [text.get_text() for text in axes.get_legend().get_texts()] == ["New", "Old", "Neither"]
+    assert [text.get_text() for text in axes.texts] == ["0.01", "0.40", "0.03", "0.20"]
+
+
+def test_every_engine_draws_a_heatmap_filled_by_category(backend):
+    figure = pw.heatmap(WINNERS, "score", "feeder", "p", fill_by="winner", colours=WINNER_COLOURS, backend=backend)
+    assert figure is not None

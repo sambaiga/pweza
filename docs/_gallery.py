@@ -717,6 +717,38 @@ def diagrams() -> dict[str, object]:
     }
 
 
+ENGINE_TITLES = {"letsplot": "lets-plot", "plotnine": "plotnine", "matplotlib": "matplotlib"}
+
+
+def gallery_tabs(names: list[str]) -> str:
+    """The reStructuredText of the gallery tabs: one tab for each engine, listing every chart.
+
+    The page is generated from the charts that are drawn, so a chart added to the gallery appears on the page
+    without a line being written by hand.
+
+    Args:
+        names: The chart names, in the order they are shown.
+
+    Returns:
+        The text of a ``tab-set`` directive.
+    """
+    lines = [".. tab-set::", "   :class: pw-gallery", ""]
+    for backend in BACKENDS:
+        lines += [f"   .. tab-item:: {ENGINE_TITLES[backend]}", ""]
+        lines += [f"      .. image:: _static/gallery/{name}-{backend}.svg" for name in names]
+        lines.append("")
+    return "\n".join(lines)
+
+
+def write_gallery_tabs(source: Path) -> None:
+    """Write the include file of the gallery page, listing every chart on every engine.
+
+    Args:
+        source: The documentation source folder, where ``gallery.rst`` includes ``_gallery_tabs.inc`` from.
+    """
+    (source / "_gallery_tabs.inc").write_text(gallery_tabs(list(charts(BACKENDS[0]))), encoding="utf-8")
+
+
 def write_gallery(target: Path) -> None:
     """Write one SVG for each chart and engine, and one for each diagram.
 
