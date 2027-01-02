@@ -111,6 +111,20 @@ def fold_errors() -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["model", "nrmse"])
 
 
+def horizon_errors() -> pd.DataFrame:
+    """Absolute day-ahead error of a forecaster at four horizons, 60 days each, skewed and wider as the horizon grows.
+
+    Returns:
+        One row per day and horizon, with ``horizon`` and ``error`` in kW.
+    """
+    generator = np.random.default_rng(21)
+    scales = {"1 hour": 0.5, "6 hours": 0.9, "24 hours": 1.5, "48 hours": 2.1}
+    return pd.DataFrame(
+        [(horizon, error) for horizon, scale in scales.items() for error in generator.gamma(2.0, scale, 60)],
+        columns=["horizon", "error"],
+    )
+
+
 def load_by_day_type() -> pd.DataFrame:
     """Peak feeder load on weekdays and on weekends, for a density.
 
@@ -431,6 +445,17 @@ def charts(backend: str) -> dict[str, object]:
             backend=backend,
             size=GALLERY_SIZE,
         ),
+        "raincloud": pw.strip(
+            horizon_errors(),
+            "horizon",
+            "error",
+            clouds=True,
+            boxes=True,
+            ylabel="Absolute error (kW)",
+            xlabel="Horizon",
+            backend=backend,
+            size=GALLERY_SIZE,
+        ),
         "fan": pw.fan(
             forecast_day(),
             "hour",
@@ -744,6 +769,7 @@ CATALOGUE: dict[str, tuple[str, str]] = {
     "scatter-ellipse": ("Matrices and scatters", "charts/comparisons.html#a-covariance-ellipse-on-a-scatter"),
     "contour": ("Matrices and scatters", "charts/comparisons.html#a-surface-over-two-settings"),
     "strip": ("Distributions", "charts/distributions.html#strip"),
+    "raincloud": ("Distributions", "charts/distributions.html#raincloud"),
     "ridgeline": ("Distributions", "charts/distributions.html#ridgeline-across-levels"),
     "density": ("Distributions", "charts/distributions.html#density-on-two-kinds-of-day"),
     "histogram": ("Distributions", "charts/distributions.html#histogram"),
