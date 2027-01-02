@@ -6,10 +6,11 @@ import pytest
 pytestmark = pytest.mark.unit
 
 
-def test_the_page_draws_its_six_figures():
+def test_the_page_draws_its_seven_figures():
     assert set(figures.categorical_figures()) == {
         "categorical-strip",
         "categorical-swarm",
+        "categorical-letters",
         "categorical-dodged",
         "categorical-means",
         "categorical-points",
@@ -67,3 +68,16 @@ def test_the_wet_season_counts_the_swarm_prose_quotes():
     counts = wet.groupby("day").size().reindex(figures.DAYS, fill_value=0)
     assert counts["Fri"] == 17 and counts["Thu"] == 12 and counts["Sat"] == 0 and counts["Sun"] == 0
     assert figures.WEEKS == 20
+
+
+def test_the_letter_value_prose_is_what_the_half_hourly_load_gives():
+    from pweza.summaries import letter_values
+
+    load = figures.half_hourly_load()
+    assert load.groupby("day").size().eq(960).all()
+    boxes = letter_values(load, "day", "load")
+    assert boxes.groupby("day")["level"].max().eq(6).all()
+    medians = load.groupby("day")["load"].median()
+    assert medians["Fri"] == pytest.approx(1.5, abs=0.05) and medians["Sun"] == pytest.approx(0.9, abs=0.05)
+    last = boxes.sort_values("level").groupby("day").tail(1)
+    assert ((last["high"] - last["median"]) > (last["median"] - last["low"])).all()

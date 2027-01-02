@@ -251,3 +251,22 @@ def test_a_mean_interval_refuses_a_bad_level_a_few_resamples_and_an_empty_group(
         summaries.mean_interval(data, "day", "peak", resamples=10)
     with pytest.raises(ValueError, match="no values"):
         summaries.mean_interval(data, "day", "peak")
+
+
+def test_letter_values_nest_the_quartiles_inside_wider_tails_and_follow_the_sample_size():
+    data = pd.DataFrame({"day": ["Mon"] * 128 + ["Tue"] * 16, "peak": list(range(128)) + list(range(16))})
+    result = summaries.letter_values(data, "day", "peak")
+    mon = result[result["day"] == "Mon"]
+    assert mon["level"].tolist() == [1, 2, 3, 4] and result[result["day"] == "Tue"]["level"].tolist() == [1]
+    assert (mon["low"].diff().dropna() < 0).all() and (mon["high"].diff().dropna() > 0).all()
+    assert mon["low"].iloc[0] == pytest.approx(np.quantile(range(128), 0.25))
+    assert mon["median"].eq(63.5).all() and mon["count"].eq(128).all()
+
+
+def test_letter_values_can_be_given_a_number_of_levels_and_refuse_a_bad_one():
+    data = pd.DataFrame({"day": "Mon", "peak": range(64)})
+    assert len(summaries.letter_values(data, "day", "peak", levels=2)) == 2
+    with pytest.raises(ValueError, match="at least 1"):
+        summaries.letter_values(data, "day", "peak", levels=0)
+    with pytest.raises(ValueError, match="no values"):
+        summaries.letter_values(pd.DataFrame({"day": ["Mon"], "peak": [float("nan")]}), "day", "peak")

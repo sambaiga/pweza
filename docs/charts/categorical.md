@@ -5,7 +5,7 @@ A categorical variable names a group: the day of the week, the customer class, t
 | Question | Chart | Compare with seaborn |
 |---|---|---|
 | Where does each group sit, and how do its observations spread? | `pw.strip`, with `swarm=True` for dots that do not overlap | `stripplot`, `swarmplot` |
-| What is the shape of the values of each group? | `pw.strip(clouds=True, boxes=True)`, `pw.density`, `pw.ridgeline` | `violinplot`, `boxplot`, `boxenplot` |
+| What is the shape of the values of each group? | `pw.strip(clouds=True, boxes=True)`, `pw.strip(boxes="letters")` for a large sample, `pw.density`, `pw.ridgeline` | `violinplot`, `boxplot`, `boxenplot` |
 | How do the group means differ, with their uncertainty? | `pw.bar(lower=, upper=)` or `pw.intervals`, after `summaries.mean_interval` | `barplot`, `pointplot` |
 | How many observations of each group pass a limit? | `pw.bar` on counts | `countplot` |
 | Does a second category change the answer? | `by=` on `pw.strip`, `pw.bar`, `pw.line` and `pw.intervals` | `hue`, `dodge` |
@@ -61,6 +61,30 @@ pw.strip(
 ```
 
 In the wet season 17 of the 20 Friday peaks and 12 of the 20 Thursday peaks pass the limit, and none of the weekend peaks do. `swarm` works with `by`, `boxes` and `clouds`; with `clouds` the swarm sits to the right of the density.
+
+## A large sample: letter-value boxes
+
+A box of the quartiles says little about a large sample: it holds half the values and shows the tails only as a whisker and a scatter of points. Letter-value boxes nest further boxes into the tails, each holding half of what remains outside the one before, so the tails are shown as carefully as the centre. The number of boxes follows the size of the sample, `floor(log2(n)) - 3`, so a sample of 960 readings has six. `boxes="letters"` draws them, and `points=False` leaves the boxes and the observations beyond the last, which is how a large sample stays legible. Here the sample is the half-hourly load of the feeder, 960 readings for each day of the week.
+
+```python
+pw.strip(
+    load,
+    "day",
+    "load",
+    boxes="letters",
+    points=False,
+    xlabel="Day of the week",
+    ylabel="Half-hourly load (kW)",
+    size="two_thirds",
+)
+```
+
+```{image} ../_static/guide/categorical-letters.svg
+:alt: For each day of the week a stack of six nested blue boxes that narrow and pale from the quartiles into the tails, with a white dot at the median and grey points beyond the last box, the boxes higher and wider on Thursday and Friday and lowest on Sunday, and every stack longer above its median than below
+:class: pw-figure
+```
+
+The median half-hourly load is 1.5 kW on Friday and 0.9 kW on Sunday, and on every day the upper tail is longer than the lower, so the load is skewed to the right. `summaries.letter_values` returns the same boxes as a table, for a chart of your own, and `boxes="letters"` does not combine with `clouds`, which also show the shape.
 
 ## A second category
 

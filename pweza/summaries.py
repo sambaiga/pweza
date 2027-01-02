@@ -347,3 +347,46 @@ def mean_interval(
         labels = key if isinstance(key, tuple) else (key,)
         rows.append((*labels, float(values.mean()), float(low), float(high), int(values.size)))
     return pd.DataFrame(rows, columns=[*names, "mean", "low", "high", "count"])
+
+
+def letter_values(frame: pd.DataFrame, group: str, value: str, *, levels: int | None = None) -> pd.DataFrame:
+    """The letter values of each group: nested intervals that halve the tail at each level.
+
+    Level 1 is the box of the quartiles, holding half the values. Level 2 holds three quarters, between the eighths,
+    level 3 seven eighths, and so on, so that a large sample shows its tails as well as its centre. Each level needs
+    enough values to be estimated, so the number of levels defaults to ``floor(log2(n)) - 3``, at least 1
+    (Hofmann, Wickham and Kafadar, 2017, "Letter-value plots: boxplots for large data").
+
+    Args:
+        frame: One row for each observation.
+        group: Column naming the groups; the result keeps their order of first appearance.
+        value: Column of the values; ``NaN`` is dropped.
+        levels: The number of levels for every group, at least 1; derived from the size of each group when omitted.
+
+    Returns:
+        One row for each group and level with ``group``, ``level``, ``low``, ``high``, ``median`` and ``count``.
+
+    Raises:
+        ValueError: If ``levels`` is below 1 or a group has no values.
+
+    Examples:
+        >>> data = pd.DataFrame({"day": "Mon", "peak": range(1, 101)})
+        >>> letter_values(data, "day", "peak", levels=2)[["level", "low", "high"]].round(1).values.tolist()
+        [[1.0, 25.8, 75.2], [2.0, 13.4, 87.6]]
+    """
+    if levels is not None and levels < 1:
+        raise ValueError(f"levels must be at least 1, got {levels}")
+    rows = []
+    for key, part in frame.groupby(group, sort=False):
+        values = np.sort(part[value].dropna().to_numpy(dtype=float))
+        if values.size == 0:
+            raise ValueError(f"group {key!r} has no values")
+        depth = levels or max(1, int(np.floor(np.log2(values.size))) - 3)
+        tails = 0.5 ** (np.arange(1, depth + 1) + 1)
+        low, high = np.quantile(values, tails), np.quantile(values, 1 - tails)
+        median = float(np.median(values))
+        rows.extend(
+            (key, level + 1, float(a), float(b), median, int(values.size))
+            for level, (a, b) in enumerate(zip(low, high, strict=True))
+        )
+    return pd.DataFrame(rows, columns=[group, "level", "low", "high", "median", "count"])

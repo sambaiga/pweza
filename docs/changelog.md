@@ -28,6 +28,7 @@ All notable changes. The format follows [Keep a Changelog](https://keepachangelo
 
 ### Added
 
+- `boxes="letters"` and `points=False` on `pw.strip`: letter-value boxes nested into the tails of a large sample, and boxes without dots, with the observations beyond the last box; and `summaries.letter_values` for the same boxes as a table.
 - `swarm=True` on `pw.strip`: dots placed beside one another so that none overlaps another, deterministic, with `by`, `boxes` and `clouds` (`pweza.charts.swarm.swarm_offsets`).
 - A pointplot example on the Categorical data page: `pw.line` with `by`, `lower` and `upper` over ordered categories draws means joined across them with a band, so no new function is needed.
 - `by=` on `pw.strip`: a second category dodged side by side within each category, in its own colour with a legend, with dots, means or boxes, on all three engines. Not with `clouds`.
