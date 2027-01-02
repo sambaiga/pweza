@@ -28,6 +28,7 @@ LABEL_OFFSET = 0.06  # distance of an arrow's label from the line, inches
 SIDE_LABEL_OFFSET = 0.08
 CHIP_RADIUS = 0.09
 SUBTITLE_DROP = 0.17  # distance from a title's baseline to its subtitle, inches
+ARROW_WEIGHT = 0.8  # line width of an arrow, points
 ARROW_HEAD = 7
 ICON_COLUMN = 0.38  # width kept free on the left of a wide block for its icon, inches
 ICON_STRIP = 0.45  # height kept free at the top of a narrow block for its icon, inches
@@ -167,8 +168,9 @@ def draw_arrow(
     fontsize: float | None = None,
     scale: float = 1.0,
     role: str | None = None,
+    weight: float = ARROW_WEIGHT,
 ) -> None:
-    """A thin arrow through the points with straight segments and its head on the last one.
+    """An arrow through the points with straight segments and its head on the last one.
 
     Args:
         axes: The canvas axes.
@@ -178,26 +180,30 @@ def draw_arrow(
         fontsize: Font size of the label; the style's base size less three by default.
         scale: Axes units in one inch.
         role: Colour role of the arrow; muted grey by default.
+        weight: Line width in points; the head grows with it, so a heavy arrow shows a large quantity.
 
     Raises:
-        ValueError: If fewer than two points are given, or a segment is neither horizontal nor vertical.
+        ValueError: If fewer than two points are given, a segment is neither horizontal nor vertical, or
+            ``weight`` is not positive.
     """
     if len(points) < 2:
         raise ValueError("an arrow needs at least two points")
+    if weight <= 0:
+        raise ValueError(f"an arrow needs a positive weight, got {weight}")
     for (x0, y0), (x1, y1) in pairwise(points):
         if x0 != x1 and y0 != y1:
             raise ValueError(f"the segment {(x0, y0)} to {(x1, y1)} is neither horizontal nor vertical")
     colour = style.palette.grey_dark if role is None else role_colour(style, role)
     for start, end in pairwise(points[:-1]):
-        axes.plot([start[0], end[0]], [start[1], end[1]], color=colour, lw=0.8, zorder=1, solid_capstyle="butt")
+        axes.plot([start[0], end[0]], [start[1], end[1]], color=colour, lw=weight, zorder=1, solid_capstyle="butt")
     axes.add_patch(
         FancyArrowPatch(
             points[-2],
             points[-1],
             arrowstyle="-|>",
-            mutation_scale=ARROW_HEAD,
+            mutation_scale=ARROW_HEAD * max(1.0, weight / ARROW_WEIGHT) ** 0.5,
             color=colour,
-            linewidth=0.8,
+            linewidth=weight,
             zorder=1,
             shrinkA=0,
             shrinkB=0,

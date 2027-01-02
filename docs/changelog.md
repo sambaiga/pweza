@@ -28,6 +28,7 @@ All notable changes. The format follows [Keep a Changelog](https://keepachangelo
 
 ### Added
 
+- `Canvas.arrow` and `draw_arrow` take `weight`, the line width in points, and `Canvas.arrow` takes `role`, so an arrow can show a quantity by its length and weight, as in the net injection of a house.
 - `pw.checklist` and `checklist_layout`: rows of items with a tick when each holds and a muted cross when it does not, for the options that apply to a situation.
 - `from_background` on `pw.heatmap`: the sequential scale starts at the background colour, so a zero tile is blank and a sparse matrix reads as sparse. It is refused with another scale or with `fill_by`.
 - `others` and `colours` on `pw.dumbbell`: up to four conditions on a row, drawn as dots in the grey, subject, highlight and ink roles (or the given colours), with the line from the smallest to the largest value of the row.

@@ -7,6 +7,9 @@ from pweza.diagrams import Bar, Lane, Milestone, Station
 
 LOADING_PERCENT = 82.0
 LOADING_LIMIT = 100.0
+NET_EXPORT = 1.8  # simulated export of the solar panels, in inches of arrow
+NET_LOW_DEMAND = 0.4
+NET_HIGH_DEMAND = 1.5
 
 
 def planning_diagrams() -> dict[str, object]:
@@ -110,7 +113,23 @@ def drawing_diagrams() -> dict[str, object]:
     axes.set_xlim(0, 8)
     axes.set_ylim(0, 3)
     pw.flow(["Data", "Model"], width=3.0, axes=axes, origin=(4.5, 0.5))
+    flows = pw.canvas(6.3, 3.0)
+    flows.header("Net injection of one house", "Simulated flows; the length and weight of an arrow show its size")
+    for left, demand in ((0.2, NET_LOW_DEMAND), (3.3, NET_HIGH_DEMAND)):
+        net = NET_EXPORT - demand
+        flows.badge((left + 1.2, 0.45), "house-fill")
+        flows.arrow(
+            [(left + 0.5, 0.45), (left + 0.5, 0.45 + NET_EXPORT)], label="PV export", role="highlight", weight=2.0
+        )
+        flows.arrow([(left + 2.5, 0.45 + demand), (left + 2.5, 0.45)], label="Local demand", role="subject", weight=2.0)
+        flows.arrow(
+            [(left + 1.2, 0.8), (left + 1.2, 0.8 + net)],
+            label="Net injection",
+            role="muted",
+            weight=1.5 + 4.5 * net / NET_EXPORT,
+        )
     return {
+        "diagram-net-injection": flows.figure,
         "diagram-canvas": sheet.figure,
         "diagram-sheet": small.figure,
         "diagram-pipeline": pw.flow(
