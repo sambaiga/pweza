@@ -134,6 +134,38 @@ def head_scores() -> pd.DataFrame:
     return frame.assign(lower=frame["cwe"] - frame["spread"], upper=frame["cwe"] + frame["spread"])
 
 
+def contrast_days() -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Two simulated days of one forecaster: one the outer band contains, one a passing cloud takes out of it.
+
+    Both days share the median and the bands of ``forecast_day``. On the calm day the observed load scatters inside
+    the outer band. On the disturbed day the load falls below the band while the cloud passes, between 11 and 15 h.
+
+    Returns:
+        The calm day and the disturbed day, each with the columns of ``forecast_day``.
+    """
+    calm = forecast_day()
+    generator = np.random.default_rng(7)
+    width = calm["upper_10"] - calm["median"]
+    calm["observed"] = calm["median"] + generator.uniform(-0.8, 0.8, len(calm)) * width
+    disturbed = calm.copy()
+    cloud = (disturbed["hour"] > 11) & (disturbed["hour"] < 15)
+    disturbed.loc[cloud, "observed"] = disturbed.loc[cloud, "lower_10"] - generator.uniform(2, 6, cloud.sum())
+    return calm, disturbed
+
+
+def share_inside(day: pd.DataFrame) -> float:
+    """Share of the observed values that lie inside the outermost band of a forecast day.
+
+    Args:
+        day: A frame with ``observed``, ``lower_10`` and ``upper_10``.
+
+    Returns:
+        The share, between 0 and 1.
+    """
+    inside = (day["observed"] >= day["lower_10"]) & (day["observed"] <= day["upper_10"])
+    return float(inside.mean())
+
+
 def forecast_figures() -> dict[str, object]:
     """The figures of the forecast examples page.
 
@@ -148,7 +180,37 @@ def forecast_figures() -> dict[str, object]:
             "change": [-0.51, 0.0, 0.05, 2.10],
         }
     )
+    calm, disturbed = contrast_days()
+    shared = pw.shared_limits(
+        *(frame[["lower_10", "upper_10", "observed"]].to_numpy().ravel() for frame in (calm, disturbed))
+    )
     return {
+        "forecast-calm-day": pw.fan(
+            calm,
+            "hour",
+            "median",
+            bands=bands,
+            observed="observed",
+            ticks=range(0, 25, 6),
+            limits=shared,
+            xlabel="Hour of the day",
+            ylabel="Net load, kW",
+            size="half",
+        ),
+        "forecast-disturbed-day": pw.fan(
+            disturbed,
+            "hour",
+            "median",
+            bands=bands,
+            observed="observed",
+            spans=[(11.0, 15.0)],
+            notes=[(11.3, 52.0, "Passing cloud")],
+            ticks=range(0, 25, 6),
+            limits=shared,
+            xlabel="Hour of the day",
+            ylabel="Net load, kW",
+            size="half",
+        ),
         "forecast-window": pw.fan(
             day,
             "hour",
