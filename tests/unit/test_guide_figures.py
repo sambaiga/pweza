@@ -83,6 +83,7 @@ REFERENCED = (
     "categorical-strip",
     "categorical-dodged",
     "categorical-means",
+    "categorical-points",
     "categorical-counts",
     "diagram-lanes",
     "diagram-timeline",

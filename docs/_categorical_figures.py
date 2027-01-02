@@ -44,7 +44,7 @@ def days_above_limit(peaks: pd.DataFrame) -> pd.DataFrame:
 
 
 def categorical_figures() -> dict[str, object]:
-    """The four figures of the categorical data page.
+    """The five figures of the categorical data page.
 
     Returns:
         Figure name to figure.
@@ -78,6 +78,19 @@ def categorical_figures() -> dict[str, object]:
             reference=LIMIT_KW,
             xlabel="Day of the week",
             ylabel="Mean daily peak (kW)",
+            size="two_thirds",
+        ),
+        "categorical-points": pw.line(
+            means,
+            "day",
+            "mean",
+            by="season",
+            lower="low",
+            upper="high",
+            markers=True,
+            uniform=True,
+            ylabel="Mean daily peak (kW)",
+            xlabel="Day of the week",
             size="two_thirds",
         ),
         "categorical-counts": pw.bar(

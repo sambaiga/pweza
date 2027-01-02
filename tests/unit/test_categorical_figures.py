@@ -6,11 +6,12 @@ import pytest
 pytestmark = pytest.mark.unit
 
 
-def test_the_page_draws_its_three_figures():
+def test_the_page_draws_its_five_figures():
     assert set(figures.categorical_figures()) == {
         "categorical-strip",
         "categorical-dodged",
         "categorical-means",
+        "categorical-points",
         "categorical-counts",
     }
 
@@ -46,3 +47,14 @@ def test_the_wet_season_spreads_more_than_the_dry_season_on_every_day():
     spread = peaks.groupby(["season", "day"])["peak"].std().unstack(0)
     assert spread["Wet"].mean() == pytest.approx(0.8, abs=0.1) and spread["Dry"].mean() == pytest.approx(0.5, abs=0.1)
     assert (spread["Wet"] > spread["Dry"]).sum() >= 5
+
+
+def test_the_weekend_fall_is_the_same_in_both_seasons_within_half_a_kilowatt():
+    from pweza.summaries import mean_interval
+
+    means = mean_interval(figures.daily_peaks(), ["day", "season"], "peak").pivot(index="day", columns="season")["mean"]
+    fall = means.loc["Fri"] - means.loc["Sun"]
+    assert abs(fall["Wet"] - fall["Dry"]) < 0.5
+    assert (
+        means.loc[["Mon", "Tue", "Wed", "Thu", "Fri"]].max() - means.loc[["Mon", "Tue", "Wed", "Thu", "Fri"]].min()
+    ).max() < 1.0
