@@ -114,3 +114,9 @@ def test_the_linear_errors_are_symmetric_and_the_boosting_errors_are_skewed_to_l
     assert abs(linear.skew()) < 0.3
     assert boosting.skew() > 0.8
     assert boosting.mean() == pytest.approx(0.0, abs=0.25)
+
+
+def test_the_bracket_scores_are_lowest_for_the_neural_model_and_inside_their_range():
+    scores = _forecast_figures.bracket_scores()
+    assert scores.loc[scores["nrmse"].idxmin(), "model"] == "Neural"
+    assert (scores["lower"] < scores["nrmse"]).all() and (scores["nrmse"] < scores["upper"]).all()
