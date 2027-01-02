@@ -8,10 +8,11 @@ import warnings
 import pandas as pd
 
 from pweza.engines.grammar import Titles
+from pweza.errors import UnsupportedFeatureError
 from pweza.frames import check_columns
 from pweza.labels import AXIS_SHARE, capital, title_fits
 from pweza.palette import Palette
-from pweza.settings import resolve
+from pweza.settings import current_latex, resolve
 from pweza.sizes import Panel, panel, type_scale
 from pweza.style import Style
 
@@ -51,6 +52,22 @@ def column_title(name: str) -> str:
         'Net load'
     """
     return str(capital(name.replace("_", " ")))
+
+
+def check_latex(backend: str) -> None:
+    """Refuse LaTeX text on an engine that cannot set it.
+
+    Args:
+        backend: The engine of the chart.
+
+    Raises:
+        UnsupportedFeatureError: If ``use(latex=True)`` is in force and the engine is lets-plot or plotnine.
+    """
+    if current_latex() and backend != "matplotlib":
+        raise UnsupportedFeatureError(
+            f"LaTeX text is set by matplotlib only, not by {backend}; draw with backend='matplotlib' "
+            "or turn it off with use(latex=False). lets-plot does render $...$ math in a label."
+        )
 
 
 def prepare(
@@ -107,6 +124,7 @@ def prepare(
     """
     check_columns(frame, columns)
     resolved_style, chosen_backend = resolve(style, backend)
+    check_latex(chosen_backend)
     chosen_style = resolved_style.scaled(type_scale(size) if isinstance(size, str) else 1.0)
     shape = panel(
         size,

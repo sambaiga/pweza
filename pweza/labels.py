@@ -1,6 +1,7 @@
 """Text of a figure: every label starts with a capital letter, except names whose case is deliberate."""
 
 from collections.abc import Sequence
+import re
 
 
 def capital(value: object) -> object:
@@ -67,6 +68,49 @@ def crowded(labels: Sequence[str], length: float, points: float) -> bool:
         return False
     widest = max(len(str(label)) for label in labels) * points * CHARACTER_WIDTH / 72
     return widest > length * AXIS_SHARE / len(labels)
+
+
+MATH = re.compile(r"(\$[^$]+\$)")
+TEX_ESCAPES = str.maketrans(
+    {
+        "\\": r"\textbackslash{}",
+        "&": r"\&",
+        "%": r"\%",
+        "$": r"\$",
+        "#": r"\#",
+        "_": r"\_",
+        "{": r"\{",
+        "}": r"\}",
+        "~": r"\textasciitilde{}",
+        "^": r"\textasciicircum{}",
+        "\u2014": "---",
+        "\u2013": "--",
+        "\u2212": "$-$",
+        "\u00d7": r"$\times$",
+        "\u2248": r"$\approx$",
+        "\u2265": r"$\geq$",
+        "\u2264": r"$\leq$",
+    }
+)
+
+
+def tex_safe(text: str) -> str:
+    r"""Escape text that came from data so that LaTeX prints it as written.
+
+    Math between a pair of dollar signs is taken to be the author's and kept; the text round it is escaped.
+
+    Args:
+        text: The text.
+
+    Returns:
+        The text with ``_``, ``%``, ``&``, ``#``, braces and the like escaped.
+
+    Examples:
+        >>> tex_safe("net_load 50% of peak"), tex_safe("$\\hat{y}$ of net_load")
+        ('net\\_load 50\\% of peak', '$\\hat{y}$ of net\\_load')
+    """
+    parts = MATH.split(text)
+    return "".join(part if position % 2 else part.translate(TEX_ESCAPES) for position, part in enumerate(parts))
 
 
 def hyphenated(text: str) -> bool:

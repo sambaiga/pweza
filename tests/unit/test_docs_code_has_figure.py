@@ -17,6 +17,7 @@ SETUP = {
     ("guide/tables.md", "import pweza as pw"): "the first tables are the raw HTML below",
     ("guide/style.md", 'pw.use("pweza")  # a preset'): "a setting, not a figure",
     ("guide/utilities.md", "import pweza as pw"): "values, not a figure",
+    ("guide/latex.md", 'pw.save(figure, "net-load.pdf")'): "saves the figure drawn above it",
     (
         "getting-started/quickstart.md",
         'pw.line(frame, "hour", "load", backend="matplotlib")  # one chart',

@@ -69,3 +69,20 @@ def test_using_without_arguments_changes_nothing():
 def test_a_style_object_can_be_used_directly():
     pw.use(pw.preset("ocean").modified(grid=True))
     assert pw.current_style().grid is True
+
+
+def test_latex_is_off_by_default_and_use_using_and_reset_change_it():
+    from pweza.settings import current_latex
+
+    assert current_latex() is False
+    pw.use(latex=True)
+    assert current_latex() is True
+    pw.use(backend="matplotlib")
+    assert current_latex() is True
+    with pw.using(latex=False):
+        assert current_latex() is False
+    assert current_latex() is True
+    with pw.using(backend="plotnine"):
+        assert current_latex() is True
+    pw.reset()
+    assert current_latex() is False
