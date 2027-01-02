@@ -69,7 +69,7 @@ def test_spans_notes_and_references_draw_on_every_engine(backend, tmp_path):
             spans=[(8, 12)],
             notes=[(13, 2.8, "Peak")],
             reference=2.0,
-            ticks="hours",
+            xticks="hours",
             backend=backend,
         ),
         pw.fan(
@@ -95,7 +95,7 @@ def test_the_hours_shortcut_gives_the_ticks_of_one_day_and_refuses_other_words()
     assert resolve_ticks(range(0, 3)) == (0.0, 1.0, 2.0) and resolve_ticks(None) is None
     with pytest.raises(ValueError, match="'hours' or a sequence"):
         resolve_ticks("days")
-    figure = pw.line(day(), "hour", "load", ticks="hours", backend="matplotlib")
+    figure = pw.line(day(), "hour", "load", xticks="hours", backend="matplotlib")
     assert list(figure.axes[0].get_xticks()) == [0, 6, 12, 18, 24]
 
 

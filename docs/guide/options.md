@@ -18,7 +18,8 @@ Every chart takes a frame, the names of its columns and the shared options of th
 
 | Option | Charts | What it does |
 |---|---|---|
-| `ticks` | `pw.acf`, `pw.fan`, `pw.line` | tick positions on the horizontal axis, or `"hours"` for a day |
+| `xticks` | `pw.acf`, `pw.fan`, `pw.line` | tick positions on the horizontal axis, or `"hours"` for a day |
+| `yticks` | `pw.acf`, `pw.fan`, `pw.line` | tick positions on the vertical axis; the axis widens to hold them |
 | `limits` | `pw.fan`, `pw.line` | the limits of the vertical axis, to share them between charts |
 | `log` | `pw.line`, `pw.value_curves` | a logarithmic axis |
 | `from_zero`, `unit_interval` | `pw.line` | an axis that starts at zero, or is fixed to 0 to 1 |

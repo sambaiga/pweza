@@ -7,6 +7,7 @@ All notable changes. The format follows [Keep a Changelog](https://keepachangelo
 
 ### Changed
 
+- `ticks=` is now `xticks=` on `pw.line`, `pw.fan` and `pw.acf`, and the three charts take `yticks=` for the vertical axis, which widens to hold its ticks. A guide page, Axes and ticks, shows every way of setting an axis, with a figure beside each call.
 - `pw.line(label_ends=True)` on a text horizontal axis raises `UnsupportedFeatureError` with a way out (`legend=True`), where it had failed with a `TypeError`.
 - `pw.chain` with ring stations, a lead word and a glyph: the word no longer sits over the glyph on the arrow. `Canvas.gradient` takes `zorder`, so a gradient can be drawn on a card.
 - The diagrams section has a page for plans, schedules and measures (`pw.lanes`, `pw.timeline`, `pw.nested`, `pw.gauge`, `pw.chain`), and the diagram guide a card built from the canvas helpers.
@@ -83,7 +84,7 @@ All notable changes. The format follows [Keep a Changelog](https://keepachangelo
 - The shared diagnostics of the experiment repositories as general charts: `pw.forest` (estimates with intervals, a printed column, the two sides of the reference and an optional noise bar), `pw.reliability`, `pw.folds` (the windows of every fold on a time axis) and `pw.coverage_width`. Their data work is in `pweza.summaries`: `extremes`, `rescale` and `with_mean`, each tested against the loops they replace.
 - The documentation follows the order of the twiga documentation: Get started (with Key concepts), Guide, Charts (by the question a chart answers), Examples (a forecast study, backtest diagnostics and defence slides) and Reference. The gallery shows the fan, ridgeline, forest, reliability and folds on every engine.
 - `pw.ridgeline`: one density ridge for each group, ordered by median with a dashed median line, an optional `band=` for the region that matters and a column printing the share of each group inside it.
-- `spans=` and `notes=` on `pw.line` and `pw.fan` shade a window of the horizontal axis in a pale wash of the highlight colour and write halo text at data positions; `reference=` draws dotted levels and is also on `pw.bar` and `pw.strip`. `ticks="hours"` gives the ticks of one day.
+- `spans=` and `notes=` on `pw.line` and `pw.fan` shade a window of the horizontal axis in a pale wash of the highlight colour and write halo text at data positions; `reference=` draws dotted levels and is also on `pw.bar` and `pw.strip`. `xticks="hours"` gives the ticks of one day.
 - A validated dark palette and the `night` preset (`pw.NIGHT`, `pw.preset("night")`): subject and highlight re-stepped into the dark lightness band, a danger colour apart from every category, pale ink, and washes for bands and fills. `Palette.wash` mixes towards the background, `Palette.dark` says whether it is dark, `Palette.readable` lightens text on a dark surface, and `colour.lighten_to_contrast` is the counterpart of `darken_to_contrast`.
 - `pw.significance`: a matrix of pairwise tests where a tile is blue when the row method is significantly better, orange when significantly worse and light grey when the pair cannot be told apart, with the adjusted p-value printed on it; the diagonal is empty.
 - `lower=` and `upper=` on `pw.bar` for error bars, drawn in ink on every bar of a group.
@@ -91,7 +92,7 @@ All notable changes. The format follows [Keep a Changelog](https://keepachangelo
 - `pw.density`: a filled density curve for each group with a dashed median line and the group named on its curve, and the numpy kernel density in `pweza.densities`.
 - `uniform=` and `markers=` on `pw.line`, for many lines that carry one meaning and for lines of a few points; `Grammar.end_label` takes `align` (left, centre or right).
 - A guide page of forecast figures (`docs/guide/forecast-figures.md`): the fan, the spread width, a density on two kinds of day, methods against a reference, learned quantile levels and a value for each slot.
-- `ticks=` on `pw.line` for the horizontal axis (`range(0, 25, 6)` for the hours of a day), and whole-number ticks by default for whole-number data. `integer_ticks` and `horizontal_ticks` in `pweza.axes`.
+- `xticks=` on `pw.line` for the horizontal axis (`range(0, 25, 6)` for the hours of a day), and whole-number ticks by default for whole-number data. `integer_ticks` and `horizontal_ticks` in `pweza.axes`.
 - `pw.change_bars` leaves the axis out by default and names the reference above the zero line (`axis=True` draws the axis), keeps room only on the side that has a bar, and prints whole percent from 1% up.
 - Presets are named `ocean` (default), `pweza` and `journal`; the constants are `OCEAN`, `OCEAN_STYLE` and `JOURNAL_STYLE`.
 - `pw.change_bars`: one horizontal bar for each model from zero (the reference) for its change, best first, the subject in the subject colour, a worse-than-reference bar in the highlight colour, and the value printed at the bar end with a true minus sign.

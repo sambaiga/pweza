@@ -15,7 +15,7 @@ pw.fan(
     "hour",
     "median",
     bands=bands,
-    ticks="hours",
+    xticks="hours",
     xlabel="Hour of the day",
     ylabel="Net load, kW",
     size="slide",

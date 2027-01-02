@@ -109,7 +109,7 @@ pw.line(
     upper="high",
     step="pre",
     notes=[(0.08, 44.0, "Mean gap 3.0 kW")],
-    ticks=[0, 0.25, 0.5, 0.75, 1],
+    xticks=[0, 0.25, 0.5, 0.75, 1],
     xlabel="Probability",
     ylabel="Net load, kW",
     size="half",

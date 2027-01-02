@@ -235,7 +235,7 @@ def slide_figures() -> dict[str, object]:
             "hour",
             "median",
             bands=[("lower_10", "upper_10"), ("lower_25", "upper_25"), ("lower_40", "upper_40")],
-            ticks="hours",
+            xticks="hours",
             xlabel="Hour of the day",
             ylabel="Net load, kW",
             size="slide",

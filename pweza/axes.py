@@ -249,6 +249,30 @@ def horizontal_ticks(values: Any) -> tuple[float, ...]:
 HOURS_OF_DAY = (0.0, 6.0, 12.0, 18.0, 24.0)  # the ticks of an axis that shows one day
 
 
+def with_ticks(limits: AxisLimits, ticks: Any) -> AxisLimits:
+    """The limits with the ticks that were asked for, widened so that every tick lies on the axis.
+
+    Args:
+        limits: Limits and ticks chosen from the data.
+        ticks: ``None`` to keep the ticks, or the positions wanted.
+
+    Returns:
+        The limits unchanged for ``None``; otherwise the same or wider limits and the positions as the ticks.
+
+    Examples:
+        >>> with_ticks(AxisLimits(0.0, 60.0, (0.0, 20.0, 40.0, 60.0)), [0, 25, 50, 75])
+        AxisLimits(bottom=0.0, top=75.0, ticks=(0.0, 25.0, 50.0, 75.0))
+        >>> with_ticks(AxisLimits(0.0, 1.0, (0.0, 1.0)), None)
+        AxisLimits(bottom=0.0, top=1.0, ticks=(0.0, 1.0))
+    """
+    if ticks is None:
+        return limits
+    positions = tuple(float(tick) for tick in ticks)
+    if not positions:
+        raise ValueError("yticks needs at least one position")
+    return AxisLimits(min(limits.bottom, min(positions)), max(limits.top, max(positions)), positions)
+
+
 def resolve_ticks(ticks: Any) -> tuple[float, ...] | None:
     """The tick positions a chart was asked for: a sequence as it is, ``"hours"`` for the ticks of one day.
 

@@ -157,7 +157,7 @@ def test_integer_data_gets_whole_number_ticks_and_the_caller_can_set_ticks():
     figure = pw.line(slots, "slot", "ratio", by="head", backend="matplotlib")
     assert list(figure.axes[0].get_xticks()) == [float(tick) for tick in range(1, 10)]
     hours = pd.DataFrame({"hour": range(25), "load": np.arange(25.0)})
-    chosen = pw.line(hours, "hour", "load", ticks=range(0, 25, 6), backend="matplotlib")
+    chosen = pw.line(hours, "hour", "load", xticks=range(0, 25, 6), backend="matplotlib")
     assert list(chosen.axes[0].get_xticks()) == [0, 6, 12, 18, 24]
 
 

@@ -7,7 +7,7 @@ from typing import Any
 
 import pandas as pd
 
-from pweza.axes import AxisLimits, horizontal_ticks, log_limits, nice_limits, resolve_ticks, tick_text
+from pweza.axes import AxisLimits, horizontal_ticks, log_limits, nice_limits, resolve_ticks, tick_text, with_ticks
 from pweza.charts.annotations import (
     Annotations,
     annotations,
@@ -94,7 +94,8 @@ def line(
     from_zero: bool = False,
     unit_interval: bool = False,
     label_ends: bool = False,
-    ticks: Sequence[float] | str | None = None,
+    xticks: Sequence[float] | str | None = None,
+    yticks: Sequence[float] | None = None,
     limits: AxisLimits | None = None,
     uniform: bool = False,
     markers: bool = False,
@@ -129,23 +130,21 @@ def line(
         dashed: Values of ``by`` drawn dashed, for a second series of the subject's colour.
         points: Values of ``by`` drawn as small hollow markers, for observations.
         reference: Height or heights of dotted reference lines, such as a nominal level or zero.
-        spans: Horizontal ranges to shade behind the data, each ``(start, end)``, for a window or a regime such as the
-            hours of a peak.
+        spans: Horizontal ranges to shade behind the data, each ``(start, end)``, for a window or regime such as a peak.
         notes: Text written on the plot in ink with a halo, each ``(x, y, text)`` at data positions.
         rules: Dotted vertical lines, each ``(x, label)`` with the label at the top, for a choice or a change.
         from_zero: Start the vertical axis at 0, for an error or a width.
         unit_interval: Fix the vertical axis to 0 to 1, for a rate.
         label_ends: Name each line at its last point, in ink that reads on the background with a white halo, and leave
             room for the names on the right. Needs ``by``.
-        ticks: Horizontal tick positions, for example ``range(0, 25, 6)``, or ``"hours"`` for the
-            ticks of one day at 0, 6, 12, 18 and 24. Whole-number data gets
-            whole-number ticks by default.
+        xticks: Horizontal tick positions, such as ``range(0, 25, 6)``, or ``"hours"`` for 0, 6, 12, 18 and 24;
+            whole-number data gets whole-number ticks by default.
+        yticks: Vertical tick positions; the axis widens to hold them. Round ticks from the data when omitted.
         limits: Limits and ticks of the vertical axis from :func:`pweza.shared_limits`, so that several figures share
             one scale; computed from the data when omitted.
         uniform: Draw every series at the same light weight, with no subject, for many lines that carry one meaning,
             such as the quantile levels of a day.
-        markers: Put a small hollow marker of the line's colour at every point, for a line of a few points such as
-            one value for each quantile slot.
+        markers: Put a small hollow marker of the line's colour at every point, for a few points such as quantile slots.
         step: Draw a staircase, for a distribution function: ``"post"`` holds each value forward to the next position,
             ``"pre"`` holds it back from its own. A band follows the steps. Not with ``markers`` or ``points``.
         log: Draw the vertical axis on a logarithmic scale with a tick at every power of ten, for a quantity that
@@ -200,6 +199,7 @@ def line(
     chosen = list(colours) if colours else list(setup.style.palette.categories(max(len(names), 1)))
     marks = annotations(spans, reference, notes, rules)
     limits = limits or value_limits(frame, (vertical, lower, upper), marks, (log, from_zero, unit_interval))
+    limits = with_ticks(limits, yticks)
     plan = (
         plan_end_labels(setup, frame, horizontal, vertical, str(by), names, chosen, limits)
         if label_ends and by
@@ -220,7 +220,7 @@ def line(
         plan.labels if plan else (),
         plan.right if plan else None,
         bool(by) and legend,
-        axis_ticks(ticks, plan, frame[horizontal]),
+        axis_ticks(xticks, plan, frame[horizontal]),
         uniform,
         markers,
         log,

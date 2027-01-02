@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from _alt import alt_for, alt_texts
+from _axis_figures import axis_figures
 from _backtest_figures import backtest_figures, slide_figures
 from _calibration_figures import calibration_figures as onset_calibration_figures
 from _categorical_figures import categorical_figures
@@ -512,6 +513,7 @@ def write_guide_figures(target: Path) -> None:
         planning_diagrams,
         drawing_diagrams,
         categorical_figures,
+        axis_figures,
         palette_figures,
         preset_figures,
     )

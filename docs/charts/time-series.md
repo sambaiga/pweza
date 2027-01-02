@@ -2,7 +2,7 @@
 
 Two charts draw a quantity over time: `pw.line` for one or several series, and `pw.fan` for a probabilistic forecast
 whose spread is the message. Both take `spans=` to shade a window, `notes=` to write text on the figure and
-`reference=` to draw a dotted level, and both read `ticks="hours"` as the ticks of one day.
+`reference=` to draw a dotted level, and both read `xticks="hours"` as the ticks of one day.
 
 ## The line chart
 
@@ -109,7 +109,7 @@ pw.fan(
     observed="observed",
     widths_at=[3.0, 13.0],
     unit="kW",
-    ticks="hours",
+    xticks="hours",
     xlabel="Hour of the day",
     ylabel="Net load, kW",
 )
@@ -138,7 +138,7 @@ pw.fan(
     spans=[(17.0, 23.0)],
     notes=[(17.3, 58.0, "Evening peak")],
     reference=0.0,
-    ticks="hours",
+    xticks="hours",
     xlabel="Hour of the day",
     ylabel="Net load, kW",
     size="half",
@@ -173,7 +173,7 @@ pw.acf(
     band=1.96 / np.sqrt(len(load)),
     window=(0, 24),
     retained=(24, 48, 72, 96),
-    ticks=range(0, 169, 24),
+    xticks=range(0, 169, 24),
     xlabel="Lag, hours",
 )
 ```
