@@ -320,4 +320,3 @@ pw.checklist(
 :alt: A checklist titled options for a thermal violation with muted crosses beside Volt-Watt and Volt-VAr and blue ticks beside storage and no action
 :class: pw-figure
 ```
-
