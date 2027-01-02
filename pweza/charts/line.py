@@ -168,8 +168,8 @@ def line(
     Raises:
         MissingColumnError: If a named column is not in the frame.
         UnsupportedFeatureError: If only one of ``lower`` and ``upper`` is given, a name is not a value of ``by``,
-            ``label_ends`` lacks ``by`` or has ``log``, ``step`` has ``markers`` or ``points``, or ``log`` has
-            ``from_zero`` or ``unit_interval``.
+            ``label_ends`` lacks ``by`` or has ``log`` or a text axis, ``step`` has ``markers`` or ``points``, or
+            ``log`` has ``from_zero`` or ``unit_interval``.
         UnknownChoiceError: If ``step`` is not ``"post"`` or ``"pre"``, or the size, style or engine is not valid.
         ValueError: If ``log`` is set and a value is not above zero.
     """

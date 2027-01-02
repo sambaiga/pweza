@@ -174,3 +174,11 @@ def test_labels_that_are_close_do_not_overlap_on_the_page(series):
     figure.canvas.draw()
     boxes = sorted((text.get_window_extent() for text in figure.axes[0].texts), key=lambda box: box.y0)
     assert all(lower.y1 <= upper.y0 + 1 for lower, upper in pairwise(boxes))
+
+
+def test_end_labels_on_a_text_horizontal_axis_are_refused_with_a_way_out():
+    frame = pd.DataFrame(
+        {"day": ["Mon", "Tue"] * 2, "mean": [1.0, 2.0, 2.0, 3.0], "season": ["Dry", "Dry", "Wet", "Wet"]}
+    )
+    with pytest.raises(UnsupportedFeatureError, match="numeric or datetime"):
+        pw.line(frame, "day", "mean", by="season", label_ends=True, legend=False)
