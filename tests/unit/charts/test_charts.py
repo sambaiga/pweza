@@ -131,3 +131,21 @@ def test_error_bars_draw_on_the_grammar_engines(engine, scores, tmp_path):
     spread = scores.assign(low=scores["nrmse"] - 0.01, high=scores["nrmse"] + 0.02)
     figure = pw.bar(spread, "model", "nrmse", by="feeder", lower="low", upper="high", backend=engine)
     assert pw.save(figure, tmp_path / "bars.png").stat().st_size > 2000
+
+
+@pytest.mark.parametrize("backend", ["letsplot", "plotnine", "matplotlib"])
+def test_the_strip_draws_clouds_and_boxes_on_every_engine(folds, backend):
+    assert pw.strip(folds, "model", "error", clouds=True, boxes=True, backend=backend) is not None
+
+
+def test_the_clouds_move_the_dots_to_the_right_of_their_category(folds):
+    figure = pw.strip(folds, "model", "error", clouds=True, backend="matplotlib")
+    offsets = figure.axes[0].collections[0].get_offsets()
+    beside = offsets[:, 0] % 1
+    assert ((beside >= 0.1 - 1e-9) & (beside <= 0.32 + 1e-9)).all()
+
+
+def test_without_clouds_the_dots_scatter_on_both_sides_of_their_category(folds):
+    figure = pw.strip(folds, "model", "error", backend="matplotlib")
+    beside = figure.axes[0].collections[0].get_offsets()[:, 0] % 1
+    assert (beside > 0.5).any() and (beside < 0.5).any()
