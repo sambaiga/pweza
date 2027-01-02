@@ -105,3 +105,12 @@ def test_the_prose_numbers_of_the_ranking_and_the_waterfall_hold():
     before = errors[errors["year"] == 2023].sort_values("nrmse")["method"].tolist()
     after = errors[errors["year"] == 2024].sort_values("nrmse")["method"].tolist()
     assert before.index("Neural") == 1 and after.index("Neural") == 0
+
+
+def test_the_linear_errors_are_symmetric_and_the_boosting_errors_are_skewed_to_large_positive_values():
+    samples = _forecast_figures.residual_samples()
+    linear = samples[samples["model"] == "Linear"]["error"]
+    boosting = samples[samples["model"] == "Boosting"]["error"]
+    assert abs(linear.skew()) < 0.3
+    assert boosting.skew() > 0.8
+    assert boosting.mean() == pytest.approx(0.0, abs=0.25)

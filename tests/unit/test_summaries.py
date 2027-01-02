@@ -159,3 +159,52 @@ def test_cumulative_summarises_each_sample_on_its_own_in_order_of_first_appearan
     assert result["model"].tolist() == ["b", "b", "a", "a", "a"]
     assert result["error"].tolist() == [1.0, 2.0, 7.0, 8.0, 9.0]
     assert result["probability"].round(3).tolist() == [0.5, 1.0, 0.333, 0.667, 1.0]
+
+
+def test_quantile_pairs_of_a_normal_sample_lie_on_the_diagonal():
+    from pweza.summaries import quantile_pairs
+
+    sample = pd.DataFrame({"error": np.random.default_rng(0).normal(5.0, 2.0, 2000)})
+    pairs = quantile_pairs(sample, "error")
+    centre = pairs[pairs["theoretical"].abs() < 1.96]  # the extreme order statistics of a sample wander
+    assert (centre["sample"] - centre["theoretical"]).abs().max() < 0.15
+    assert pairs["sample"].mean() == pytest.approx(0.0, abs=1e-9)
+    assert pairs["sample"].std() == pytest.approx(1.0)
+
+
+def test_quantile_pairs_of_a_heavy_tail_leave_the_diagonal_at_the_ends():
+    from pweza.summaries import quantile_pairs
+
+    sample = pd.DataFrame({"error": np.random.default_rng(1).standard_t(3, 2000)})
+    pairs = quantile_pairs(sample, "error")
+    ends = pairs.iloc[[0, -1]]
+    assert (ends["sample"].abs() > ends["theoretical"].abs()).all()
+
+
+def test_quantile_pairs_standardise_each_group_and_keep_their_order():
+    from pweza.summaries import quantile_pairs
+
+    frame = pd.DataFrame({"model": ["b"] * 5 + ["a"] * 5, "error": [1.0, 2, 3, 4, 9, 10, 20, 30, 40, 50]})
+    pairs = quantile_pairs(frame, "error", by="model")
+    assert list(pairs["model"].unique()) == ["b", "a"]
+    assert pairs.groupby("model")["sample"].mean().abs().max() < 1e-9
+    assert pairs.groupby("model").size().tolist() == [5, 5]
+
+
+def test_quantile_pairs_refuse_a_sample_without_spread_or_with_two_values():
+    from pweza.summaries import quantile_pairs
+
+    with pytest.raises(ValueError, match="at least three"):
+        quantile_pairs(pd.DataFrame({"error": [1.0, 2.0]}), "error")
+    with pytest.raises(ValueError, match="some spread"):
+        quantile_pairs(pd.DataFrame({"error": [2.0, 2.0, 2.0]}), "error")
+
+
+def test_quantile_pairs_at_levels_give_one_row_per_level_on_the_same_curve():
+    from pweza.summaries import quantile_pairs
+
+    sample = pd.DataFrame({"error": np.random.default_rng(2).normal(0.0, 1.0, 5000)})
+    pairs = quantile_pairs(sample, "error", levels=40)
+    assert len(pairs) == 40
+    assert pairs["theoretical"].is_monotonic_increasing
+    assert (pairs["sample"] - pairs["theoretical"]).abs().max() < 0.15
