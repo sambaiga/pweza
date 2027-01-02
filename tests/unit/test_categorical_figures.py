@@ -6,9 +6,10 @@ import pytest
 pytestmark = pytest.mark.unit
 
 
-def test_the_page_draws_its_five_figures():
+def test_the_page_draws_its_six_figures():
     assert set(figures.categorical_figures()) == {
         "categorical-strip",
+        "categorical-swarm",
         "categorical-dodged",
         "categorical-means",
         "categorical-points",
@@ -58,3 +59,11 @@ def test_the_weekend_fall_is_the_same_in_both_seasons_within_half_a_kilowatt():
     assert (
         means.loc[["Mon", "Tue", "Wed", "Thu", "Fri"]].max() - means.loc[["Mon", "Tue", "Wed", "Thu", "Fri"]].min()
     ).max() < 1.0
+
+
+def test_the_wet_season_counts_the_swarm_prose_quotes():
+    peaks = figures.daily_peaks()
+    wet = peaks[(peaks["season"] == "Wet") & (peaks["peak"] > figures.LIMIT_KW)]
+    counts = wet.groupby("day").size().reindex(figures.DAYS, fill_value=0)
+    assert counts["Fri"] == 17 and counts["Thu"] == 12 and counts["Sat"] == 0 and counts["Sun"] == 0
+    assert figures.WEEKS == 20

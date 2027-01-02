@@ -81,6 +81,7 @@ REFERENCED = (
     "diagram-supply-chain",
     "diagram-progression",
     "categorical-strip",
+    "categorical-swarm",
     "categorical-dodged",
     "categorical-means",
     "categorical-points",
