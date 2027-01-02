@@ -53,3 +53,17 @@ def test_the_gallery_page_lists_every_chart_on_every_engine_and_is_generated_fro
     assert listed == charts
     page = (Path(_gallery.__file__).parent / "gallery.rst").read_text(encoding="utf-8")
     assert ".. include:: _gallery_tabs.inc" in page and "tab-set" not in page
+
+
+def test_every_gallery_chart_has_a_group_and_a_page_section_that_exists():
+    docs = Path(_gallery.__file__).parent
+    for name, (_, target) in _gallery.CATALOGUE.items():
+        page, _, anchor = target.partition("#")
+        text = (docs / page.replace(".html", ".md")).read_text(encoding="utf-8")
+        headings = {
+            re.sub(r"[^\w\s-]", "", line.lstrip("# ").strip().lower()).replace(" ", "-")
+            for line in text.splitlines()
+            if line.startswith("## ")
+        }
+        assert anchor in headings, f"{name} links to {target}, which has no such section"
+    assert set(_gallery.charts("matplotlib")) == set(_gallery.CATALOGUE)
