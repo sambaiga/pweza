@@ -6,6 +6,9 @@ import pytest
 pytestmark = pytest.mark.integration
 
 REFERENCED = (
+    "story-cluttered",
+    "story-focused",
+    "quickstart-forecast",
     "diagram-workflow",
     "diagram-split",
     "diagram-gates",

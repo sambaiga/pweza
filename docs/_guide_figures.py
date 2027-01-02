@@ -9,6 +9,8 @@ from _diagram_figures import concept_diagrams, screening_diagrams, workflow_diag
 from _forecast_figures import forecast_figures
 from _gallery import feeder_day, skill_change, skill_matrix
 from _simulated_figures import simulated_figures
+from _story_figures import story_figures
+from _table_examples import table_examples
 from matplotlib.patches import Rectangle
 import numpy as np
 import pandas as pd
@@ -59,7 +61,13 @@ def line_figures() -> dict[str, object]:
     day = three_series()
     args = ("hour", "load")
     common = {"by": "series", "ylabel": "Net load (kW)", "xlabel": "Hour", "size": "half"}
+    hours = np.arange(24)
+    load = 52 + 18 * np.sin((hours - 6) / 24 * 2 * np.pi)
+    quickstart = pd.DataFrame({"hour": hours, "load": load, "lower": load - 7, "upper": load + 7})
     return {
+        "quickstart-forecast": pw.line(
+            quickstart, "hour", "load", lower="lower", upper="upper", title="Forecast and 90 % interval"
+        ),
         "line-subject": pw.line(day, *args, subject="forecast", title="One subject line", **common),
         "line-dashed-points": pw.line(
             day,
@@ -389,6 +397,7 @@ def write_guide_figures(target: Path) -> None:
         calibration_figures,
         change_figures,
         forecast_figures,
+        story_figures,
         backtest_figures,
         simulated_figures,
         onset_calibration_figures,
@@ -403,5 +412,5 @@ def write_guide_figures(target: Path) -> None:
     for group in groups:
         for name, figure in group().items():
             pw.save(figure, target / f"{name}.svg", alt=alt_for(name, alts))
-    for name, html in table_html().items():
+    for name, html in (table_html() | table_examples()).items():
         (target / name).write_text(html, encoding="utf-8")

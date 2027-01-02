@@ -92,3 +92,16 @@ def test_top_level_functions_load_lazily():
         pw.nothing  # noqa: B018
     code = "import sys, pweza; assert 'great_tables' not in sys.modules"
     assert subprocess.run([sys.executable, "-c", code], check=False).returncode == 0  # noqa: S603
+
+
+def test_percentages_show_fractions_as_percent_and_leave_other_floats_alone(runs):
+    html = table(runs, stub="model", percentages=["skill"]).as_raw_html()
+    assert "31.0%" in html
+    assert "0.812" in html
+    assert "0.310" not in html
+
+
+def test_metrics_group_columns_under_spanners_and_mark_the_best(runs):
+    html = metrics(runs, lower_is_better=["mae"], stub="model", spanners={"Scores": ["mae", "skill"]}).as_raw_html()
+    assert "Scores" in html
+    assert "font-weight: bold" in html
