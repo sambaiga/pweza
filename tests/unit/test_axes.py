@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from pweza.axes import horizontal_ticks, integer_ticks, nice_limits, round_step
+from pweza.axes import horizontal_ticks, integer_ticks, log_limits, nice_limits, round_step
 
 
 @pytest.mark.parametrize(
@@ -79,3 +79,25 @@ def test_whole_number_ticks_refuse_a_reversed_range_and_no_intervals(bad):
 def test_a_fractional_axis_keeps_round_steps_inside_the_data_and_a_whole_one_never_shows_a_half():
     assert horizontal_ticks(np.array([0.5, 1.0, 2.5])) == (1.0, 2.0)
     assert all(tick == round(tick) for tick in horizontal_ticks(np.arange(1, 10)))
+
+
+def test_log_limits_are_whole_powers_of_ten_with_a_tick_at_each():
+    limits = log_limits([0.004, 0.6])
+    assert (limits.bottom, limits.top) == (0.001, 1.0)
+    assert limits.ticks == (0.001, 0.01, 0.1, 1.0)
+
+
+def test_log_limits_of_values_on_a_power_of_ten_do_not_widen_and_one_decade_is_the_least():
+    assert log_limits([0.01, 1.0]).ticks == (0.01, 0.1, 1.0)
+    assert log_limits([5.0, 6.0]).ticks == (1.0, 10.0)
+
+
+@pytest.mark.parametrize("values", [[0.0, 1.0], [-1.0, 2.0]])
+def test_log_limits_refuse_a_value_that_is_not_above_zero(values):
+    with pytest.raises(ValueError, match="above zero"):
+        log_limits(values)
+
+
+def test_log_limits_refuse_an_empty_axis():
+    with pytest.raises(ValueError, match="at least one finite"):
+        log_limits([np.nan])

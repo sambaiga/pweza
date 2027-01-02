@@ -306,16 +306,18 @@ class Grammar:
         """
         return points / GRAMMAR_LINE_RATIO
 
-    def value_axis(self, limits: AxisLimits) -> Any:
+    def value_axis(self, limits: AxisLimits, *, log: bool = False) -> Any:
         """A scale that fixes the vertical axis to limits and round ticks.
 
         Args:
             limits: Where the axis starts and ends and where its ticks are.
+            log: Whether the axis is logarithmic.
 
         Returns:
             A scale to add to a plot.
         """
-        return self.scale_y_continuous(limits=(limits.bottom, limits.top), breaks=list(limits.ticks))
+        scale = self.scale_y_log10 if log else self.scale_y_continuous
+        return scale(limits=(limits.bottom, limits.top), breaks=list(limits.ticks))
 
     def point_size(self, size: float) -> float:
         """The size argument of a point layer that draws the same dot on both engines.

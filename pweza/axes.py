@@ -115,6 +115,38 @@ def nice_limits(
     return AxisLimits(round(bottom, 10) + 0.0, round(top, 10) + 0.0, ticks)
 
 
+def log_limits(*values: np.ndarray | list[float]) -> AxisLimits:
+    """Limits and ticks for a logarithmic axis: whole powers of ten that contain the data.
+
+    Args:
+        *values: The arrays or lists the axis shows; ``NaN`` is ignored.
+
+    Returns:
+        The limits, the power of ten at or below the smallest value and the power at or above the largest, and a
+        tick at every power of ten between them.
+
+    Raises:
+        ValueError: If there is no finite value, or a value is not above zero.
+
+    Examples:
+        >>> limits = log_limits([0.004, 0.6])
+        >>> limits.bottom, limits.top, limits.ticks
+        (0.001, 1.0, (0.001, 0.01, 0.1, 1.0))
+    """
+    data = np.concatenate([np.asarray(part, dtype=float).ravel() for part in values]) if values else np.array([])
+    data = data[np.isfinite(data)]
+    if data.size == 0:
+        raise ValueError("an axis needs at least one finite value to fit")
+    if (data <= 0).any():
+        raise ValueError("a logarithmic axis needs values above zero")
+    low = int(np.floor(np.log10(data.min()) + 1e-12))
+    high = int(np.ceil(np.log10(data.max()) - 1e-12))
+    if high == low:
+        high += 1
+    ticks = tuple(float(10.0**power) for power in range(low, high + 1))
+    return AxisLimits(ticks[0], ticks[-1], ticks)
+
+
 def shared_limits(
     *values: np.ndarray | list[float], from_zero: bool = False, unit_interval: bool = False
 ) -> AxisLimits:
