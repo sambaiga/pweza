@@ -7,6 +7,7 @@ All notable changes. The format follows [Keep a Changelog](https://keepachangelo
 
 ### Changed
 
+- Organisation contracts: the layers are complete (declarations, computation, entry points), only the figure layers import matplotlib, only the engines and export import lets-plot and plotnine, and plain diagram layouts stay free of drawing libraries. `check_columns` moved to `pweza.frames` so that the summaries no longer import the charts.
 - `ticks=` is now `xticks=` on `pw.line`, `pw.fan` and `pw.acf`, and the three charts take `yticks=` for the vertical axis, which widens to hold its ticks. A guide page, Axes and ticks, shows every way of setting an axis, with a figure beside each call.
 - `pw.line(label_ends=True)` on a text horizontal axis raises `UnsupportedFeatureError` with a way out (`legend=True`), where it had failed with a `TypeError`.
 - `pw.chain` with ring stations, a lead word and a glyph: the word no longer sits over the glyph on the arrow. `Canvas.gradient` takes `zorder`, so a gradient can be drawn on a card.

@@ -6,6 +6,8 @@ from statistics import NormalDist
 import numpy as np
 import pandas as pd
 
+from pweza.frames import check_columns
+
 MEAN_NAME = "Mean"  # the name of the column that closes a matrix of folds
 
 
@@ -169,8 +171,6 @@ def rank_by_condition(
         >>> rank_by_condition(table, "c", "m", "s")["rank"].tolist()
         [2, 1]
     """
-    from pweza.charts.preparation import check_columns
-
     check_columns(frame, {"condition": condition, "item": item, "value": value})
     ranks = frame.groupby(condition, sort=False)[value].rank(method="first", ascending=lower_is_better)
     return frame.assign(rank=ranks.astype(int))

@@ -170,28 +170,124 @@ version_scheme = "semver"
 update_changelog_on_bump = true
 style = "keepachangelog"
 
-# Imports point one way, from the drawing layers down to the colour maths. A lower layer never imports a higher one.
+# Organisation contracts (the skills project-organisation and coding-standards, as enforced by `make layers`).
+# 1. Imports point one way, from the entry points down to the declarations; a lower layer never imports a higher one,
+#    and the packages on one line do not import each other.
+# 2. Only the drawing layers import a drawing library, and only the engines and the export import lets-plot and plotnine.
+# 3. The colour maths needs only numpy, and the diagram layouts are plain geometry that no drawing library touches.
 [tool.importlinter]
 root_package = "pweza"
-include_external_packages = false
+include_external_packages = true
+exclude_type_checking_imports = true
 
 [[tool.importlinter.contracts]]
-name = "Layers: colour maths, then palette and style, then sizes, then engines, then charts, tables and diagrams"
+name = "Layers: entry points, figures, engines, computation, style, colour, declarations"
 type = "layers"
 layers = [
+    "pweza.cli",
+    "pweza.preview",
     "pweza.charts | pweza.tables | pweza.diagrams",
     "pweza.export",
-    "pweza.engines",
+    "pweza.engines | pweza.lint | pweza.provenance",
     "pweza.settings",
-    "pweza.sizes | pweza.labels | pweza.axes",
+    "pweza.summaries | pweza.densities | pweza.calibration | pweza.repel",
+    "pweza.sizes | pweza.labels | pweza.axes | pweza.frames",
     "pweza.style",
     "pweza.palette | pweza.typefaces",
     "pweza.colour",
+    "pweza.choices | pweza.errors | pweza.brand",
 ]
-exhaustive = false
+
+[[tool.importlinter.contracts]]
+name = "Only the figure layers and their helpers import matplotlib"
+type = "forbidden"
+source_modules = [
+    "pweza.colour",
+    "pweza.palette",
+    "pweza.style",
+    "pweza.sizes",
+    "pweza.labels",
+    "pweza.axes",
+    "pweza.settings",
+    "pweza.choices",
+    "pweza.errors",
+    "pweza.summaries",
+    "pweza.densities",
+    "pweza.calibration",
+    "pweza.repel",
+    "pweza.tables",
+    "pweza.provenance",
+]
+forbidden_modules = ["matplotlib"]
+
+[[tool.importlinter.contracts]]
+name = "Only the engines and the export import lets-plot and plotnine"
+type = "forbidden"
+source_modules = [
+    "pweza.colour",
+    "pweza.palette",
+    "pweza.typefaces",
+    "pweza.style",
+    "pweza.sizes",
+    "pweza.labels",
+    "pweza.axes",
+    "pweza.settings",
+    "pweza.summaries",
+    "pweza.densities",
+    "pweza.calibration",
+    "pweza.repel",
+    "pweza.charts",
+    "pweza.tables",
+    "pweza.diagrams",
+    "pweza.lint",
+    "pweza.preview",
+    "pweza.cli",
+]
+forbidden_modules = ["lets_plot", "plotnine"]
+allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
 name = "The colour maths needs only numpy"
 type = "forbidden"
 source_modules = ["pweza.colour"]
-forbidden_modules = ["pweza.palette", "pweza.style", "pweza.engines", "pweza.charts", "pweza.diagrams", "pweza.tables"]
+forbidden_modules = [
+    "pweza.palette",
+    "pweza.style",
+    "pweza.engines",
+    "pweza.charts",
+    "pweza.diagrams",
+    "pweza.tables",
+    "pandas",
+    "matplotlib",
+    "lets_plot",
+    "plotnine",
+]
+
+[[tool.importlinter.contracts]]
+name = "Diagram layouts are plain geometry: only the drawing modules import matplotlib"
+type = "forbidden"
+source_modules = [
+    "pweza.diagrams.arrange",
+    "pweza.diagrams.chains",
+    "pweza.diagrams.checklists",
+    "pweza.diagrams.components",
+    "pweza.diagrams.containment",
+    "pweza.diagrams.cutoffs",
+    "pweza.diagrams.dials",
+    "pweza.diagrams.hierarchies",
+    "pweza.diagrams.intersections",
+    "pweza.diagrams.layout",
+    "pweza.diagrams.networks",
+    "pweza.diagrams.pathways",
+    "pweza.diagrams.procedures",
+    "pweza.diagrams.progressions",
+    "pweza.diagrams.rollouts",
+    "pweza.diagrams.routing",
+    "pweza.diagrams.schedules",
+    "pweza.diagrams.sidebyside",
+    "pweza.diagrams.stacking",
+    "pweza.diagrams.tracks",
+    "pweza.diagrams.trajectories",
+]
+forbidden_modules = ["matplotlib"]
+allow_indirect_imports = true
