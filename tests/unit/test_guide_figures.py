@@ -9,6 +9,7 @@ REFERENCED = (
     "story-cluttered",
     "story-focused",
     "quickstart-forecast",
+    "concept-contract",
     "diagram-workflow",
     "diagram-split",
     "diagram-gates",

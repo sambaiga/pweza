@@ -32,6 +32,7 @@ for style_name, class_name in (("pweza", "PwezaStyle"), ("pweza-dark", "PwezaDar
 
 extensions = [
     "sphinx.ext.autodoc",
+    "sphinx.ext.autosummary",  # the table of functions at the top of an API page
     "sphinx.ext.napoleon",  # Google docstrings
     "sphinx.ext.intersphinx",
     "sphinx_autodoc_typehints",
@@ -53,6 +54,7 @@ myst_heading_anchors = 3
 
 # ── Autodoc ───────────────────────────────────────────────────────────────────
 
+autosummary_generate = False
 autodoc_default_options = {"members": True, "undoc-members": False, "show-inheritance": True}
 autodoc_member_order = "bysource"
 autodoc_typehints = "description"

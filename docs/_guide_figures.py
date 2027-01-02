@@ -65,6 +65,7 @@ def line_figures() -> dict[str, object]:
     load = 52 + 18 * np.sin((hours - 6) / 24 * 2 * np.pi)
     quickstart = pd.DataFrame({"hour": hours, "load": load, "lower": load - 7, "upper": load + 7})
     return {
+        "concept-contract": pw.line(day, *args, by="series", size="half"),
         "quickstart-forecast": pw.line(
             quickstart, "hour", "load", lower="lower", upper="upper", title="Forecast and 90 % interval"
         ),
