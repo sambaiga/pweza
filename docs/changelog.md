@@ -30,6 +30,7 @@ All notable changes. The format follows [Keep a Changelog](https://keepachangelo
 
 ### Added
 
+- Tick labels that would touch are kept apart on every engine: names on a bar or a heatmap turn upright (matplotlib and plotnine; lets-plot already did), the bottom margin grows for them, numbers are thinned, and a date axis without `xticks` gets calendar ticks of at most about six labels. `pweza.engines.tickfit` and `pweza.labels.crowded`.
 - `xticks="months"`, `"quarters"` or `"years"` on `pw.line` for a column of dates, with a `strftime` text in `xformat` (`"%b"`); the same ticks on the three engines. `calendar_ticks` and `calendar_step` in `pweza.axes`.
 - `xformat=` and `yformat=` on `pw.line` and `pw.fan` set the text of the ticks: `"percent"` (values as shares), `"thousands"`, `"compact"` (1.5k, 3M, 2B) or a format string such as `"{:.0f} kW"`, the same on every engine. `format_ticks` and `with_format` in `pweza.axes`; `AxisLimits.labels` carries the text. The Axes and ticks guide page shows the three forms.
 - `Canvas.arrow` and `draw_arrow` take `weight`, the line width in points, and `Canvas.arrow` takes `role`, so an arrow can show a quantity by its length and weight, as in the net injection of a house.

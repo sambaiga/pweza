@@ -10,6 +10,7 @@ import pandas as pd
 from pweza.charts.preparation import ChartSetup, capitalised, check_columns, column_title, first_seen, prepare
 from pweza.colour import contrast_ratio, sample
 from pweza.engines.grammar import Grammar
+from pweza.labels import crowded
 from pweza.style import Style
 
 
@@ -349,7 +350,10 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: HeatmapSpec) -> A
         plot = plot + grammar.scale_fill_gradientn(colors=anchors, limits=limits)
     plot = plot + grammar.scale_x_discrete(limits=spec.columns, labels=capitalised(spec.columns))
     plot = plot + grammar.scale_y_discrete(limits=spec.rows[::-1], labels=capitalised(spec.rows[::-1]))
-    return grammar.finish(plot, setup.style, setup.titles, setup.width, setup.height, legend=bool(spec.groups))
+    named = crowded(spec.columns, setup.width, setup.style.label_size)
+    return grammar.finish(
+        plot, setup.style, setup.titles, setup.width, setup.height, legend=bool(spec.groups), crowded=named
+    )
 
 
 def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: HeatmapSpec) -> Any:

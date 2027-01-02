@@ -412,16 +412,17 @@ def calendar_step(first: pd.Timestamp, last: pd.Timestamp) -> str:
         last: The latest date.
 
     Returns:
-        ``"years"`` over four years or more, ``"quarters"`` over 15 months or more, else ``"months"``.
+        ``"years"`` over 18 months or more, ``"quarters"`` over six months or more, else ``"months"``; at most about
+        six ticks, so that the text fits a phone.
 
     Examples:
         >>> calendar_step(pd.Timestamp("2020-01-01"), pd.Timestamp("2025-01-01"))
         'years'
-        >>> calendar_step(pd.Timestamp("2024-01-01"), pd.Timestamp("2025-06-01"))
+        >>> calendar_step(pd.Timestamp("2024-01-01"), pd.Timestamp("2025-01-01"))
         'quarters'
     """
     days = (last - first).days
-    return "years" if days >= 4 * 365 else "quarters" if days >= 450 else "months"
+    return "years" if days >= 548 else "quarters" if days >= 183 else "months"
 
 
 def calendar_ticks(

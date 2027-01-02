@@ -1,5 +1,7 @@
 """Text of a figure: every label starts with a capital letter, except names whose case is deliberate."""
 
+from collections.abc import Sequence
+
 
 def capital(value: object) -> object:
     """``value`` with its first character upper-cased, when it is a string.
@@ -44,6 +46,27 @@ def title_fits(text: str, length: float, points: float) -> bool:
         (True, False)
     """
     return len(text) * points * CHARACTER_WIDTH / 72 <= length
+
+
+def crowded(labels: Sequence[str], length: float, points: float) -> bool:
+    """Whether the names on an axis are too wide for their slots, so that they would run into each other.
+
+    Args:
+        labels: The names, one per slot.
+        length: Length of the figure along the axis in inches.
+        points: Font size of the names in points.
+
+    Returns:
+        True when the longest name is wider than one slot of the plotting area.
+
+    Examples:
+        >>> crowded(["Category number 1"] * 14, 3.9, 9), crowded(["A", "B", "C"], 3.9, 9)
+        (True, False)
+    """
+    if not labels:
+        return False
+    widest = max(len(str(label)) for label in labels) * points * CHARACTER_WIDTH / 72
+    return widest > length * AXIS_SHARE / len(labels)
 
 
 def hyphenated(text: str) -> bool:

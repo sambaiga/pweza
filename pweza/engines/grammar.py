@@ -350,7 +350,15 @@ class Grammar:
         return self.module.theme(figure_size=(width, height))
 
     def finish(
-        self, plot: Any, style: Style, titles: Titles, width: float, height: float, *, legend: bool = True
+        self,
+        plot: Any,
+        style: Style,
+        titles: Titles,
+        width: float,
+        height: float,
+        *,
+        legend: bool = True,
+        crowded: bool = False,
     ) -> Any:
         """Add the titles, the theme and the size to a plot of layers.
 
@@ -361,6 +369,8 @@ class Grammar:
             width: Figure width in inches.
             height: Figure height in inches.
             legend: Whether to show the legend.
+            crowded: Whether the names on the horizontal axis are too wide for their slots; plotnine then turns them
+                upright (lets-plot turns crowded names by itself).
 
         Returns:
             The finished plot, an object of the engine's own library.
@@ -377,4 +387,6 @@ class Grammar:
             if text
         }
         hidden = tuple(name for name, text in (("x", titles.horizontal), ("y", titles.vertical)) if not text)
-        return plot + self.labs(**shown) + self.theme(style, hidden, legend=legend) + self.size(width, height)
+        turned = self.module.theme(axis_text_x=self.element_text(angle=90)) if crowded and not self.pixels else None
+        finished = plot + self.labs(**shown) + self.theme(style, hidden, legend=legend) + self.size(width, height)
+        return finished + turned if turned is not None else finished

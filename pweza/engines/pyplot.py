@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from typing import Any
 
 from pweza.engines.grammar import Titles
+from pweza.engines.tickfit import fit_tick_labels
 from pweza.errors import EngineNotInstalledError
 from pweza.labels import LABEL_OFFSET
 from pweza.sizes import Panel
@@ -160,6 +161,7 @@ def styled_figure(
         if shape is not None:
             figure.subplots_adjust(left=shape.left, right=1 - shape.right, bottom=shape.bottom, top=1 - shape.top)
         yield figure, axes
+        fit_tick_labels(figure)
 
 
 def set_value_ticks(axes: Axes, limits: Any, *, horizontal: bool = False) -> None:
