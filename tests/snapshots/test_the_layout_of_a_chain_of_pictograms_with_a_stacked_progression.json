@@ -287,6 +287,7 @@
    ],
    "end": 360.0,
    "kind": "ellipse",
+   "opacity": 1.0,
    "outline": false,
    "raised": false,
    "role": "subject",

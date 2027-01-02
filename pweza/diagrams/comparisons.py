@@ -1,12 +1,13 @@
 """Diagrams that set ideas side by side or inside each other: ``contrast``, ``lanes`` and ``nested``."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
 from pweza.diagrams.components import Layout
 from pweza.diagrams.containment import nested_layout
+from pweza.diagrams.intersections import overlap_layout
 from pweza.diagrams.pathways import Lane, lanes_layout
 from pweza.diagrams.rendering import Sketch, render
 from pweza.diagrams.sidebyside import contrast_layout
@@ -153,4 +154,47 @@ def nested(
         'Figure'
     """
     layout = nested_layout(levels, width=width, overlap=overlap, title=title, subtitle=subtitle)
+    return render(layout, style=style, axes=axes, origin=origin, scale=scale)
+
+
+def overlap(
+    sets: Sequence[str],
+    counts: Mapping[tuple[str, ...], int],
+    *,
+    title: str | None = None,
+    subtitle: str = "",
+    width: float = 3.5,
+    axes: Axes | None = None,
+    origin: tuple[float, float] = (0.0, 0.0),
+    scale: float = 1.0,
+    style: str | Style | None = None,
+) -> Figure | Axes:
+    """Draw two or three sets as overlapping circles, with the count of each region written in it.
+
+    The circles are the same size whatever the counts, so the areas are not proportional to them; read the counts.
+
+    Args:
+        sets: The names of two or three sets.
+        counts: The count of each region, keyed by the names of the sets it belongs to, such as ``("a",)`` for the
+            members of ``a`` alone and ``("a", "b")`` for those in both; a region that is left out counts zero.
+        title: Heading of the diagram.
+        subtitle: One line under the heading.
+        width: Width of the diagram in inches.
+        axes: An existing axes to draw onto instead of a new figure.
+        origin: Lower left corner of the diagram on ``axes``, in the axes' units.
+        scale: Axes units in one inch.
+        style: A style or preset name; the current style when ``None``.
+
+    Returns:
+        The axes when ``axes`` was given, otherwise a matplotlib figure not registered with pyplot.
+
+    Raises:
+        ValueError: If there are not two or three different sets, a key of ``counts`` is not a region of them, or a
+            count is negative, or a name does not fit beside its circle.
+
+    Examples:
+        >>> type(overlap(["a", "b"], {("a",): 5, ("b",): 3, ("a", "b"): 2})).__name__
+        'Figure'
+    """
+    layout = overlap_layout(sets, counts, width=width, title=title, subtitle=subtitle)
     return render(layout, style=style, axes=axes, origin=origin, scale=scale)

@@ -369,6 +369,7 @@ class Shape:
         end: Last angle of a wedge, degrees.
         thickness: Width of a wedge's ring, inches; 0 for a full wedge.
         raised: Whether the shape is drawn above the lines, for a hub on a needle.
+        opacity: Opacity of the fill from 0 to 1, so that shapes that overlap show one another through the overlap.
     """
 
     kind: str
@@ -380,6 +381,7 @@ class Shape:
     end: float = 360.0
     thickness: float = 0.0
     raised: bool = False
+    opacity: float = 1.0
 
     def transformed(self, factor: float, dx: float, dy: float) -> "Shape":
         """The shape scaled and then shifted.
@@ -402,6 +404,7 @@ class Shape:
             self.end,
             self.thickness * factor,
             self.raised,
+            self.opacity,
         )
 
 

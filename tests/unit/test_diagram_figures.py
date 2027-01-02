@@ -11,6 +11,7 @@ NAMES = {
     "diagram-gates",
     "diagram-contract",
     "diagram-screening",
+    "diagram-overlap",
     "diagram-groups",
     "diagram-recommend",
 }
@@ -40,3 +41,11 @@ def test_the_diagrams_stay_within_the_rendered_width_of_a_page():
     for figure in all_diagrams().values():
         assert isinstance(figure, Figure)
         assert figure.get_size_inches()[0] <= 9.0
+
+
+def test_the_overlap_prose_numbers_are_the_counts_it_draws():
+    counts = _diagram_figures.flagged_counts()
+    rules = _diagram_figures.flagged_rules()
+    assert sum(counts.values()) == 77
+    assert counts[tuple(rules)] == 3
+    assert sum(count for members, count in counts.items() if rules[1] in members) == 43
