@@ -91,6 +91,7 @@ __all__ = [
     "reset",
     "ridgeline",
     "rollout",
+    "routes",
     "save",
     "scatter",
     "shared_limits",
@@ -147,6 +148,7 @@ def __getattr__(name: str) -> Any:
         "procedure",
         "stack",
         "rollout",
+        "routes",
         "timeline",
         "tree",
     ):

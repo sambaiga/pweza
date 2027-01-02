@@ -279,3 +279,27 @@ single rule covers the others. A region that is left out of `counts` counts zero
 
 - [Diagrams](../guide/diagrams.md) lists every diagram function, the canvas and the units.
 - [Gallery](../gallery.rst) shows each diagram once with the default content.
+
+## Inputs to a model and what it returns
+
+`pw.routes` draws up to four sources on the left, one tall hub block in the middle and up to four targets on the right. The hub spans the taller column, so every arrow is a straight horizontal line, and a column with fewer blocks is centred against it. Label the arrows with `source_links` and `target_links`, for a weight, a lag or a unit. The hub is the highlight by default, since it is the one block to notice; `hub_role`, `source_roles` and `target_roles` change the roles.
+
+```python
+pw.routes(
+    ["Meter history", "Calendar", "Weather forecast"],
+    "Quantile model",
+    ["Median forecast", "90 % interval"],
+    source_links=["lags", "known", "issued at t"],
+    target_links=["kW", "kW"],
+    title="Inputs to a model and what it returns",
+    width=6.6,
+)
+```
+
+```{image} ../_static/guide/diagram-routes.svg
+:alt: Three blue blocks named meter history, calendar and weather forecast with arrows labelled lags, known and issued at t into one tall orange block named quantile model, and from it two arrows labelled kW to blocks named median forecast and 90 % interval
+:class: pw-figure
+```
+
+Use it for a shared model with several inputs, one pass that returns several outputs, or a hub with a value on each spoke. For a path with decisions, use `pw.flowchart`; for steps in order, `pw.flow`.
+
