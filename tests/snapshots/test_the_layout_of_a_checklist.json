@@ -1,0 +1,65 @@
+{
+ "badges": [
+  {
+   "centre": [
+    0.31,
+    0.73
+   ],
+   "filled": false,
+   "icon": "check-lg",
+   "role": "subject"
+  },
+  {
+   "centre": [
+    0.31,
+    0.31
+   ],
+   "filled": false,
+   "icon": "x-lg",
+   "role": "muted"
+  }
+ ],
+ "blocks": [],
+ "cards": [],
+ "glyphs": [],
+ "groups": [],
+ "height": 1.59,
+ "labels": [
+  {
+   "align": "left",
+   "bold": false,
+   "position": [
+    0.6,
+    0.73
+   ],
+   "size": 0.0,
+   "text": "Storage",
+   "tone": "ink",
+   "valign": "center"
+  },
+  {
+   "align": "left",
+   "bold": false,
+   "position": [
+    0.6,
+    0.31
+   ],
+   "size": 0.0,
+   "text": "No action",
+   "tone": "muted",
+   "valign": "center"
+  }
+ ],
+ "links": [],
+ "origin": [
+  0.0,
+  0.0
+ ],
+ "pictograms": [],
+ "regions": [],
+ "rules": [],
+ "shapes": [],
+ "subtitle": "",
+ "title": "Options",
+ "width": 3.0
+}

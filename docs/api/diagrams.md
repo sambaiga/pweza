@@ -6,6 +6,7 @@
 .. autofunction:: pweza.diagrams.sequences.procedure
 .. autofunction:: pweza.diagrams.sequences.flowchart
 .. autofunction:: pweza.diagrams.sequences.routes
+.. autofunction:: pweza.diagrams.sequences.checklist
 .. autofunction:: pweza.diagrams.comparisons.contrast
 .. autofunction:: pweza.diagrams.comparisons.lanes
 .. autofunction:: pweza.diagrams.measures.timeline

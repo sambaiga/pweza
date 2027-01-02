@@ -8,6 +8,7 @@ another library can place a diagram inside its own figure.
 from typing import Any
 
 from pweza.diagrams.chains import Station, chain_layout
+from pweza.diagrams.checklists import checklist_layout
 from pweza.diagrams.components import Badge, Block, Card, Group, Label, Layout, Link, Region, Rule, Shape
 from pweza.diagrams.containment import nested_layout
 from pweza.diagrams.cutoffs import Track, cutoff_layout
@@ -51,6 +52,8 @@ __all__ = [
     "canvas",
     "chain",
     "chain_layout",
+    "checklist",
+    "checklist_layout",
     "compose",
     "contrast",
     "contrast_layout",
@@ -120,6 +123,7 @@ DRAWING = {
     "icon": "icons",
     "icon_names": "icons",
     "chain": "illustrations",
+    "checklist": "sequences",
     "compose": "composition",
     "contrast": "comparisons",
     "progression": "illustrations",

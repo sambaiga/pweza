@@ -750,6 +750,7 @@ def diagrams() -> dict[str, object]:
             source_links=["lags", "known"],
             width=5.6,
         ),
+        "checklist": pw.checklist(["Volt-Watt", "Storage", "No action"], [False, True, True], width=2.6),
         "gauge": pw.gauge(1.06, limit=1.10, span=(1.0, 1.14), band=(1.03, 1.08), label="1.06 per unit"),
     }
 

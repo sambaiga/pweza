@@ -302,3 +302,21 @@ pw.routes(
 ```
 
 Use it for a shared model with several inputs, one pass that returns several outputs, or a hub with a value on each spoke. For a path with decisions, use `pw.flowchart`; for steps in order, `pw.flow`.
+
+## Which options apply
+
+`pw.checklist` lists items, each with a tick in the subject colour when it holds and a muted cross with muted text when it does not, so the eye goes to what remains available. Draw one checklist for each situation and place them side by side to show how the answer changes.
+
+```python
+pw.checklist(
+    ["Volt-Watt", "Volt-VAr", "Storage", "No action"],
+    [False, False, True, True],
+    title="Options for a thermal violation",
+    width=3.2,
+)
+```
+
+```{image} ../_static/guide/diagram-checklist.svg
+:alt: A checklist titled options for a thermal violation with muted crosses beside Volt-Watt and Volt-VAr and blue ticks beside storage and no action
+:class: pw-figure
+```

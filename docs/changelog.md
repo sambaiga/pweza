@@ -28,6 +28,7 @@ All notable changes. The format follows [Keep a Changelog](https://keepachangelo
 
 ### Added
 
+- `pw.checklist` and `checklist_layout`: rows of items with a tick when each holds and a muted cross when it does not, for the options that apply to a situation.
 - `pw.routes` and `routes_layout`: up to four sources feeding one tall hub block that feeds up to four targets, with straight arrows and a label on each, for a shared model, a multi-output pass or a hub with weighted spokes.
 - `boxes="letters"` and `points=False` on `pw.strip`: letter-value boxes nested into the tails of a large sample, and boxes without dots, with the observations beyond the last box; and `summaries.letter_values` for the same boxes as a table.
 - `swarm=True` on `pw.strip`: dots placed beside one another so that none overlaps another, deterministic, with `by`, `boxes` and `clouds` (`pweza.charts.swarm.swarm_offsets`).
