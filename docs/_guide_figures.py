@@ -5,6 +5,7 @@ from pathlib import Path
 from _alt import alt_for, alt_texts
 from _backtest_figures import backtest_figures, slide_figures
 from _calibration_figures import calibration_figures as onset_calibration_figures
+from _categorical_figures import categorical_figures
 from _diagram_figures import concept_diagrams, screening_diagrams, workflow_diagrams
 from _forecast_figures import forecast_figures
 from _gallery import feeder_day, skill_change, skill_matrix
@@ -409,6 +410,7 @@ def write_guide_figures(target: Path) -> None:
         concept_diagrams,
         planning_diagrams,
         drawing_diagrams,
+        categorical_figures,
         palette_figures,
         preset_figures,
     )

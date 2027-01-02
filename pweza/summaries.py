@@ -294,3 +294,56 @@ def quantile_pairs(
         parts.append(result.assign(**{by: name}) if by else result)
     combined = pd.concat(parts, ignore_index=True)
     return combined[[by, "theoretical", "sample"]] if by else combined
+
+
+def mean_interval(
+    frame: pd.DataFrame,
+    groups: str | Sequence[str],
+    value: str,
+    *,
+    level: float = 0.95,
+    resamples: int = 2000,
+    seed: int = 0,
+) -> pd.DataFrame:
+    """The mean of each group with a bootstrap interval, ready for :func:`pweza.bar` or :func:`pweza.intervals`.
+
+    Each group's observations are resampled with replacement ``resamples`` times, and the interval is the central
+    ``level`` share of the resampled means. It makes no assumption about the shape of the values.
+
+    Args:
+        frame: One row for each observation.
+        groups: Column or columns naming the groups; the result keeps their order of first appearance.
+        value: Column of the values; ``NaN`` is dropped.
+        level: Share of the resampled means inside the interval, between 0 and 1.
+        resamples: Number of bootstrap resamples of each group, at least 100.
+        seed: Seed of the resampling, so that a figure is reproducible.
+
+    Returns:
+        One row for each group with the group columns, ``mean``, ``low``, ``high`` and ``count``.
+
+    Raises:
+        ValueError: If ``level`` is not between 0 and 1, ``resamples`` is below 100 or a group has no values.
+
+    Examples:
+        >>> data = pd.DataFrame({"day": ["Mon", "Mon", "Tue", "Tue"], "peak": [2.0, 2.0, 5.0, 5.0]})
+        >>> mean_interval(data, "day", "peak")[["day", "mean", "low", "high"]].values.tolist()
+        [['Mon', 2.0, 2.0, 2.0], ['Tue', 5.0, 5.0, 5.0]]
+    """
+    if not 0 < level < 1:
+        raise ValueError(f"level must be between 0 and 1, got {level}")
+    if resamples < 100:
+        raise ValueError(f"resamples must be at least 100, got {resamples}")
+    names = [groups] if isinstance(groups, str) else list(groups)
+    generator = np.random.default_rng(seed)
+    tail = (1 - level) / 2
+    rows = []
+    for key, part in frame.groupby(names, sort=False):
+        values = part[value].dropna().to_numpy(dtype=float)
+        if values.size == 0:
+            raise ValueError(f"group {key!r} has no values")
+        draws = generator.integers(0, values.size, size=(resamples, values.size))
+        means = values[draws].mean(axis=1)
+        low, high = np.quantile(means, [tail, 1 - tail])
+        labels = key if isinstance(key, tuple) else (key,)
+        rows.append((*labels, float(values.mean()), float(low), float(high), int(values.size)))
+    return pd.DataFrame(rows, columns=[*names, "mean", "low", "high", "count"])
