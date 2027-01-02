@@ -105,3 +105,10 @@ def test_an_unknown_picture_and_a_station_with_neither_icon_nor_picture_are_refu
         chain_layout([Station("a", picture="castle"), Station("b", "box")], width=4.0)
     with pytest.raises(ValueError, match="icon or a picture"):
         chain_layout([Station("a"), Station("b", "box")], width=4.0)
+
+
+def test_with_rings_the_lead_word_does_not_overlap_the_glyph_over_the_arrow():
+    layout = chain_layout(SITES, width=6.0, goods_icon="truck", lead="lead time")
+    glyph_height = layout.glyphs[0].centre[1]
+    lead_height = next(label.position[1] for label in layout.labels if label.text == "lead time")
+    assert glyph_height - lead_height > 0.15

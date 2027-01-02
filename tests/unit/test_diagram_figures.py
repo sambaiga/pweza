@@ -49,3 +49,22 @@ def test_the_overlap_prose_numbers_are_the_counts_it_draws():
     assert sum(counts.values()) == 77
     assert counts[tuple(rules)] == 3
     assert sum(count for members, count in counts.items() if rules[1] in members) == 43
+
+
+PLANNING_NAMES = {"diagram-lanes", "diagram-timeline", "diagram-nested", "diagram-gauge", "diagram-chain"}
+
+
+def test_every_planning_diagram_is_drawn_and_the_canvas_card_too():
+    import _planning_figures
+
+    planning = _planning_figures.planning_diagrams()
+    assert set(planning) == PLANNING_NAMES
+    assert set(_planning_figures.drawing_diagrams()) == {"diagram-canvas"}
+    assert all(isinstance(figure, Figure) and figure.get_size_inches()[0] <= 9.0 for figure in planning.values())
+
+
+def test_the_gauge_prose_number_is_the_value_it_draws():
+    import _planning_figures
+
+    assert _planning_figures.LOADING_PERCENT < _planning_figures.LOADING_LIMIT
+    assert _planning_figures.LOADING_PERCENT == 82.0

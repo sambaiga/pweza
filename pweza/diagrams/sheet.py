@@ -161,7 +161,15 @@ class Canvas:
         """
         draw_chip(self.axes, self.style, centre, number, scale=self.scale)
 
-    def gradient(self, box: tuple[float, float, float, float], start: str, end: str, *, vertical: bool = True) -> None:
+    def gradient(
+        self,
+        box: tuple[float, float, float, float],
+        start: str,
+        end: str,
+        *,
+        vertical: bool = True,
+        zorder: int = 0,
+    ) -> None:
         """Fill a rectangle with a gradient of thin vector bands.
 
         Args:
@@ -169,8 +177,9 @@ class Canvas:
             start: Colour at the bottom or the left.
             end: Colour at the top or the right.
             vertical: Whether the colour changes upwards.
+            zorder: Drawing order; cards are drawn at 1, so raise it to draw the gradient on a card.
         """
-        draw_gradient(self.axes, box, start, end, vertical=vertical)
+        draw_gradient(self.axes, box, start, end, vertical=vertical, zorder=zorder)
 
     def plot_area(
         self,
