@@ -7,7 +7,12 @@ pytestmark = pytest.mark.unit
 
 
 def test_the_page_draws_its_three_figures():
-    assert set(figures.categorical_figures()) == {"categorical-strip", "categorical-means", "categorical-counts"}
+    assert set(figures.categorical_figures()) == {
+        "categorical-strip",
+        "categorical-dodged",
+        "categorical-means",
+        "categorical-counts",
+    }
 
 
 def test_there_are_twenty_weeks_of_each_day_and_season():
@@ -34,3 +39,10 @@ def test_three_dry_season_peaks_pass_the_limit_and_all_are_on_thursdays():
     peaks = figures.daily_peaks()
     dry = peaks[(peaks["season"] == "Dry") & (peaks["peak"] > figures.LIMIT_KW)]
     assert dry["day"].tolist() == ["Thu"] * 3
+
+
+def test_the_wet_season_spreads_more_than_the_dry_season_on_every_day():
+    peaks = figures.daily_peaks()
+    spread = peaks.groupby(["season", "day"])["peak"].std().unstack(0)
+    assert spread["Wet"].mean() == pytest.approx(0.8, abs=0.1) and spread["Dry"].mean() == pytest.approx(0.5, abs=0.1)
+    assert (spread["Wet"] > spread["Dry"]).sum() >= 5
