@@ -7,7 +7,6 @@ ROOT = Path(__file__).resolve().parents[2]
 WITHOUT_MIRROR = frozenset(
     {
         "charts/bar.py",
-        "charts/dumbbell.py",
         "charts/line.py",
         "charts/strip.py",
         "choices.py",

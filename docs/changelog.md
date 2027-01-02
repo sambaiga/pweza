@@ -30,6 +30,7 @@ All notable changes. The format follows [Keep a Changelog](https://keepachangelo
 
 - `pw.checklist` and `checklist_layout`: rows of items with a tick when each holds and a muted cross when it does not, for the options that apply to a situation.
 - `from_background` on `pw.heatmap`: the sequential scale starts at the background colour, so a zero tile is blank and a sparse matrix reads as sparse. It is refused with another scale or with `fill_by`.
+- `others` and `colours` on `pw.dumbbell`: up to four conditions on a row, drawn as dots in the grey, subject, highlight and ink roles (or the given colours), with the line from the smallest to the largest value of the row.
 - `pw.routes` and `routes_layout`: up to four sources feeding one tall hub block that feeds up to four targets, with straight arrows and a label on each, for a shared model, a multi-output pass or a hub with weighted spokes.
 - `boxes="letters"` and `points=False` on `pw.strip`: letter-value boxes nested into the tails of a large sample, and boxes without dots, with the observations beyond the last box; and `summaries.letter_values` for the same boxes as a table.
 - `swarm=True` on `pw.strip`: dots placed beside one another so that none overlaps another, deterministic, with `by`, `boxes` and `clouds` (`pweza.charts.swarm.swarm_offsets`).

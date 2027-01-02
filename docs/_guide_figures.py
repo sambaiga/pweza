@@ -148,6 +148,44 @@ def group_transitions() -> pd.DataFrame:
     )
 
 
+def agreement_scores() -> pd.DataFrame:
+    """The agreement of the groups found in three settings at three sites, on simulated data.
+
+    Returns:
+        One row for each site, with the agreement between consecutive periods, between two resamples of one period
+        and between two repeats of one period.
+    """
+    return pd.DataFrame(
+        {
+            "site": ["Site A", "Site B", "Site C"],
+            "consecutive": [0.23, 0.18, 0.29],
+            "resampled": [0.31, 0.31, 0.43],
+            "repeated": [0.69, 0.73, 1.00],
+        }
+    )
+
+
+def dumbbell_figures() -> dict[str, object]:
+    """A dumbbell with three conditions on each row.
+
+    Returns:
+        Figure name to figure.
+    """
+    palette = pw.OCEAN
+    return {
+        "dumbbell-conditions": pw.dumbbell(
+            agreement_scores(),
+            "site",
+            "consecutive",
+            "resampled",
+            others=["repeated"],
+            colours=[palette.highlight, palette.subject, palette.ink],
+            xlabel="Agreement between two sets of groups",
+            size="half",
+        )
+    }
+
+
 def heatmap_figures() -> dict[str, object]:
     """One heatmap for each colour scale, and one for a sparse matrix that starts at the background.
 
@@ -430,6 +468,7 @@ def write_guide_figures(target: Path) -> None:
         line_figures,
         size_figures,
         heatmap_figures,
+        dumbbell_figures,
         calibration_figures,
         change_figures,
         forecast_figures,

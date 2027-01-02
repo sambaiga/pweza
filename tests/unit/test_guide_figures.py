@@ -50,6 +50,7 @@ REFERENCED = (
     "scale-coverage",
     "scale-worst-best",
     "scale-blank-start",
+    "dumbbell-conditions",
     "change-bars",
     "forecast-fan",
     "forecast-slope",
