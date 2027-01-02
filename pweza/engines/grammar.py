@@ -317,7 +317,8 @@ class Grammar:
             A scale to add to a plot.
         """
         scale = self.scale_y_log10 if log else self.scale_y_continuous
-        return scale(limits=(limits.bottom, limits.top), breaks=list(limits.ticks))
+        shown = {"labels": list(limits.labels)} if limits.labels else {}
+        return scale(limits=(limits.bottom, limits.top), breaks=list(limits.ticks), **shown)
 
     def point_size(self, size: float) -> float:
         """The size argument of a point layer that draws the same dot on both engines.

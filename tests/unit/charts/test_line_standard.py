@@ -200,5 +200,6 @@ def test_the_axis_ticks_are_the_ones_asked_for_then_the_plan_then_whole_numbers(
     from pweza.charts.line import axis_ticks
 
     column = pd.Series([1, 2, 3])
-    assert axis_ticks((0.0, 5.0), None, column) == (0.0, 5.0)
-    assert axis_ticks(None, None, column) == (1.0, 2.0, 3.0)
+    assert axis_ticks((0.0, 5.0), None, column) == ((0.0, 5.0), ())
+    assert axis_ticks(None, None, column) == ((1.0, 2.0, 3.0), ())
+    assert axis_ticks(None, None, column, "{:.1f}") == ((1.0, 2.0, 3.0), ("1.0", "2.0", "3.0"))
