@@ -211,3 +211,36 @@ def correlations(frame: pd.DataFrame, columns: Sequence[str], *, method: str = "
             "correlation": matrix.to_numpy().ravel(),
         }
     )
+
+
+def cumulative(frame: pd.DataFrame, value: str, *, by: str | None = None, survival: bool = False) -> pd.DataFrame:
+    """The empirical distribution of a column: each value with the share of observations at or below it.
+
+    Draw it with ``pw.line(..., step="post")`` for a distribution function, with ``survival=True`` on a logarithmic
+    axis for a tail, or with the axes swapped and ``step="pre"`` for a quantile function.
+
+    Args:
+        frame: The observations.
+        value: The column of values; ``NaN`` is dropped.
+        by: Column naming separate samples, each summarised on its own, in order of first appearance.
+        survival: Return the share strictly above the value instead, which is 0 at the largest value.
+
+    Returns:
+        One row per observation, sorted within each sample, with ``by`` when given, ``value`` and ``probability``.
+
+    Examples:
+        >>> sample = pd.DataFrame({"error": [3.0, 1.0, 2.0, 4.0]})
+        >>> cumulative(sample, "error")["probability"].tolist()
+        [0.25, 0.5, 0.75, 1.0]
+        >>> cumulative(sample, "error", survival=True)["probability"].tolist()
+        [0.75, 0.5, 0.25, 0.0]
+    """
+    groups = [(name, part) for name, part in frame.groupby(by, sort=False)] if by else [(None, frame)]
+    parts = []
+    for name, part in groups:
+        ordered = np.sort(part[value].dropna().to_numpy(dtype=float))
+        share = np.arange(1, ordered.size + 1) / ordered.size
+        result = pd.DataFrame({value: ordered, "probability": 1.0 - share if survival else share})
+        parts.append(result.assign(**{by: name}) if by else result)
+    combined = pd.concat(parts, ignore_index=True)
+    return combined[[by, value, "probability"]] if by else combined

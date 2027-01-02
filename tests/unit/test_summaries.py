@@ -132,3 +132,30 @@ def test_correlations_refuse_one_column_and_an_unknown_method():
         correlations(frame, ["a", "b"], method="cosine")
     with pytest.raises(KeyError):
         correlations(frame, ["a", "z"])
+
+
+def test_cumulative_gives_the_share_at_or_below_each_sorted_value():
+    from pweza.summaries import cumulative
+
+    sample = pd.DataFrame({"error": [3.0, 1.0, np.nan, 2.0, 4.0]})
+    result = cumulative(sample, "error")
+    assert result["error"].tolist() == [1.0, 2.0, 3.0, 4.0]
+    assert result["probability"].tolist() == [0.25, 0.5, 0.75, 1.0]
+
+
+def test_cumulative_survival_is_the_complement_and_ends_at_zero():
+    from pweza.summaries import cumulative
+
+    sample = pd.DataFrame({"error": [3.0, 1.0, 2.0, 4.0]})
+    survival = cumulative(sample, "error", survival=True)["probability"].to_numpy()
+    assert survival.tolist() == [0.75, 0.5, 0.25, 0.0]
+
+
+def test_cumulative_summarises_each_sample_on_its_own_in_order_of_first_appearance():
+    from pweza.summaries import cumulative
+
+    frame = pd.DataFrame({"model": ["b", "b", "a", "a", "a"], "error": [2.0, 1.0, 9.0, 7.0, 8.0]})
+    result = cumulative(frame, "error", by="model")
+    assert result["model"].tolist() == ["b", "b", "a", "a", "a"]
+    assert result["error"].tolist() == [1.0, 2.0, 7.0, 8.0, 9.0]
+    assert result["probability"].round(3).tolist() == [0.5, 1.0, 0.333, 0.667, 1.0]

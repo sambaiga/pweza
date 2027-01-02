@@ -42,6 +42,8 @@ REFERENCED = (
     "scale-worst-best",
     "change-bars",
     "forecast-fan",
+    "forecast-tail",
+    "forecast-quantile-steps",
     "forecast-calm-day",
     "forecast-disturbed-day",
     "forecast-window",

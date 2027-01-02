@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 
 import pweza as pw
+from pweza import summaries
 
 
 def forecast_day() -> pd.DataFrame:
@@ -166,6 +167,75 @@ def share_inside(day: pd.DataFrame) -> float:
     return float(inside.mean())
 
 
+TAIL_LEVEL = 0.01  # the share of days whose error the tail quantile leaves above it
+
+
+def tail_errors() -> pd.DataFrame:
+    """Absolute errors of two simulated forecasters of net load: one with a light tail and one with a heavy tail.
+
+    Both have the same typical error; the heavy one has rare large errors, such as a cloud that the forecaster missed.
+
+    Returns:
+        One row per day and model, with ``model`` and ``error`` in kW.
+    """
+    generator = np.random.default_rng(11)
+    light = np.abs(generator.normal(0, 2.0, 3000))
+    heavy = np.abs(generator.standard_t(3, 3000)) * 2.0 / 1.2
+    return pd.DataFrame(
+        {"model": ["light tail"] * 3000 + ["heavy tail"] * 3000, "error": np.concatenate([light, heavy])}
+    )
+
+
+def tail_curves() -> pd.DataFrame:
+    """The share of days on which each model's error exceeds a size, for the sizes the models made.
+
+    Returns:
+        One row per day and model, with ``model``, ``error`` and ``probability``, without the largest error of each
+        model, whose exceedance is zero and cannot be drawn on a logarithmic axis.
+    """
+    curves = summaries.cumulative(tail_errors(), "error", by="model", survival=True)
+    return curves[curves["probability"] > 0]
+
+
+def tail_quantiles() -> dict[str, float]:
+    """The error that one day in a hundred exceeds, for each model.
+
+    Returns:
+        Model name to the ``1 - TAIL_LEVEL`` quantile of its error, in kW.
+    """
+    errors = tail_errors()
+    return {name: float(np.quantile(part["error"], 1 - TAIL_LEVEL)) for name, part in errors.groupby("model")}
+
+
+def quantile_steps(levels: int = 20) -> tuple[pd.DataFrame, float]:
+    """The quantile function of the observed net load and of a forecast that is too narrow, as staircases.
+
+    Each function is given at ``levels`` equally spaced probabilities, and the first value is repeated at
+    probability 0 so that the staircase covers the whole range. The band between the functions is the gap; its mean
+    height is the Wasserstein distance of order 1 between the two distributions.
+
+    Args:
+        levels: The number of probability levels.
+
+    Returns:
+        The frame, with ``probability``, ``load``, ``series`` and the band edges ``low`` and ``high`` on the observed
+        rows, and the mean gap in kW.
+    """
+    generator = np.random.default_rng(3)
+    probability = np.arange(1, levels + 1) / levels
+    observed = np.quantile(generator.gamma(6.0, 4.0, 5000), probability - 0.5 / levels)
+    forecast = np.quantile(generator.normal(24.0, 6.0, 5000), probability - 0.5 / levels)
+    steps = np.insert(probability, 0, 0.0)
+    rows = []
+    for name, values in (("observed", observed), ("forecast", forecast)):
+        rows.append(pd.DataFrame({"probability": steps, "load": np.insert(values, 0, values[0]), "series": name}))
+    frame = pd.concat(rows, ignore_index=True)
+    both = np.vstack([np.insert(observed, 0, observed[0]), np.insert(forecast, 0, forecast[0])])
+    frame["low"] = np.where(frame["series"] == "observed", np.tile(both.min(axis=0), 2), np.nan)
+    frame["high"] = np.where(frame["series"] == "observed", np.tile(both.max(axis=0), 2), np.nan)
+    return frame, float(np.abs(observed - forecast).mean())
+
+
 def forecast_figures() -> dict[str, object]:
     """The figures of the forecast examples page.
 
@@ -180,6 +250,8 @@ def forecast_figures() -> dict[str, object]:
             "change": [-0.51, 0.0, 0.05, 2.10],
         }
     )
+    steps, gap = quantile_steps()
+    tail_day = tail_quantiles()["heavy tail"]
     calm, disturbed = contrast_days()
     shared = pw.shared_limits(
         *(frame[["lower_10", "upper_10", "observed"]].to_numpy().ravel() for frame in (calm, disturbed))
@@ -208,6 +280,36 @@ def forecast_figures() -> dict[str, object]:
             ticks=range(0, 25, 6),
             limits=shared,
             xlabel="Hour of the day",
+            ylabel="Net load, kW",
+            size="half",
+        ),
+        "forecast-tail": pw.line(
+            tail_curves(),
+            "error",
+            "probability",
+            by="model",
+            subject="heavy tail",
+            log=True,
+            reference=TAIL_LEVEL,
+            notes=[(tail_day + 2.0, TAIL_LEVEL * 1.8, "One day in a hundred")],
+            legend=True,
+            xlabel="Absolute error, kW",
+            ylabel="Share of days above",
+            size="half",
+        ),
+        "forecast-quantile-steps": pw.line(
+            steps,
+            "probability",
+            "load",
+            by="series",
+            subject="forecast",
+            dashed=["observed"],
+            lower="low",
+            upper="high",
+            step="pre",
+            notes=[(0.08, 44.0, f"Mean gap {gap:.1f} kW")],
+            ticks=[0, 0.25, 0.5, 0.75, 1],
+            xlabel="Probability",
             ylabel="Net load, kW",
             size="half",
         ),

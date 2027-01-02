@@ -7,7 +7,7 @@ from typing import Any
 
 import pandas as pd
 
-from pweza.axes import AxisLimits, horizontal_ticks, nice_limits, resolve_ticks
+from pweza.axes import AxisLimits, horizontal_ticks, log_limits, nice_limits, resolve_ticks
 from pweza.charts.annotations import (
     Annotations,
     annotations,
@@ -20,6 +20,7 @@ from pweza.charts.annotations import (
 )
 from pweza.charts.endlabels import EndLabel, EndLabelPlan, plan_end_labels
 from pweza.charts.preparation import ChartSetup, capitalised, column_title, first_seen, legend_rows, prepare
+from pweza.charts.steps import stepped
 from pweza.engines.grammar import Grammar
 from pweza.errors import UnsupportedFeatureError
 from pweza.style import Style
@@ -50,6 +51,7 @@ class LineSpec:
         ticks: Horizontal ticks, or empty for the engine's own.
         uniform: Whether every series is drawn at the same weight, with no subject.
         markers: Whether each line carries a small hollow marker at every point.
+        log: Whether the vertical axis is logarithmic.
     """
 
     horizontal: str
@@ -69,6 +71,7 @@ class LineSpec:
     ticks: tuple[float, ...] = ()
     uniform: bool = False
     markers: bool = False
+    log: bool = False
 
 
 def line(
@@ -92,6 +95,8 @@ def line(
     limits: AxisLimits | None = None,
     uniform: bool = False,
     markers: bool = False,
+    step: str | None = None,
+    log: bool = False,
     legend: bool = True,
     colours: Sequence[str] | None = None,
     title: str | None = None,
@@ -137,6 +142,10 @@ def line(
             such as the quantile levels of a day.
         markers: Put a small hollow marker of the line's colour at every point, for a line of a few points such as
             one value for each quantile slot.
+        step: Draw a staircase, for a distribution function: ``"post"`` holds each value forward to the next position,
+            ``"pre"`` holds it back from its own. A band follows the steps. Not with ``markers`` or ``points``.
+        log: Draw the vertical axis on a logarithmic scale with a tick at every power of ten, for a quantity that
+            spans decades such as a tail probability; every value and reference line must be above zero.
         legend: Draw the one-row legend under the axis; pass ``False`` when ``label_ends`` names the lines.
         colours: Hex colours in order of first appearance; the palette categories, subject first, when omitted.
         title: The figure title.
@@ -155,14 +164,17 @@ def line(
 
     Raises:
         MissingColumnError: If a named column is not in the frame.
-        UnsupportedFeatureError: If only one of ``lower`` and ``upper`` is given, a name is not a value of ``by``, or
-            ``label_ends`` is asked for without ``by``.
+        UnsupportedFeatureError: If only one of ``lower`` and ``upper`` is given, a name is not a value of ``by``,
+            ``label_ends`` is asked for without ``by`` or with ``log``, ``step`` is combined with ``markers`` or
+            ``points``, or ``log`` is combined with ``from_zero`` or ``unit_interval``.
+        UnknownChoiceError: If ``step`` is not ``"post"`` or ``"pre"``.
+        ValueError: If ``log`` is set and a value is not above zero.
         UnknownChoiceError: If the size, style or engine is not valid.
     """
-    if (lower is None) != (upper is None):
-        raise UnsupportedFeatureError("a band needs both lower and upper")
-    if label_ends and not by:
-        raise UnsupportedFeatureError("label_ends names the lines of a chart with a grouping column; give by")
+    check_options(
+        {"band": (lower, upper), "by": by, "label_ends": label_ends, "step": step, "log": log},
+        {"markers": markers, "points": points, "from_zero": from_zero, "unit_interval": unit_interval},
+    )
     setup = prepare(
         frame,
         {"horizontal": horizontal, "vertical": vertical, "by": by, "lower": lower, "upper": upper},
@@ -180,19 +192,17 @@ def line(
         kind="line",
         legend=bool(by) and legend,
     )
+    frame = stepped(frame, horizontal, by=by, where=step) if step else frame
     names = ordered_names(first_seen(frame[by]) if by else [], subject)
     check_named(names, by, subject, dashed, points)
     chosen = list(colours) if colours else list(setup.style.palette.categories(max(len(names), 1)))
-    heights = [frame[vertical]] + ([frame[lower], frame[upper]] if lower and upper else [])
     marks = annotations(spans, reference, notes)
-    levels = list(marks.levels) + [note.y for note in marks.notes]
-    limits = limits or nice_limits(*heights, levels, from_zero=from_zero, unit_interval=unit_interval)
+    limits = limits or value_limits(frame, (vertical, lower, upper), marks, (log, from_zero, unit_interval))
     plan = (
         plan_end_labels(setup, frame, horizontal, vertical, str(by), names, chosen, limits)
         if label_ends and by
         else None
     )
-    x_ticks = axis_ticks(ticks, plan, frame[horizontal])
     spec = LineSpec(
         horizontal,
         vertical,
@@ -208,11 +218,59 @@ def line(
         plan.labels if plan else (),
         plan.right if plan else None,
         bool(by) and legend,
-        x_ticks,
+        axis_ticks(ticks, plan, frame[horizontal]),
         uniform,
         markers,
+        log,
     )
     return draw_matplotlib(setup, frame, spec) if setup.backend == "matplotlib" else draw_grammar(setup, frame, spec)
+
+
+def check_options(chosen: dict[str, Any], others: dict[str, Any]) -> None:
+    """Refuse the combinations of options that have no meaning.
+
+    Args:
+        chosen: ``band`` (the lower and upper columns), ``by``, ``label_ends``, ``step`` and ``log``.
+        others: ``markers``, ``points``, ``from_zero`` and ``unit_interval``.
+
+    Raises:
+        UnsupportedFeatureError: For a band with one edge, end labels without ``by`` or on a logarithmic axis, a
+            staircase with markers, or a logarithmic axis with a fixed start.
+    """
+    lower, upper = chosen["band"]
+    if (lower is None) != (upper is None):
+        raise UnsupportedFeatureError("a band needs both lower and upper")
+    if chosen["label_ends"] and not chosen["by"]:
+        raise UnsupportedFeatureError("label_ends names the lines of a chart with a grouping column; give by")
+    if chosen["label_ends"] and chosen["log"]:
+        raise UnsupportedFeatureError("label_ends is not available on a logarithmic axis")
+    if chosen["step"] and (others["markers"] or others["points"]):
+        raise UnsupportedFeatureError("a staircase has no markers: drop step, or markers and points")
+    if chosen["log"] and (others["from_zero"] or others["unit_interval"]):
+        raise UnsupportedFeatureError("a logarithmic axis has no zero: drop from_zero and unit_interval")
+
+
+def value_limits(
+    frame: pd.DataFrame, columns: tuple[str, str | None, str | None], marks: Annotations, scale: tuple[bool, bool, bool]
+) -> AxisLimits:
+    """Limits and ticks of the vertical axis from the data and the marked levels.
+
+    Args:
+        frame: The data.
+        columns: The value column and the lower and upper edge columns of the band, which may be ``None``.
+        marks: The annotations, whose reference lines and notes must fit too.
+        scale: Whether the axis is logarithmic, starts at 0, and is fixed to 0 to 1.
+
+    Returns:
+        The limits and the ticks.
+    """
+    value, lower, upper = columns
+    log, from_zero, unit_interval = scale
+    heights = [frame[value]] + ([frame[lower], frame[upper]] if lower and upper else [])
+    levels = list(marks.levels) + [note.y for note in marks.notes]
+    if log:
+        return log_limits(*heights, levels)
+    return nice_limits(*heights, levels, from_zero=from_zero, unit_interval=unit_interval)
 
 
 def check_named(
@@ -349,7 +407,7 @@ def draw_grammar(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> Any:
         )
     for layer in front_layers(grammar, style, spec.marks):
         plot = plot + layer
-    plot = plot + grammar.value_axis(spec.limits)
+    plot = plot + grammar.value_axis(spec.limits, log=spec.log)
     if spec.labels:
         for component in end_label_layers(grammar, setup, frame, spec):
             plot = plot + component
@@ -524,8 +582,12 @@ def draw_matplotlib(setup: ChartSetup, frame: pd.DataFrame, spec: LineSpec) -> A
             )
         draw_levels_matplotlib(axes, style, spec.marks)
         draw_front_matplotlib(axes, style, spec.marks)
+        if spec.log:
+            axes.set_yscale("log")
         axes.set_ylim(spec.limits.bottom, spec.limits.top)
         axes.set_yticks(list(spec.limits.ticks))
+        if spec.log:
+            axes.minorticks_off()
         if spec.ticks:
             axes.set_xticks(list(spec.ticks))
         if spec.labels:
