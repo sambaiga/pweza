@@ -164,6 +164,20 @@ A scale with a centre is symmetric about it, so equal distances above and below 
 scale is centred on 0, and `centre=0.9` centres a coverage scale on the nominal level. `worst_best` is not told
 apart by lightness alone, so print the values (`decimals` is on by default).
 
+A matrix that is mostly zero, such as the share of each group that moves to another group, reads as dense when its
+zeros are a pale blue tile. `from_background=True` starts the sequential scale at the background colour, so a zero
+tile is blank and only the shares that exist are coloured. The simulated groups below keep most of their members and
+move a few to one other group.
+
+```{image} ../_static/guide/scale-blank-start.svg
+:alt: A heatmap of the share of five groups that move to each group, with blank tiles where no member moves
+:class: pw-figure
+```
+
+```python
+pw.heatmap(transitions, "end", "start", "share", from_background=True)
+```
+
 Each number is drawn in ink or white, whichever has the higher contrast with its own tile, computed from the colour
 the reader sees there rather than from the position in the value range. The numbers use the style's `label_size`.
 

@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 
 import pweza as pw
-from pweza.charts.heatmap import cell_aspect, scale_limits, text_colours, tile_colours
+from pweza.charts.heatmap import HeatmapSpec, cell_aspect, scale_anchors, scale_limits, text_colours, tile_colours
 from pweza.colour import contrast_ratio
 from pweza.errors import UnknownChoiceError
 
@@ -186,3 +186,44 @@ def test_the_matplotlib_tiles_show_the_category_grid_and_a_legend_names_the_cate
 def test_every_engine_draws_a_heatmap_filled_by_category(backend):
     figure = pw.heatmap(WINNERS, "score", "feeder", "p", fill_by="winner", colours=WINNER_COLOURS, backend=backend)
     assert figure is not None
+
+
+@pytest.fixture
+def sparse() -> pd.DataFrame:
+    return pd.DataFrame(
+        [("1", "1", 0.0), ("1", "2", 0.9), ("2", "1", 0.0), ("2", "2", 0.4)], columns=["last", "first", "share"]
+    )
+
+
+def test_the_sequential_scale_starts_at_the_background_when_asked(sparse):
+    palette = pw.OCEAN
+    plain = HeatmapSpec("last", "first", "share", [], [], 2)
+    blank = HeatmapSpec("last", "first", "share", [], [], 2, from_background=True)
+    assert scale_anchors(palette, plain)[0] != palette.background
+    assert scale_anchors(palette, blank) == [palette.background, palette.subject]
+
+
+def test_a_zero_tile_is_the_background_colour_and_the_largest_is_the_subject(sparse):
+    spec = HeatmapSpec("last", "first", "share", [], [], 2, from_background=True)
+    tiles = tile_colours(sparse["share"], scale_anchors(pw.OCEAN, spec), (0.0, 0.9))
+    assert (tiles.iloc[0], tiles.iloc[1]) == (pw.OCEAN.background, pw.OCEAN.subject)
+
+
+@pytest.mark.parametrize("backend", BACKENDS)
+def test_a_blank_start_draws_on_every_engine(sparse, backend, tmp_path):
+    figure = pw.heatmap(sparse, "last", "first", "share", from_background=True, backend=backend)
+    assert pw.save(figure, tmp_path / f"blank-{backend}.png").stat().st_size > 2000
+
+
+def test_the_number_on_a_blank_tile_is_still_readable(sparse):
+    spec = HeatmapSpec("last", "first", "share", [], [], 2, from_background=True)
+    tiles = tile_colours(sparse["share"], scale_anchors(pw.OCEAN, spec), (0.0, 0.9))
+    inks = text_colours(tiles, pw.OCEAN.ink, pw.OCEAN.background)
+    assert all(contrast_ratio(ink, tile) >= 4.5 for ink, tile in zip(inks, tiles, strict=True))
+
+
+def test_a_blank_start_is_refused_for_other_scales_and_for_categories(sparse):
+    with pytest.raises(ValueError, match="from_background"):
+        pw.heatmap(sparse, "last", "first", "share", scale="diverging", from_background=True)
+    with pytest.raises(ValueError, match="from_background"):
+        pw.heatmap(sparse.assign(kind="a"), "last", "first", "share", fill_by="kind", from_background=True)

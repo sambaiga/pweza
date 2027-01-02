@@ -49,6 +49,7 @@ REFERENCED = (
     "scale-diverging",
     "scale-coverage",
     "scale-worst-best",
+    "scale-blank-start",
     "change-bars",
     "forecast-fan",
     "forecast-slope",

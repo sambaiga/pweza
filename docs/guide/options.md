@@ -52,3 +52,4 @@ Every chart takes a frame, the names of its columns and the shared options of th
 | `ellipse` | `pw.scatter` | the covariance ellipse that holds a share of each group, such as 0.95 |
 | `mark_best` | `pw.value_curves` | a marker at the ratio at which each curve is highest |
 | `fill_by`, `centre` | `pw.heatmap` | `fill_by` fills the tiles by a category column; `centre` sets the value at the middle of the scale |
+| `from_background` | `pw.heatmap` | starts the sequential scale at the background, so a zero tile is blank |
