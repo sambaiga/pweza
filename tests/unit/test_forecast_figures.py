@@ -62,3 +62,14 @@ def test_the_gap_widens_to_more_than_ten_kilowatts_in_the_upper_tail():
     frame, _ = _forecast_figures.quantile_steps()
     observed = frame[frame["series"] == "observed"]
     assert (observed["high"] - observed["low"]).max() > 10
+
+
+def test_the_repaired_method_covers_near_the_nominal_level_and_the_baseline_falls_short_on_every_feeder():
+    table = _forecast_figures.coverage_intervals()
+    repaired = table[table["method"] == "repaired"]["coverage"]
+    baseline = table[table["method"] == "quantile regression"]["coverage"]
+    assert repaired.mean() == pytest.approx(0.895, abs=0.005)
+    assert baseline.mean() == pytest.approx(0.80, abs=0.005)
+    assert baseline.min() > 0.77 and baseline.max() < 0.84
+    assert (repaired - 0.9).abs().max() < 0.03
+    assert (table["low"] < table["coverage"]).all() and (table["coverage"] < table["high"]).all()

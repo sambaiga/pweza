@@ -12,6 +12,7 @@ from pweza.charts.folds import folds
 from pweza.charts.forest import forest
 from pweza.charts.heatmap import heatmap
 from pweza.charts.histogram import histogram
+from pweza.charts.intervals import intervals
 from pweza.charts.line import line
 from pweza.charts.ranks import rank_lines
 from pweza.charts.reliability import reliability
@@ -36,6 +37,7 @@ __all__ = [
     "forest",
     "heatmap",
     "histogram",
+    "intervals",
     "line",
     "pit_ecdf",
     "rank_lines",

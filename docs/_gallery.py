@@ -249,6 +249,20 @@ def paired_errors() -> pd.DataFrame:
     return frame.assign(season=["winter"] * 150 + ["summer"] * 150)
 
 
+def paired_intervals() -> pd.DataFrame:
+    """Coverage of a 90 % interval with its 95 % interval on three synthetic feeders, for a baseline and a method.
+
+    Returns:
+        One row per feeder and method, with ``feeder``, ``method``, ``coverage``, ``low`` and ``high``.
+    """
+    rows = []
+    for feeder, baseline, method in (("Feeder a", 0.81, 0.89), ("Feeder b", 0.78, 0.91), ("Feeder c", 0.84, 0.88)):
+        for name, value in (("method", method), ("baseline", baseline)):
+            reach = 1.96 * np.sqrt(value * (1 - value) / 300)
+            rows.append((feeder, name, value, value - reach, value + reach))
+    return pd.DataFrame(rows, columns=["feeder", "method", "coverage", "low", "high"])
+
+
 def feeder_errors(season: str) -> pd.DataFrame:
     """Simulated day-ahead errors of four feeders of one substation, tied together more in winter than in summer.
 
@@ -446,6 +460,19 @@ def charts(backend: str) -> dict[str, object]:
             "high",
             noise="noise",
             xlabel="Change in Winkler score (%)",
+            backend=backend,
+            size=GALLERY_SIZE,
+        ),
+        "intervals": pw.intervals(
+            paired_intervals(),
+            "feeder",
+            "coverage",
+            "low",
+            "high",
+            by="method",
+            hollow=["baseline"],
+            reference=0.9,
+            xlabel="Coverage of the 90 % interval",
             backend=backend,
             size=GALLERY_SIZE,
         ),
