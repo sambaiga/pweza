@@ -156,6 +156,15 @@ Name the three colours in the caption. A missing p-value is printed as `n/a` and
 
 The four scales on small synthetic scores:
 
+```python
+pw.heatmap(skill, "horizon", "model", "skill")
+pw.heatmap(change, "horizon", "model", "change", scale="diverging")
+pw.heatmap(
+    coverage, "hour", "model", "coverage", scale="coverage", centre=0.9
+)
+pw.heatmap(skill, "horizon", "model", "skill", scale="worst_best")
+```
+
 ::::{grid} 1 1 2 2
 :gutter: 2
 :::{grid-item}
@@ -193,24 +202,17 @@ zeros are a pale blue tile. `from_background=True` starts the sequential scale a
 tile is blank and only the shares that exist are coloured. The simulated groups below keep most of their members and
 move a few to one other group.
 
+```python
+pw.heatmap(transitions, "end", "start", "share", from_background=True)
+```
+
 ```{image} ../_static/guide/scale-blank-start.svg
 :alt: A heatmap of the share of five groups that move to each group, with blank tiles where no member moves
 :class: pw-figure
 ```
 
-```python
-pw.heatmap(transitions, "end", "start", "share", from_background=True)
-```
-
 Each number is drawn in ink or white, whichever has the higher contrast with its own tile, computed from the colour
 the reader sees there rather than from the position in the value range. The numbers use the style's `label_size`.
-
-```python
-pw.heatmap(change, "horizon", "model", "change", scale="diverging")
-pw.heatmap(
-    coverage, "hour", "model", "coverage", scale="coverage", centre=0.9
-)
-```
 
 A matrix of scores over folds, closed by a Mean column and ordered by the distance of each row from a target, is built
 by [`with_mean`](backtests.md#reducing-scores-to-a-figure):

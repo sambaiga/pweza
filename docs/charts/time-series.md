@@ -79,7 +79,15 @@ pw.line(
     reference=55.0,
     lower="lower",
     upper="upper",
+    ylabel="Net load (kW)",
+    xlabel="Hour",
+    size="half",
 )
+```
+
+```{image} ../_static/guide/line-options.svg
+:alt: One heavy forecast line with a shaded interval, a dashed persistence line, hollow observed markers and a dotted reference level
+:class: pw-figure
 ```
 
 ## The fan chart

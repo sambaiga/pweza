@@ -17,6 +17,22 @@ pw.flow(
 pw.stack(["Application", "Library", "Engine"], title="Layers")
 ```
 
+::::{grid} 1 1 2 2
+:gutter: 2
+:::{grid-item}
+```{image} ../_static/guide/diagram-pipeline.svg
+:alt: Four blocks joined by arrows labelled clean, fit and score, the third block highlighted, titled pipeline
+:class: pw-figure
+```
+:::
+:::{grid-item}
+```{image} ../_static/guide/diagram-layers.svg
+:alt: Three blocks stacked from top to bottom, application, library and engine, joined by downward arrows
+:class: pw-figure
+```
+:::
+::::
+
 | Function | Draws |
 |---|---|
 | `pw.flow` | up to six blocks from left to right, joined by arrows |
@@ -55,6 +71,11 @@ axes.set_ylim(0, 3)  # data units are inches
 pw.flow(["Data", "Model"], width=3.0, axes=axes, origin=(4.5, 0.5))
 ```
 
+```{image} ../_static/guide/diagram-on-axes.svg
+:alt: Two blocks named data and model joined by an arrow, drawn in the right half of a wider matplotlib axes
+:class: pw-figure
+```
+
 A library with its own look passes its own `Style` (a `Palette` of its colours and a font) and gets pweza's
 diagrams in its branding, so one set of components serves every project.
 
@@ -77,6 +98,11 @@ sheet.block((0.2, 0.4, 2.0, 0.9), "Quantile forecast")
 sheet.block((3.0, 0.4, 2.0, 0.9), "Dispatch decision", role="highlight")
 sheet.arrow([(2.2, 0.85), (3.0, 0.85)], label="quantiles")
 sheet.chip((5.1, 1.35), 1)
+```
+
+```{image} ../_static/guide/diagram-sheet.svg
+:alt: A blue block named quantile forecast joined by an arrow labelled quantiles to an orange block named dispatch decision, with a numbered disc above the second block
+:class: pw-figure
 ```
 
 The canvas has one method for each shape:

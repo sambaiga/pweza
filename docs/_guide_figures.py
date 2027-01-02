@@ -66,7 +66,36 @@ def line_figures() -> dict[str, object]:
     hours = np.arange(24)
     load = 52 + 18 * np.sin((hours - 6) / 24 * 2 * np.pi)
     quickstart = pd.DataFrame({"hour": hours, "load": load, "lower": load - 7, "upper": load + 7})
+    quiet = pd.DataFrame({"hour": hours, "load": 30 + 6 * np.sin(hours / 24 * 2 * np.pi)})
+    busy = pd.DataFrame({"hour": hours, "load": 55 + 18 * np.sin((hours - 6) / 24 * 2 * np.pi)})
+    limits = pw.shared_limits(quiet["load"], busy["load"])
     return {
+        "line-options": pw.line(
+            day,
+            "hour",
+            "load",
+            by="series",
+            subject="forecast",
+            points=["observed"],
+            dashed=["persistence"],
+            reference=55.0,
+            lower="lower",
+            upper="upper",
+            ylabel="Net load (kW)",
+            xlabel="Hour",
+            size="half",
+        ),
+        "chart-subtitle": pw.line(
+            quickstart,
+            "hour",
+            "load",
+            title="The evening peak moves later",
+            subtitle="Hourly load of one feeder, kW",
+            source="Simulated feeder",
+            size="half",
+        ),
+        "chart-shared-quiet": pw.line(quiet, "hour", "load", limits=limits, title="Quiet day", size="third"),
+        "chart-shared-busy": pw.line(busy, "hour", "load", limits=limits, title="Busy day", size="third"),
         "concept-contract": pw.line(day, *args, by="series", size="half"),
         "quickstart-forecast": pw.line(
             quickstart, "hour", "load", lower="lower", upper="upper", title="Forecast and 90 % interval"
