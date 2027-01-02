@@ -209,10 +209,52 @@ pw.line(
 :::
 ::::
 
+A column of dates takes `xticks="months"`, `"quarters"` or `"years"`, which put a tick at the start of each. Leave `xticks` out and a `strftime` text in `xformat` picks the step from the span of the dates.
+
+```python
+pw.line(
+    demand,
+    "day",
+    "demand",
+    xticks="quarters",
+    title='xticks="quarters"',
+    ylabel="kWh",
+    xlabel="",
+    size="half",
+)
+pw.line(
+    demand[demand["day"] < "2025-01-01"],
+    "day",
+    "demand",
+    xticks="quarters",
+    xformat="%b",
+    title='xformat="%b"',
+    ylabel="kWh",
+    xlabel="2024",
+    size="half",
+)
+```
+
+::::{grid} 1 1 2 2
+:gutter: 2
+:::{grid-item}
+```{image} ../_static/guide/axes-quarters.svg
+:alt: Two years of simulated daily demand with ticks at the start of each quarter, written Jan 2024, Apr 2024 and so on
+:class: pw-figure
+```
+:::
+:::{grid-item}
+```{image} ../_static/guide/axes-date-text.svg
+:alt: One year of simulated daily demand with ticks at the start of each quarter, written Jan, Apr, Jul and Oct
+:class: pw-figure
+```
+:::
+::::
+
 ## One scale for several figures
 
 Figures that are read side by side need one vertical scale. `pw.shared_limits` returns the limits and ticks that hold the values of every figure, and `limits=` on `pw.line` and `pw.fan` takes them; the two figures of [Shared limits and texture](charts.md#shared-limits-and-texture) show the effect.
 
 ## The functions behind the rules
 
-`pweza.axes` holds the rules as functions that work on their own: `nice_limits`, `round_step`, `integer_ticks`, `horizontal_ticks`, `log_limits`, `resolve_ticks`, `with_ticks`, `with_format`, `format_ticks` and `tick_text`. The [utilities](utilities.md#ticks-and-limits) page shows them.
+`pweza.axes` holds the rules as functions that work on their own: `nice_limits`, `round_step`, `integer_ticks`, `horizontal_ticks`, `log_limits`, `resolve_ticks`, `with_ticks`, `with_format`, `format_ticks`, `calendar_ticks` and `tick_text`. The [utilities](utilities.md#ticks-and-limits) page shows them.

@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
+import pandas as pd
 
 NICE_STEPS = (1.0, 2.0, 2.5, 5.0, 10.0)  # multiples of a power of ten that a tick step may take
 PADDING = 0.04  # share of the data range left above and below the data
@@ -397,6 +398,62 @@ def with_ticks(limits: AxisLimits, ticks: Any) -> AxisLimits:
     if not positions:
         raise ValueError("yticks needs at least one position")
     return AxisLimits(min(limits.bottom, min(positions)), max(limits.top, max(positions)), positions)
+
+
+CALENDAR_STEPS = {"months": "MS", "quarters": "QS", "years": "YS"}
+CALENDAR_TEXT = {"MS": "%b %Y", "QS": "%b %Y", "YS": "%Y"}
+
+
+def calendar_step(first: pd.Timestamp, last: pd.Timestamp) -> str:
+    """The calendar step whose ticks are neither crowded nor sparse over a span of dates.
+
+    Args:
+        first: The earliest date.
+        last: The latest date.
+
+    Returns:
+        ``"years"`` over four years or more, ``"quarters"`` over 15 months or more, else ``"months"``.
+
+    Examples:
+        >>> calendar_step(pd.Timestamp("2020-01-01"), pd.Timestamp("2025-01-01"))
+        'years'
+        >>> calendar_step(pd.Timestamp("2024-01-01"), pd.Timestamp("2025-06-01"))
+        'quarters'
+    """
+    days = (last - first).days
+    return "years" if days >= 4 * 365 else "quarters" if days >= 450 else "months"
+
+
+def calendar_ticks(
+    column: pd.Series, step: str | None, how: str | None = None
+) -> tuple[tuple[Any, ...], tuple[str, ...]]:
+    """Ticks at the start of every month, quarter or year of a column of dates, with their text.
+
+    Args:
+        column: The dates.
+        step: ``"months"``, ``"quarters"``, ``"years"``, or ``None`` to choose from the span of the dates.
+        how: ``None`` for the usual text (``Jan 2024``, ``2024`` for years), or a ``strftime`` format such as ``"%b"``.
+
+    Returns:
+        The tick dates inside the span and their text.
+
+    Raises:
+        ValueError: If ``step`` is not a calendar step, or the column has no dates.
+
+    Examples:
+        >>> dates = pd.Series(pd.date_range("2024-01-01", "2024-12-31"))
+        >>> calendar_ticks(dates, "quarters")[1]
+        ('Jan 2024', 'Apr 2024', 'Jul 2024', 'Oct 2024')
+    """
+    if step is not None and step not in CALENDAR_STEPS:
+        raise ValueError(f"a calendar step is one of {', '.join(CALENDAR_STEPS)}, got {step!r}")
+    dates = pd.to_datetime(column).dropna()
+    if dates.empty:
+        raise ValueError("calendar ticks need at least one date")
+    frequency = CALENDAR_STEPS[step or calendar_step(dates.min(), dates.max())]
+    stamps = pd.date_range(dates.min().normalize(), dates.max(), freq=frequency)
+    text = how if how and "%" in how else CALENDAR_TEXT[frequency]
+    return tuple(stamps.to_pydatetime()), tuple(stamp.strftime(text) for stamp in stamps)
 
 
 def resolve_ticks(ticks: Any) -> tuple[float, ...] | None:
