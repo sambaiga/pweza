@@ -32,7 +32,7 @@ Every chart takes a frame, the names of its columns and the shared options of th
 |---|---|---|
 | `label_ends` | `pw.line` | names the lines at their right end instead of a legend |
 | `legend` | `pw.line` | the one-row legend under the axis |
-| `dashed`, `points` | `pw.line` | lines drawn dashed, or as hollow markers only |
+| `dashed` | `pw.line` | lines drawn dashed |
 | `markers` | `pw.line` | hollow markers on every point |
 | `step` | `pw.line` | a staircase, for a distribution function |
 | `hollow` | `pw.intervals` | the groups drawn with a hollow marker |
@@ -42,7 +42,8 @@ Every chart takes a frame, the names of its columns and the shared options of th
 
 | Option | Charts | What it does |
 |---|---|---|
-| `clouds`, `boxes` | `pw.strip` | the half-violin and the box of a raincloud |
+| `clouds`, `boxes` | `pw.strip` | the half-violin and the box of a raincloud; `boxes="letters"` nests boxes into the tails of a large sample |
+| `points` | `pw.line`, `pw.strip` | on `pw.line` the series drawn as hollow markers only; on `pw.strip`, `False` hides the dots and leaves the boxes and the observations beyond them |
 | `swarm` | `pw.strip` | dots placed beside one another so that none overlaps another |
 | `medians` | `pw.density` | a dashed line at the median of each group, written in its label |
 | `bandwidth` | `pw.density`, `pw.ridgeline` | the smoothing of the density |

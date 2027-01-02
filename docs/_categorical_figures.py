@@ -29,6 +29,20 @@ def daily_peaks() -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["day", "season", "peak"])
 
 
+def half_hourly_load() -> pd.DataFrame:
+    """The simulated half-hourly load of one feeder, 20 weeks of readings for each day of the week.
+
+    The load is skewed to the right, as a load is, and higher on Thursday and Friday than on the weekend.
+
+    Returns:
+        One row for each reading, with ``day`` and ``load`` in kW; 960 readings for each day.
+    """
+    generator = np.random.default_rng(37)
+    scale = {"Mon": 1.0, "Tue": 1.0, "Wed": 1.0, "Thu": 1.1, "Fri": 1.2, "Sat": 0.8, "Sun": 0.7}
+    rows = [(day, float(load)) for day in DAYS for load in generator.gamma(3.0, 0.5 * scale[day], 48 * 7 * WEEKS // 7)]
+    return pd.DataFrame(rows, columns=["day", "load"])
+
+
 def days_above_limit(peaks: pd.DataFrame) -> pd.DataFrame:
     """The number of days on which the peak passed the limit, for each day of the week.
 
@@ -44,7 +58,7 @@ def days_above_limit(peaks: pd.DataFrame) -> pd.DataFrame:
 
 
 def categorical_figures() -> dict[str, object]:
-    """The six figures of the categorical data page.
+    """The seven figures of the categorical data page.
 
     Returns:
         Figure name to figure.
@@ -65,6 +79,16 @@ def categorical_figures() -> dict[str, object]:
             reference=LIMIT_KW,
             xlabel="Day of the week",
             ylabel="Daily peak (kW)",
+            size="two_thirds",
+        ),
+        "categorical-letters": pw.strip(
+            half_hourly_load(),
+            "day",
+            "load",
+            boxes="letters",
+            points=False,
+            xlabel="Day of the week",
+            ylabel="Half-hourly load (kW)",
             size="two_thirds",
         ),
         "categorical-dodged": pw.strip(

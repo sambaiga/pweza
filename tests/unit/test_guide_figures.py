@@ -82,6 +82,7 @@ REFERENCED = (
     "diagram-progression",
     "categorical-strip",
     "categorical-swarm",
+    "categorical-letters",
     "categorical-dodged",
     "categorical-means",
     "categorical-points",
