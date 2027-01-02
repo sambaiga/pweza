@@ -14,7 +14,7 @@ from pweza.diagrams.layout import MILLIMETRES_PER_INCH
 from pweza.diagrams.lines import draw_bracket, draw_curved_arrow, draw_leader, draw_line
 from pweza.diagrams.plotarea import PlotArea
 from pweza.diagrams.scene import draw_layout
-from pweza.diagrams.shapes import draw_arrow, draw_block, draw_chip, draw_header
+from pweza.diagrams.shapes import ARROW_WEIGHT, draw_arrow, draw_block, draw_chip, draw_header
 from pweza.settings import current_style
 from pweza.sizes import figure_size
 from pweza.style import Style, preset
@@ -98,14 +98,23 @@ class Canvas:
         """
         draw_badge(self.axes, self.style, centre, icon, role=role, filled=filled, scale=self.scale)
 
-    def arrow(self, points: list[tuple[float, float]], *, label: str | None = None) -> None:
-        """Draw a thin straight arrow, bending at right angles where it must turn.
+    def arrow(
+        self,
+        points: list[tuple[float, float]],
+        *,
+        label: str | None = None,
+        role: str | None = None,
+        weight: float = ARROW_WEIGHT,
+    ) -> None:
+        """Draw a straight arrow, bending at right angles where it must turn.
 
         Args:
             points: Two or more ``(x, y)`` points, in axes units.
             label: Text above the first segment.
+            role: Colour role; muted grey by default.
+            weight: Line width in points; a heavy arrow shows a large quantity.
         """
-        draw_arrow(self.axes, self.style, points, label=label, scale=self.scale)
+        draw_arrow(self.axes, self.style, points, label=label, scale=self.scale, role=role, weight=weight)
 
     def curved_arrow(
         self, start: tuple[float, float], end: tuple[float, float], *, bend: float = 0.15, role: str | None = None

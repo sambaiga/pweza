@@ -97,6 +97,7 @@ REFERENCED = (
     "diagram-gauge",
     "diagram-chain",
     "diagram-canvas",
+    "diagram-net-injection",
     "diagram-sheet",
     "diagram-pipeline",
     "diagram-layers",

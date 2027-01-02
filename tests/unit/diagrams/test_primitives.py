@@ -299,3 +299,20 @@ def test_crop_can_keep_tags_and_enlarge_the_drawing():
 def test_crop_rejects_a_box_without_area(box):
     with pytest.raises(ValueError, match="no area"):
         drawn_panels().crop(box)
+
+
+def test_an_arrow_takes_a_role_and_a_weight_and_a_heavy_one_has_a_larger_head():
+    sheet = pw.canvas(3.0, 2.0)
+    sheet.arrow([(0.5, 0.5), (0.5, 1.5)], role="highlight", weight=4.0)
+    sheet.arrow([(1.5, 0.5), (1.5, 1.5)])
+    heavy, thin = [patch for patch in sheet.axes.patches if isinstance(patch, FancyArrowPatch)]
+    assert heavy.get_linewidth() == pytest.approx(4.0)
+    assert thin.get_linewidth() == pytest.approx(0.8)
+    assert heavy.get_mutation_scale() > thin.get_mutation_scale()
+    assert to_hex(heavy.get_edgecolor()) == to_hex(sheet.style.palette.highlight)
+
+
+def test_an_arrow_with_no_weight_above_zero_is_refused():
+    sheet = pw.canvas(3.0, 2.0)
+    with pytest.raises(ValueError, match="positive weight"):
+        sheet.arrow([(0.5, 0.5), (0.5, 1.5)], weight=0.0)

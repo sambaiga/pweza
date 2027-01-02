@@ -119,6 +119,44 @@ The canvas has one method for each shape:
 | `plot_area` | a small plot with its own data coordinates, for the sketch inside a card |
 | `crop` | one panel of the figure, at the scale it was authored at |
 
+### Arrows that show a quantity
+
+`Canvas.arrow` takes `role` for the colour and `weight` for the line width in points, so a heavy arrow is a large flow.
+Two flows that leave from the same place and oppose each other, such as the export of solar panels and the demand of
+a house, are drawn as two arrows, and the net of the two as a third whose weight follows its size. The two panels
+below differ only in the demand, so the eye reads how much of the export is left.
+
+```python
+flows = pw.canvas(6.3, 3.0)
+flows.header("Net injection of one house", "Simulated flows")
+for left, demand in ((0.2, 0.4), (3.3, 1.5)):
+    net = 1.8 - demand
+    flows.badge((left + 1.2, 0.45), "house-fill")
+    flows.arrow(
+        [(left + 0.5, 0.45), (left + 0.5, 2.25)],
+        label="PV export",
+        role="highlight",
+        weight=2.0,
+    )
+    flows.arrow(
+        [(left + 2.5, 0.45 + demand), (left + 2.5, 0.45)],
+        label="Local demand",
+        role="subject",
+        weight=2.0,
+    )
+    flows.arrow(
+        [(left + 1.2, 0.8), (left + 1.2, 0.8 + net)],
+        label="Net injection",
+        role="muted",
+        weight=1.5 + 4.5 * net / 1.8,
+    )
+```
+
+```{image} ../_static/guide/diagram-net-injection.svg
+:alt: Two houses with an orange arrow up for solar export, a blue arrow down for local demand and a grey arrow up for the net injection, heavy and long when demand is low and short and thin when demand is high
+:class: pw-figure
+```
+
 ### A card built from the helpers
 
 The helpers compose: a card holds a badge, a pill and a gradient, a bracket measures the gradient, a leader joins it to a block and a curved arrow returns from the decision to the interval. A card is drawn at order 1, so raise `zorder` on a gradient that sits on it.

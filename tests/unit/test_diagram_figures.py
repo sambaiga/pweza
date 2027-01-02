@@ -63,6 +63,7 @@ def test_every_planning_diagram_is_drawn_and_the_canvas_card_too():
     assert set(planning) == PLANNING_NAMES
     assert set(_planning_figures.drawing_diagrams()) == {
         "diagram-canvas",
+        "diagram-net-injection",
         "diagram-sheet",
         "diagram-pipeline",
         "diagram-layers",
