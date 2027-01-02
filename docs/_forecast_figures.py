@@ -236,6 +236,26 @@ def quantile_steps(levels: int = 20) -> tuple[pd.DataFrame, float]:
     return frame, float(np.abs(observed - forecast).mean())
 
 
+def coverage_intervals() -> pd.DataFrame:
+    """The coverage of the nominal 90 % interval on five simulated feeders, for two methods, with 95 % intervals.
+
+    The baseline, quantile regression, undercovers on every feeder; the repaired method stays near the nominal level.
+    Each coverage is the share of 400 test days inside the interval, with a normal-approximation interval.
+
+    Returns:
+        One row per feeder and method, with ``feeder``, ``method``, ``coverage``, ``low`` and ``high``.
+    """
+    generator = np.random.default_rng(5)
+    days = 400
+    rows = []
+    for feeder in ("Feeder A", "Feeder B", "Feeder C", "Feeder D", "Feeder E"):
+        for method, centre in (("repaired", 0.895), ("quantile regression", 0.80)):
+            share = float(np.clip(generator.normal(centre, 0.02), 0.5, 0.99))
+            reach = 1.96 * np.sqrt(share * (1 - share) / days)
+            rows.append((feeder, method, share, share - reach, share + reach))
+    return pd.DataFrame(rows, columns=["feeder", "method", "coverage", "low", "high"])
+
+
 def forecast_figures() -> dict[str, object]:
     """The figures of the forecast examples page.
 
@@ -257,6 +277,19 @@ def forecast_figures() -> dict[str, object]:
         *(frame[["lower_10", "upper_10", "observed"]].to_numpy().ravel() for frame in (calm, disturbed))
     )
     return {
+        "forecast-coverage-intervals": pw.intervals(
+            coverage_intervals(),
+            "feeder",
+            "coverage",
+            "low",
+            "high",
+            by="method",
+            hollow=["quantile regression"],
+            colours=[pw.preset("ocean").palette.subject, pw.preset("ocean").palette.grey_dark],
+            reference=0.9,
+            xlabel="Coverage of the 90 % interval",
+            size="half",
+        ),
         "forecast-calm-day": pw.fan(
             calm,
             "hour",
